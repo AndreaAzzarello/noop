@@ -90,6 +90,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case hrSamples, bpmPublished, liveWillChange
         // SwiftUI body evaluations of the main screens while the app was not active.
         case uiBodyBg
+        // UI-only live publishes held back while backgrounded (`LiveUIGate`), and the catch-up notices sent on return.
+        case uiGatedPublishes, uiGateFlushes
         // Inbound BLE notifications (all, and those on the data characteristic), strap-log lines and their main-thread ms.
         case bleFrames, bleRawFrames, logLines, logAppendMs
         // Main-thread CPU (exclusive, ms) and calls of the offload chunk callbacks (`Backfiller`: onBankedOffload, the reject

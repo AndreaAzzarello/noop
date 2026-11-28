@@ -670,6 +670,30 @@
         }
       }
     },
+    "Background UI gate" : {
+      "comment" : "Test Centre switch (TEMP energy audit).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocco UI in background"
+          }
+        }
+      }
+    },
+    "While the app is in the background, live values keep updating for Smart Wake, widgets and the Live Activity but stop redrawing the screens. On by default." : {
+      "comment" : "Test Centre switch caption (TEMP energy audit).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con l'app in background i valori live continuano ad aggiornarsi per Smart Wake, widget e Live Activity, ma non ridisegnano le schermate. Attivo di default."
+          }
+        }
+      }
+    },
     "Main-thread stack sampler" : {
       "comment" : "Test Centre switch (TEMP energy audit).",
       "extractionState" : "manual",

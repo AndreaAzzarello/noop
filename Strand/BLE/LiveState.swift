@@ -53,7 +53,7 @@ public final class LiveState: ObservableObject {
     /// source sets it true in its streaming branch and false at every teardown (stop / needs-pairing /
     /// radio-off / connect-fail / disconnect). Twin of the Android LiveState.streamingLiveHR.
     @Published public var streamingLiveHR: Bool = false
-    @Published public var heartRate: Int? = nil
+    @UIGated public var heartRate: Int? = nil
     /// Whether the heavy R10/R11 realtime burst is currently armed (the "live feed"). Tracks the
     /// realtime INTENT (startRealtime/stopRealtime), NOT `heartRate` — the lightweight 0x2A37 profile
     /// keeps setting heartRate while bonded, so a heartRate-driven toggle could never read "off". The
@@ -62,16 +62,16 @@ public final class LiveState: ObservableObject {
     /// Latest R-R packet exactly as it arrived from the strap. Keep this as the "fresh packet"
     /// surface for stress/breathing logic that reacts to the most recent arrival (and the standard
     /// 0x2A37 profile, which is the reliable R-R source). Drive it ONLY via `setRRIntervals(_:)`.
-    @Published public var rr: [Int] = []
+    @UIGated public var rr: [Int] = []
     /// Monotonic count of R-R packet arrivals, bumped by every `setRRIntervals(_:)` call. Consume
     /// packets via `onRRPackets` (keyed on this), never by watching `rr` — see RRPacketObserver.swift.
     /// Twin of Android LiveState.rrSeq.
-    @Published public private(set) var rrSeq: Int = 0
+    @UIGated public private(set) var rrSeq: Int = 0
     /// Rolling UI buffer of recent R-R intervals (capped, oldest dropped first). Standard BLE HR
     /// notifications usually carry only one or two intervals per packet, so the Live console needs a
     /// separate short history to render an actually-moving R-R strip / rolling RMSSD. Appended (never
     /// replaced) by `setRRIntervals(_:)`; emptied by `clearBiometrics()`.
-    @Published public private(set) var rrRecent: [Int] = []
+    @UIGated public private(set) var rrRecent: [Int] = []
     /// The WHOOP strap's last reported charge. NOT the active device's.
     ///
     /// Two properties make this dangerous to read on its own, and both are deliberate. It is the
@@ -88,11 +88,11 @@ public final class LiveState: ObservableObject {
     /// [activeIsWhoop] and show nothing when it is false: substituting there would put a ring's number
     /// under a WHOOP heading. Which of the two a surface needs depends on what it claims to be showing,
     /// and that is a question about the label rather than about this field.
-    @Published public var batteryPct: Double? = nil
+    @UIGated public var batteryPct: Double? = nil
     /// Strap battery pack VOLTAGE (mV), decoded from the ~8-min BATTERY_LEVEL event (mv@21/@25) and the
     /// GET_EXTENDED_BATTERY_INFO response (#592). Shown on the Devices card as a "x.xx V" readout beside the
     /// percent; nil until the first battery event lands. Twin of the Android LiveState.batteryMv.
-    @Published public var batteryMv: Int? = nil
+    @UIGated public var batteryMv: Int? = nil
     /// Charging flag. Two sources, and they mean different things (#1935).
     ///
     /// The authority is the strap's BATTERY_LEVEL event — wire observation: u8 bit0 in the payload
@@ -125,7 +125,7 @@ public final class LiveState: ObservableObject {
     ///
     /// nil until the first event of a session; cleared on disconnect so a stale flag can't outlive the
     /// link. Flag ONLY — the battery % keeps its family-specific source (#77).
-    @Published public var charging: Bool? = nil
+    @UIGated public var charging: Bool? = nil
 
     /// The attached WHOOP 5/MG battery pack's own charge, in percent with tenths precision.
     ///
@@ -137,7 +137,7 @@ public final class LiveState: ObservableObject {
     ///
     /// Do not infer [charging] from this value. Event 109 proves pack PRESENCE and charge, not that current
     /// is flowing; the strap's BATTERY_LEVEL gauge remains the charging authority (#1935).
-    @Published public var packSocPct: Double? = nil
+    @UIGated public var packSocPct: Double? = nil
 
     /// The Oura ring's current wear/charge state (nil for non-Oura straps or before any evidence this
     /// session). Driven by OuraLiveSource from the live-HR push + the ring's STATE charger strings: a live
@@ -150,7 +150,7 @@ public final class LiveState: ObservableObject {
     /// streaming ring leaves the WHOOP's charge sitting in `batteryPct`, and a console that reads it
     /// while a ring is the active device reports the wrong band's battery under the right band's name.
     /// That is #2075, where a ring on 93% displayed the strap's 72%. Nil when no ring has reported.
-    @Published public var ouraBatteryPct: Int? = nil
+    @UIGated public var ouraBatteryPct: Int? = nil
 
     /// Whether the ACTIVE device is a WHOOP, published so a readout can answer "whose charge is this"
     /// without observing `AppModel`.
@@ -177,7 +177,7 @@ public final class LiveState: ObservableObject {
     /// repeated identical % at a near-identical time doesn't pad the buffer), and `batteryEstimate` fits
     /// the recent discharge slope over it. Capped + bounded so it can't grow without limit; cleared on
     /// disconnect so a stale estimate can't outlive the link.
-    @Published public private(set) var batterySamples: [(ts: Int, soc: Double)] = []
+    @UIGated public private(set) var batterySamples: [(ts: Int, soc: Double)] = []
     /// Cap on the SoC buffer. Battery events arrive only every ~8 minutes, so a few hundred readings
     /// already spans a couple of days, plenty to fit a discharge slope against.
     static let maxBatterySamples = 400
@@ -188,10 +188,10 @@ public final class LiveState: ObservableObject {
     /// Test Centre readout can show live HR density (samples/min) the detector sees. Appended via
     /// `recordSleepLiveSample` from the central live-HR ingest; empty (no work, no allocation) when the
     /// mode is off. Capped + bounded; cleared on disconnect with the rest of the live biometrics.
-    @Published public private(set) var recentHrSamples: [HRSample] = []
+    @UIGated public private(set) var recentHrSamples: [HRSample] = []
     /// Rolling buffer of recent live gravity samples, banked ONLY while the Sleep test mode is active so
     /// the readout can show live gravity coverage. The twin of `recentHrSamples`.
-    @Published public private(set) var recentGravitySamples: [GravitySample] = []
+    @UIGated public private(set) var recentGravitySamples: [GravitySample] = []
     /// Cap on each live-readout buffer. ~30 min of 1 Hz live HR is plenty to read a density/coverage
     /// snapshot; bounded so an active test mode can never grow it without limit.
     static let maxSleepReadoutSamples = 2000
@@ -338,8 +338,8 @@ public final class LiveState: ObservableObject {
     /// window can't outlive the link.
     public func clearStrapRange() { strapRange = nil }
 
-    @Published public var lastFrameType: String? = nil
-    @Published public var lastEvent: String? = nil
+    @UIGated public var lastFrameType: String? = nil
+    @UIGated public var lastEvent: String? = nil
     /// #987: unix of the most recent strap frame FrameRouter routed. Deliberately NOT @Published - the
     /// raw flood arrives per-notification and a published write per frame would re-render every observer
     /// at frame rate (the exact churn the lastFrameType change-guard exists to avoid). The Test Centre
@@ -454,11 +454,11 @@ public final class LiveState: ObservableObject {
     // appear only once two have arrived.
 
     /// Instantaneous speed in km/h from a connected RSC/CSC/CPS sensor (RSC direct; CSC/CPS derived).
-    @Published public var sensorSpeedKmh: Double? = nil
+    @UIGated public var sensorSpeedKmh: Double? = nil
     /// Instantaneous cadence — running steps/min (RSC) or crank rpm (CSC/CPS) — from a connected sensor.
-    @Published public var sensorCadence: Double? = nil
+    @UIGated public var sensorCadence: Double? = nil
     /// Instantaneous power in watts from a connected cycling-power (CPS) sensor.
-    @Published public var sensorPowerWatts: Int? = nil
+    @UIGated public var sensorPowerWatts: Int? = nil
 
     /// Clear the standard fitness-sensor live metrics (called on disconnect / source teardown), the twin
     /// of `clearBiometrics()` for the additive sensor surface. Leaves HR + R-R untouched.
@@ -514,7 +514,7 @@ public final class LiveState: ObservableObject {
     /// This is the property SwiftUI observes for the log. The Android twin is
     /// `boundedRevision(ble.logRevision, coalesceMs = 250)` in `TestCentreScreen.kt`, which throttles the
     /// same way; this brings the platforms level.
-    @Published public private(set) var logRevision: UInt64 = 0
+    @UIGated public private(set) var logRevision: UInt64 = 0
 
     // MARK: - Connection status (single source of truth, #266)
 
@@ -580,20 +580,20 @@ public final class LiveState: ObservableObject {
     @Published public var historyPendingSync = false
     /// Chunks acked during the current offload session — an honest progress signal (total pending is
     /// unknowable from the protocol, so a count, never a percent).
-    @Published public var syncChunksThisSession: Int = 0
+    @UIGated public var syncChunksThisSession: Int = 0
 
     /// Undecodable HISTORICAL_DATA record frames seen this offload session whose raw bytes WERE
     /// preserved to the on-device archive (#77 / #91). Drives the honest "saved on this Mac" sync
     /// status. Reset at session start.
-    @Published public var rejectedFramesThisSession: Int = 0
+    @UIGated public var rejectedFramesThisSession: Int = 0
     /// Undecodable record frames the archive could NOT preserve this session (the ~5 MB cap was
     /// reached). Kept separate so the sync status never claims "saved" for bytes that were not.
     @Published public var rejectedFramesUnarchived: Int = 0
     /// Per-session chunk tallies that separate an EMPTY completed sync (the strap handed over only
     /// console/diagnostic frames — it isn't banking to flash, #77 family) from a clean one. Reset at
     /// session start. `decodedChunks == 0` with `consoleChunks` high ⇒ the strap's clock has lost sync.
-    @Published public var decodedChunksThisSession: Int = 0
-    @Published public var consoleChunksThisSession: Int = 0
+    @UIGated public var decodedChunksThisSession: Int = 0
+    @UIGated public var consoleChunksThisSession: Int = 0
 
     /// EXPERIMENTAL R22 telemetry (#174). How many of the 15 `enable_r22_*` SET_CONFIG flags the strap
     /// has ACKed since the last "Send enable sequence" tap — 15 means the strap accepted the whole
@@ -603,7 +603,7 @@ public final class LiveState: ObservableObject {
     /// historical-offload data (e.g. another BLE client pulling the strap's backlog over the shared notify
     /// channel), NOT a separate live R22 stream — type-0x2F is only ever the historical offload. Kept as a
     /// diagnostic counter, not a "deep stream unlocked" signal. Reset per session.
-    @Published public var deepPacketsThisSession: Int = 0
+    @UIGated public var deepPacketsThisSession: Int = 0
 
     /// Optional hook invoked on every battery update (wired by LiveViewModel to the alert monitor).
     /// Kept as a closure so LiveState stays a plain observable snapshot with no alert dependency.

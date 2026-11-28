@@ -6,8 +6,11 @@ import StrandDesign
 /// accumulates successive differences (spot HRV, Breathe's session RMSSD). Filters empty packets.
 /// Removes the value-equality drop, not run-loop coalescing. Twin of Kotlin `Flow<LiveState>.rrPackets()`.
 extension View {
+    /// Subscribes to `$rrSeq` instead of watching the value through `onChange`: a view does not re-evaluate while the
+    /// app is backgrounded (`LiveUIGate` holds the `objectWillChange` notice), but the publisher still delivers every
+    /// packet. `setRRIntervals` writes `rr` before `rrSeq`, so `live.rr` already holds the packet when this runs.
     func onRRPackets(_ live: LiveState, perform ingest: @escaping ([Int]) -> Void) -> some View {
-        onChangeCompat(of: live.rrSeq) { _ in
+        onReceive(live.$rrSeq.dropFirst()) { _ in
             if !live.rr.isEmpty { ingest(live.rr) }
         }
     }
