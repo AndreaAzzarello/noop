@@ -157,4 +157,38 @@ final class ForkRunLoopMeterTests: XCTestCase {
         XCTAssertTrue(line.contains("tab0=700 tab1=0"))
         XCTAssertTrue(line.hasSuffix("exposure ticks=60 bg=40 locked=0 charging=0 lowPower=0 offload=0 liveActivity=0 refresh=0 wifi=0 cellular=0 tab0=0 tab1=0 tab2=0 tab3=0 tab4=0 tab?=0"))
     }
+
+    func testSlowIterationsSplitByWhetherABpmWasPublished() {
+        var core = M.Core()
+        let bg = M.CondKind.bg.bit
+        core.record(cpuNs: 300_000_000, wallNs: 0, willChange: 0, ble: false, background: true, hour: 4,
+                    conditions: bg | M.CondKind.locked.bit, ran: 0, tab: 0, bpm: true)
+        core.record(cpuNs: 200_000_000, wallNs: 0, willChange: 0, ble: false, background: true, hour: 4,
+                    conditions: bg, ran: 0, tab: 0, bpm: false)
+        core.record(cpuNs: 50_000_000, wallNs: 0, willChange: 0, ble: false, background: true, hour: 4,
+                    conditions: bg, ran: 0, tab: 0, bpm: true)   // under the threshold: not split
+        let c = counters(core.drain())
+        XCTAssertEqual(c[.rlSlowWithBpm], 1)
+        XCTAssertEqual(c[.rlSlowWithBpmMs], 300)
+        XCTAssertEqual(c[.rlSlowNoBpm], 1)
+        XCTAssertEqual(c[.rlSlowNoBpmMs], 200)
+        XCTAssertEqual(c[.rlSlowBpmBg], 1)
+        XCTAssertEqual(c[.rlSlowBpmBgMs], 300)
+        XCTAssertEqual(c[.rlSlowBpmLocked], 1)
+        XCTAssertEqual(c[.rlSlowBg], 2)
+        XCTAssertEqual(c[.rlSlowMs], 500)
+    }
+
+    func testSlowByBpmLine() {
+        XCTAssertNil(M.slowByBpmLine([:]))
+        var counts: [String: Int] = [:]
+        counts[ForkEnergyCounters.Counter.rlSlowWithBpm.rawValue] = 8
+        counts[ForkEnergyCounters.Counter.rlSlowWithBpmMs.rawValue] = 3200
+        counts[ForkEnergyCounters.Counter.rlSlowNoBpm.rawValue] = 1
+        counts[ForkEnergyCounters.Counter.rlSlowNoBpmMs.rawValue] = 150
+        counts[ForkEnergyCounters.Counter.rlSlowBpmBg.rawValue] = 7
+        counts[ForkEnergyCounters.Counter.rlSlowBpmBgMs.rawValue] = 3000
+        XCTAssertEqual(M.slowByBpmLine(counts),
+                       "runloop slow by bpm: with=8/3200 no=1/150 | with bpm by condition: bg=7/3000 locked=0/0 charging=0/0 lowPower=0/0 offload=0/0 liveActivity=0/0 refresh=0/0 wifi=0/0 cellular=0/0")
+    }
 }

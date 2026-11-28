@@ -419,7 +419,7 @@ struct StrandiOSApp: App {
                     await watch.pushLatest(from: model)
                 }
             } else if phase == .background {
-                ForkEnergyCounters.shared.flush() // fork-perf: TEMP
+                ForkEnergyCounters.flushAll() // fork-perf: TEMP
                 // Re-submit on every transition because iOS may discard an old best-effort request.
                 HealthWritebackBackgroundScheduler.updateSchedule(
                     isAuthorized: health.auth == .authorized)

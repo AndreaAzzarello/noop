@@ -144,6 +144,7 @@ struct SleepView: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("SleepView") // fork-perf: TEMP
         // Resolve the memoized model for THIS render. `dataKey` is O(1)-ish (counts + last-row
         // identity), so comparing it every render is cheap. When it matches the cached key we
         // reuse the cached model untouched — the many body re-evaluations from hover/animation/
@@ -2525,6 +2526,7 @@ struct SleepMarkCard: View {
     @State private var lastMark: SleepMark?
 
     var body: some View {
+        let _ = ForkBgBodies.note("SleepMarkCard") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Sleep marks", overline: "Tap to log")
             NoopCard(tint: StrandPalette.restColor) {
@@ -2608,6 +2610,7 @@ private struct SleepFreshnessNote: View {
     let latestWakeTs: Int?
 
     var body: some View {
+        let _ = ForkBgBodies.note("SleepFreshnessNote") // fork-perf: TEMP
         let calendar = Calendar.current
         let now = Date()
         let start = calendar.startOfDay(for: now)

@@ -161,6 +161,7 @@ struct TestCentreView: View {
         capture: .toggle, includesScreenshot: false, requires5MG: false)
 
     var body: some View {
+        let _ = ForkBgBodies.note("TestCentreView") // fork-perf: TEMP
         ScreenScaffold(title: "Test Centre",
                        subtitle: "Turn on a test for the thing that's wrong, wear the strap, then tap Report. All on \(Platform.deviceNounPhrase).") {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
@@ -916,6 +917,7 @@ private struct TestModeRow: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("TestModeRow") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 Image(systemName: mode.icon)
@@ -1032,6 +1034,7 @@ private struct SleepReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("SleepReadoutPanel") // fork-perf: TEMP
         let hrDensity = SleepReadout.hrDensityPerMinute(hr: live.recentHrSamples)
         let gravCoverage = SleepReadout.gravityCoverageFraction(gravity: live.recentGravitySamples, hr: live.recentHrSamples)
         let lastGate = SleepReadout.lastGateFired(taggedTail: live.taggedTail(domain: .sleep))
@@ -1055,6 +1058,7 @@ private struct BatteryReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("BatteryReadoutPanel") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: 4) {
             ReadoutRow(label: String(localized: "Current charge"), value: live.batteryReadout("currentSoc"))
             ReadoutRow(label: String(localized: "Estimated runtime left"), value: live.batteryReadout("estimateDaysLeft"))
@@ -1073,6 +1077,7 @@ private struct ConnectionReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("ConnectionReadoutPanel") // fork-perf: TEMP
         let tail = live.taggedTail(domain: .connection)
         let now = Int(Date().timeIntervalSince1970)
         // Trust the live link state for the up/down headline; fall back to the tagged tail for the
@@ -1130,6 +1135,7 @@ private struct RecoveryReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("RecoveryReadoutPanel") // fork-perf: TEMP
         let last = TestReadout.lastChargeBreakdown(taggedTail: live.taggedTail(domain: .recovery))
         VStack(alignment: .leading, spacing: 4) {
             ReadoutRow(label: String(localized: "Last Charge breakdown"), value: last ?? String(localized: "no night scored yet"))
@@ -1146,6 +1152,7 @@ private struct HrvReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("HrvReadoutPanel") // fork-perf: TEMP
         let last = TestReadout.lastHrvComputation(taggedTail: live.taggedTail(domain: .hrv))
         VStack(alignment: .leading, spacing: 4) {
             ReadoutRow(label: String(localized: "Last HRV reading"), value: last ?? String(localized: "no reading yet"))
@@ -1163,6 +1170,7 @@ private struct StepsReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("StepsReadoutPanel") // fork-perf: TEMP
         let tail = live.taggedTail(domain: .steps)
         let steps = StepsReadout.stepsToday(taggedTail: tail)
         let calState = StepsReadout.calibrationState(taggedTail: tail)
@@ -1182,6 +1190,7 @@ private struct WorkoutsReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("WorkoutsReadoutPanel") // fork-perf: TEMP
         let summary = WorkoutsReadout.lastSessionSummary(taggedTail: live.taggedTail(domain: .workouts))
         VStack(alignment: .leading, spacing: 4) {
             ReadoutRow(label: String(localized: "Last session"), value: summary ?? String(localized: "no session yet"))
@@ -1199,6 +1208,7 @@ private struct ImportReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("ImportReadoutPanel") // fork-perf: TEMP
         let summary = ImportReadout.lastImportSummary(taggedTail: live.taggedTail(domain: .dataImport))
         VStack(alignment: .leading, spacing: 4) {
             ReadoutRow(label: String(localized: "Last import"), value: summary ?? String(localized: "no import yet"))
@@ -1216,6 +1226,7 @@ private struct DisplayReadoutPanel: View {
     @ObservedObject var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("DisplayReadoutPanel") // fork-perf: TEMP
         let tail = live.taggedTail(domain: .display)
         let metrics = DisplayReadout.deviceMetricsNow(taggedTail: tail)
         let frames = DisplayReadout.frameSummaryNow(taggedTail: tail)

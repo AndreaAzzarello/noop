@@ -127,6 +127,7 @@ struct RootTabView: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("RootTabView") // fork-perf: TEMP
         let _ = ForkEnergyCounters.noteBodyEvaluated() // fork-perf: TEMP
         let _ = ForkRunLoopMeter.noteTab(selectedTab) // fork-perf: TEMP
         // The platform tab bar is intentionally left fully native. iOS 26 supplies Liquid Glass and

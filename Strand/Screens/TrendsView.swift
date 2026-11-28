@@ -278,6 +278,7 @@ struct TrendsView: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("TrendsView") // fork-perf: TEMP
         // The liquid metric cards now tap through to their MetricDetailView (matching Today's card
         // taps + Explore's rows). On iOS each tab already supplies a NavigationStack, so those pushes
         // land in the ambient stack. On macOS the .trends detail pane has NO enclosing NavigationStack

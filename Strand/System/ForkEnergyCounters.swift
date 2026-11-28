@@ -108,6 +108,13 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rlSlowBg, rlSlowBgMs, rlSlowLocked, rlSlowLockedMs, rlSlowCharging, rlSlowChargingMs
         case rlSlowLowPower, rlSlowLowPowerMs, rlSlowOffload, rlSlowOffloadMs, rlSlowLiveActivity, rlSlowLiveActivityMs
         case rlSlowRefresh, rlSlowRefreshMs, rlSlowWifi, rlSlowWifiMs, rlSlowCellular, rlSlowCellularMs
+        // The same iterations split by whether a smoothed bpm was published during them (`AppModel.bpm` changed): count and
+        // CPU ms with and without, then per condition the iterations WITH a bpm (without = `rlSlow<Cond>` minus this).
+        case rlSlowWithBpm, rlSlowWithBpmMs, rlSlowNoBpm, rlSlowNoBpmMs
+        case rlSlowBpmBg, rlSlowBpmBgMs, rlSlowBpmLocked, rlSlowBpmLockedMs, rlSlowBpmCharging, rlSlowBpmChargingMs
+        case rlSlowBpmLowPower, rlSlowBpmLowPowerMs, rlSlowBpmOffload, rlSlowBpmOffloadMs
+        case rlSlowBpmLiveActivity, rlSlowBpmLiveActivityMs, rlSlowBpmRefresh, rlSlowBpmRefreshMs
+        case rlSlowBpmWifi, rlSlowBpmWifiMs, rlSlowBpmCellular, rlSlowBpmCellularMs
         case rlSlowTab0, rlSlowTab1, rlSlowTab2, rlSlowTab3, rlSlowTab4, rlSlowTabNone
         // Exposure: one tick per ~10 s flush, booked under the conditions that held at that moment, so a condition's share of
         // the time is `rlExp<Cond> / rlExpTicks` (the denominator for the slow-iteration counters above).
@@ -117,9 +124,11 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // The main-thread stack sampler's own cost (`ForkMainStackSampler`): suspending samples taken, ticks classified as
         // waiting (no suspension), microseconds the main thread stayed suspended, ms spent resolving names and aggregating,
         // the watchdog thread's own CPU ms, ms writing the aggregates, samples dropped (hourly cap, unprimed tick, failed
-        // read), walks cut at 24 frames, dictionary keys refused, frames resolved and how many had no symbol name.
+        // read), walks cut at the frame cap, dictionary keys refused, frames resolved and how many had no symbol name.
         case stackSamples, stackWaitSamples, stackSampleUs, stackProcessMs, stackWatchdogMs, stackWriteMs
         case stackDropped, stackWalkTruncated, stackKeyOverflow, stackFrames, stackFramesNoSymbol
+        // Frames whose symbol name the system hides (named Image+0xOFFSET instead) and bytes the stack aggregates wrote.
+        case stackFramesRedacted, stackWriteBytes
         // The counters' own bookkeeping: disk writes of the hour buckets, their ms (and the part on the main thread), bytes
         // written, and `note` calls made on the main thread.
         case countersFlushes, countersFlushMs, countersFlushMainMs, countersFlushBytes, countersNoteMain
@@ -350,13 +359,16 @@ final class ForkEnergyCounters: @unchecked Sendable {
     /// Hours kept on disk: 7 days.
     static let keptHours = 7 * 24
     /// Minimum spacing between disk writes, seconds.
-    static let flushInterval: TimeInterval = 60
+    static let flushInterval: TimeInterval = 300
 
     private let lock = NSLock()
     private let fileURL: URL?
     private let timeZone: TimeZone
     private var hours: [String: [String: Int]] = [:]   // "yyyy-MM-dd HH" → counter raw value → count
-    private var dirty = false
+    /// Hour buckets changed since they were last written: a flush writes these files only.
+    private var dirtyHours = Set<String>()
+    /// The single JSON file of earlier builds exists and has not been deleted yet.
+    private var legacyOwed = false
     private var lastFlush = Date.distantPast
     private var loaded = false
     private var lastCPUSample = Date.distantPast
@@ -366,6 +378,16 @@ final class ForkEnergyCounters: @unchecked Sendable {
     private var noteMainPending = 0
     private var flushRemainderUs = 0, flushMainRemainderUs = 0
     static let cpuSampleInterval: TimeInterval = 300
+
+    /// One file per hour in a folder beside the (legacy) single file: `energy-counters/yyyy-MM-dd-HH.json`.
+    private var hourDirectory: URL? { fileURL?.deletingPathExtension() }
+
+    private static func hourFileName(_ key: String) -> String { key.replacingOccurrences(of: " ", with: "-") + ".json" }
+    private static func hourKey(fromFileName name: String) -> String? {
+        guard name.hasSuffix(".json"), name.count == "yyyy-MM-dd-HH.json".count else { return nil }
+        let base = String(name.dropLast(5))
+        return String(base.prefix(10)) + " " + String(base.suffix(2))
+    }
 
     init(fileURL: URL?, timeZone: TimeZone = .current) {
         self.fileURL = fileURL
@@ -416,7 +438,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
             lastCPUMillis = cpu
             lastCPUSample = now
         }
-        dirty = true
+        dirtyHours.insert(key)
         let due = now.timeIntervalSince(lastFlush) >= Self.flushInterval
         if due { flushLocked(now: now) }
         lock.unlock()
@@ -428,6 +450,13 @@ final class ForkEnergyCounters: @unchecked Sendable {
         note(millis, by: max(0, Int(now.timeIntervalSince(start) * 1000)), at: now)
     }
 
+    /// Everything the audit keeps on disk: the counters, the background body counts and the stack aggregates.
+    static func flushAll() {
+        shared.flush()
+        ForkBgBodies.flush()
+        ForkMainStackSampler.flush()
+    }
+
     /// Write now (app going to background, or the report being exported).
     func flush(now: Date = Date()) {
         lock.lock(); defer { lock.unlock() }
@@ -437,8 +466,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
     /// Test seam.
     func reset() {
         lock.lock(); defer { lock.unlock() }
-        hours = [:]; dirty = false; loaded = true
+        hours = [:]; dirtyHours = []; loaded = true; legacyOwed = false
         if let fileURL { try? FileManager.default.removeItem(at: fileURL) }
+        if let dir = hourDirectory { try? FileManager.default.removeItem(at: dir) }
     }
 
     func snapshot() -> [String: [String: Int]] {
@@ -462,6 +492,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
             if let split = Self.mainSplitLine(perDay[day] ?? [:]) { lines.append("\(day) " + split) }
             if let check = Self.mainCheckLine(perDay[day] ?? [:]) { lines.append("\(day) " + check) }
             lines.append(contentsOf: ForkRunLoopMeter.reportLines(day: day, counts: perDay[day] ?? [:]))
+            lines.append(contentsOf: ForkBgBodies.reportLines(day: day))
             lines.append(contentsOf: ForkMainStackSampler.reportLines(day: day, counts: perDay[day] ?? [:]))
         }
         lines.append(contentsOf: ForkMainStackSampler.last24Lines())
@@ -513,26 +544,57 @@ final class ForkEnergyCounters: @unchecked Sendable {
     private func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
-        guard let fileURL, let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([String: [String: Int]].self, from: data) else { return }
+        guard let fileURL else { return }
+        let fm = FileManager.default
         // Merge: counts noted before the first load are already in `hours`.
-        for (hour, counts) in decoded {
+        var fromFiles = Set<String>()
+        if let dir = hourDirectory {
+            for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                guard let key = Self.hourKey(fromFileName: name),
+                      let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
+                      let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { continue }
+                fromFiles.insert(key)
+                for (k, v) in counts { hours[key, default: [:]][k, default: 0] += v }
+            }
+        }
+        // Migration from the single file: an hour that has no file of its own is adopted and written out at the next flush;
+        // the old file is deleted only after that write succeeded (see `flushLocked`).
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        legacyOwed = true
+        guard let old = try? JSONDecoder().decode([String: [String: Int]].self, from: data) else { return }
+        for (hour, counts) in old where !fromFiles.contains(hour) {
             for (k, v) in counts { hours[hour, default: [:]][k, default: 0] += v }
+            dirtyHours.insert(hour)
         }
     }
 
     private func flushLocked(now: Date) {
         loadIfNeeded()
-        guard dirty, let fileURL else { return }
+        guard !dirtyHours.isEmpty, let fileURL, let dir = hourDirectory else { return }
+        let fm = FileManager.default
+        var expired: [String] = []
         if hours.count > Self.keptHours {
-            for key in hours.keys.sorted().dropLast(Self.keptHours) { hours[key] = nil }
+            for key in hours.keys.sorted().dropLast(Self.keptHours) { hours[key] = nil; dirtyHours.remove(key); expired.append(key) }
         }
         let started = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
-        guard let data = try? JSONEncoder().encode(hours) else { return }
-        try? data.write(to: fileURL, options: .atomic)
-        dirty = false
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        var bytes = 0
+        for key in dirtyHours.sorted() {
+            guard let counts = hours[key], let data = try? JSONEncoder().encode(counts),
+                  (try? data.write(to: dir.appendingPathComponent(Self.hourFileName(key)), options: .atomic)) != nil
+            else { continue }   // stays dirty: the next flush tries again
+            dirtyHours.remove(key)
+            bytes += data.count
+        }
+        for key in expired { try? fm.removeItem(at: dir.appendingPathComponent(Self.hourFileName(key))) }
+        // The single file of earlier builds goes only once every hour it held has been written.
+        if legacyOwed, dirtyHours.isEmpty {
+            try? fm.removeItem(at: fileURL)
+            legacyOwed = false
+        }
         lastFlush = now
-        // fork-perf: TEMP — what this write cost, booked into the current hour (so the next write carries it).
+        // fork-perf: TEMP — what this write cost, booked into the current hour (so the next write carries it). It does not
+        // mark the hour dirty by itself: a flush with nothing else to write must not write again.
         let micros = Int((clock_gettime_nsec_np(CLOCK_UPTIME_RAW) &- started) / 1000)
         let key = Self.bucket(for: now, timeZone: timeZone)
         func book(_ c: Counter, _ n: Int) { if n > 0 { hours[key, default: [:]][c.rawValue, default: 0] += n } }
@@ -542,8 +604,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
             flushMainRemainderUs += micros
             book(.countersFlushMainMs, flushMainRemainderUs / 1000); flushMainRemainderUs %= 1000
         }
-        book(.countersFlushes, 1); book(.countersFlushBytes, data.count); book(.countersNoteMain, noteMainPending)
+        book(.countersFlushes, 1); book(.countersFlushBytes, bytes); book(.countersNoteMain, noteMainPending)
         noteMainPending = 0
-        dirty = true
     }
 }

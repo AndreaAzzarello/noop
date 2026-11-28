@@ -138,6 +138,7 @@ private struct DevicesContent: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("DevicesContent") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
             // #802: the re-pair guide belongs HERE too, not only on Live. A strap that connects but never
             // finishes bonding leaves the user on this screen — it is where you go to fix a device — while
@@ -644,6 +645,7 @@ private struct DeviceSyncStatusCard: View {
     @EnvironmentObject private var live: LiveState
 
     var body: some View {
+        let _ = ForkBgBodies.note("DeviceSyncStatusCard") // fork-perf: TEMP
         switch SyncChipState.resolve(live: live) {
         case .syncing(let chunks, _):
             statusCard(

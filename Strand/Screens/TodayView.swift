@@ -1431,6 +1431,7 @@ struct TodayView: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("TodayView") // fork-perf: TEMP
         let _ = ForkEnergyCounters.noteBodyEvaluated() // fork-perf: TEMP
         ScreenScaffold(title: scaffoldTitle, onRefresh: { await repo.refresh() },
                        // PERF (scroll): lazy column so the scaffold materialises Today's content on demand.
@@ -5572,6 +5573,7 @@ private struct RecordingStatusLight: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("RecordingStatusLight") // fork-perf: TEMP
         // The 36pt chip ALWAYS renders so the top-bar icon row never jumps when you scrub to a past day.
         // A live recording state colours the dot (green / amber / red); a past day (no state) shows a muted
         // dot and the chip is non-actionable, recording status only means something for today.
@@ -5630,6 +5632,7 @@ private struct RecordingStatusLight: View {
 private struct SyncingHistoryNoteIfBackfilling: View {
     @EnvironmentObject private var live: LiveState
     var body: some View {
+        let _ = ForkBgBodies.note("SyncingHistoryNoteIfBackfilling") // fork-perf: TEMP
         if live.backfilling { SyncingHistoryNote(chunks: live.syncChunksThisSession) }
     }
 }
@@ -5649,6 +5652,7 @@ private struct BackfillFlagBridge: View {
     /// doesn't need it.
     @Binding var pendingSyncFlag: Bool
     var body: some View {
+        let _ = ForkBgBodies.note("BackfillFlagBridge") // fork-perf: TEMP
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
@@ -5668,6 +5672,7 @@ private struct BackfillFlagBridge: View {
 private struct StrapSyncRow: View {
     @EnvironmentObject private var live: LiveState
     var body: some View {
+        let _ = ForkBgBodies.note("StrapSyncRow") // fork-perf: TEMP
         if !live.backfilling {
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 HStack(alignment: .top, spacing: 10) {
@@ -5741,6 +5746,7 @@ private struct StrapBatteryRow: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("StrapBatteryRow") // fork-perf: TEMP
         // #2208: the strap's charge only when the strap is the active device.
         if live.connected, live.activeIsWhoop, let pct = live.batteryPct {
             Divider().overlay(StrandPalette.hairline)

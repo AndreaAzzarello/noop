@@ -28,7 +28,8 @@ protocol ForkStackMemory {
 enum ForkMainStackSampler {
 
     static let disableKey = "fork.stackSampler.off"
-    static let maxFrames = 24
+    /// Frames walked per sample. The whole stack is scanned for the app frames, the image chain and the run-loop entry.
+    static let maxFrames = 96
     static let stackKeyFrames = 6
     /// The watchdog's tick, microseconds.
     static let tickMicros: useconds_t = 20_000
@@ -36,7 +37,7 @@ enum ForkMainStackSampler {
     static let primeNanos: UInt64 = 60_000_000
     /// Suspending samples per hour (the cost-bearing ones). The 20 ms tick already bounds the rate at 50 per second.
     static let samplesPerHourCap = 25_000
-    static let persistIntervalNanos: UInt64 = 300 * 1_000_000_000
+    static let persistIntervalNanos: UInt64 = 600 * 1_000_000_000
     static let flushIntervalNanos: UInt64 = 10 * 1_000_000_000
 
     // MARK: Pure: PAC, classification, stack walk
@@ -101,6 +102,79 @@ enum ForkMainStackSampler {
         }
     }
 
+    // MARK: Pure: one sample out of resolved frames
+
+    /// One resolved frame: the name to print, its image group, its image's basename.
+    struct FrameInfo: Equatable {
+        var name: String
+        var group: String
+        var base: String
+    }
+
+    /// Image segments kept in a chain, and app frames kept per sample.
+    static let chainSegments = 4
+    static let appFramesPerSample = 16
+
+    /// Everything one sample records, from its frames (innermost first). `truncated`: the walk hit the frame cap.
+    static func makeSample(_ infos: [FrameInfo], truncated: Bool) -> Aggregate.Sample {
+        var imageGroup = ImageGroup.other
+        var imageDetail: String?
+        var appFrame = "none"
+        var appAll: [String] = []
+        var seen = Set<String>()
+        for (i, f) in infos.enumerated() {
+            if i == 0 {
+                imageGroup = f.group
+                if f.group == ImageGroup.other { imageDetail = "other:" + f.base }
+            }
+            guard f.group == ImageGroup.app else { continue }
+            let name = String(f.name.prefix(80))
+            if appFrame == "none" { appFrame = name }
+            if appAll.count < appFramesPerSample, seen.insert(name).inserted { appAll.append(name) }
+        }
+        return Aggregate.Sample(frames: infos.map { String($0.name.prefix(60)) }, imageGroup: imageGroup,
+                                imageDetail: imageDetail, appFrame: appFrame,
+                                chain: imageChain(infos), entry: entryKey(infos, truncated: truncated), appFramesAll: appAll)
+    }
+
+    /// The innermost `chainSegments` distinct consecutive images, written outermost first:
+    /// "SwiftUICore > AttributeGraph > CoreText".
+    static func imageChain(_ infos: [FrameInfo]) -> String {
+        var segments: [String] = []
+        for f in infos where f.base != segments.last {
+            if segments.count == chainSegments { break }
+            segments.append(f.base)
+        }
+        return segments.reversed().joined(separator: " > ")
+    }
+
+    /// The kind of run-loop callout a frame is, from its function name ("" when it is none). dladdr drops one leading
+    /// underscore from C names, so the match ignores them.
+    static func calloutKind(_ name: String) -> String? {
+        if name.contains("CFRUNLOOP_IS_SERVICING_THE_MAIN_DISPATCH_QUEUE") { return "mainqueue" }
+        guard name.contains("CFRUNLOOP_IS_CALLING_OUT_TO") else { return nil }
+        if name.contains("TIMER") { return "timer" }
+        if name.contains("SOURCE0") { return "source0" }
+        if name.contains("SOURCE1") { return "source1" }
+        if name.contains("OBSERVER") { return "observer" }
+        if name.contains("BLOCK") { return "block" }
+        return "callout"
+    }
+
+    /// How the run loop entered this iteration: the outermost `CFRUNLOOP_IS_CALLING_OUT_TO_*` frame and the function it
+    /// called ("timer: Foo", "observer CA" for a QuartzCore observer). "truncated" when the walk was cut before one
+    /// showed up, otherwise "? <outermost frame>" so an unrecognised entry still says where the stack ends.
+    static func entryKey(_ infos: [FrameInfo], truncated: Bool) -> String {
+        for i in infos.indices.reversed() {
+            guard let kind = calloutKind(infos[i].name) else { continue }
+            guard i > 0 else { return kind }
+            let callee = infos[i - 1]
+            if kind == "observer", callee.base == "QuartzCore" { return "observer CA" }
+            return kind + ": " + String(callee.name.prefix(60))
+        }
+        return truncated ? "truncated" : "? " + String((infos.last?.name ?? "").prefix(60))
+    }
+
     // MARK: Pure: aggregation
 
     /// What one hour or one day of samples adds up to. Dictionaries are bounded by `Limits`; a sample that would add a
@@ -112,10 +186,42 @@ enum ForkMainStackSampler {
         var leaves: [String: Int] = [:]
         var images: [String: Int] = [:]
         var appFrames: [String: Int] = [:]
+        /// Image chains, outermost to innermost ("SwiftUICore > AttributeGraph > CoreText"), one per sample.
+        var chains: [String: Int] = [:]
+        /// How the run loop entered the iteration ("timer: …", "observer CA", "source0: …"), one per sample.
+        var entries: [String: Int] = [:]
+        /// Every distinct app frame anywhere in the stack, counted once per sample.
+        var appAll: [String: Int] = [:]
 
-        struct Limits { var stacks: Int, leaves: Int, appFrames: Int, images: Int }
-        static let hourLimits = Limits(stacks: 120, leaves: 100, appFrames: 100, images: 40)
-        static let dayLimits = Limits(stacks: 300, leaves: 200, appFrames: 200, images: 60)
+        init() {}
+
+        /// Files written before the chain, entry and any-depth app frames existed still decode.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            cpu = try c.decodeIfPresent(Int.self, forKey: .cpu) ?? 0
+            wait = try c.decodeIfPresent(Int.self, forKey: .wait) ?? 0
+            stacks = try c.decodeIfPresent([String: Int].self, forKey: .stacks) ?? [:]
+            leaves = try c.decodeIfPresent([String: Int].self, forKey: .leaves) ?? [:]
+            images = try c.decodeIfPresent([String: Int].self, forKey: .images) ?? [:]
+            appFrames = try c.decodeIfPresent([String: Int].self, forKey: .appFrames) ?? [:]
+            chains = try c.decodeIfPresent([String: Int].self, forKey: .chains) ?? [:]
+            entries = try c.decodeIfPresent([String: Int].self, forKey: .entries) ?? [:]
+            appAll = try c.decodeIfPresent([String: Int].self, forKey: .appAll) ?? [:]
+        }
+
+        struct Limits {
+            var stacks: Int, leaves: Int, appFrames: Int, images: Int
+            var chains: Int, entries: Int, appAll: Int
+            init(stacks: Int, leaves: Int, appFrames: Int, images: Int, chains: Int = 1000, entries: Int = 1000, appAll: Int = 1000) {
+                self.stacks = stacks; self.leaves = leaves; self.appFrames = appFrames; self.images = images
+                self.chains = chains; self.entries = entries; self.appAll = appAll
+            }
+        }
+        static let hourLimits = Limits(stacks: 600, leaves: 400, appFrames: 200, images: 40, chains: 150, entries: 60, appAll: 300)
+        static let dayLimits = Limits(stacks: 2000, leaves: 800, appFrames: 400, images: 60, chains: 300, entries: 100, appAll: 600)
+        /// Keys kept per dictionary once an hour is over; the rest folds into `otherKey`, so the shares stay right.
+        static let closedHourKeep = 20
+        static let otherKey = "(other)"
 
         struct Sample {
             /// Innermost first, already shortened.
@@ -124,6 +230,9 @@ enum ForkMainStackSampler {
             /// "other:<basename>" detail key when the leaf is in an image outside the named groups.
             var imageDetail: String?
             var appFrame: String
+            var chain: String = ""
+            var entry: String = ""
+            var appFramesAll: [String] = []
         }
 
         private static func bump(_ dict: inout [String: Int], _ key: String, limit: Int) -> Bool {
@@ -142,6 +251,9 @@ enum ForkMainStackSampler {
             if !Self.bump(&images, s.imageGroup, limit: limits.images) { overflow += 1 }
             if let detail = s.imageDetail, !Self.bump(&images, detail, limit: limits.images) { overflow += 1 }
             if !Self.bump(&appFrames, s.appFrame, limit: limits.appFrames) { overflow += 1 }
+            if !s.chain.isEmpty, !Self.bump(&chains, s.chain, limit: limits.chains) { overflow += 1 }
+            if !s.entry.isEmpty, !Self.bump(&entries, s.entry, limit: limits.entries) { overflow += 1 }
+            for name in s.appFramesAll where !Self.bump(&appAll, name, limit: limits.appAll) { overflow += 1 }
             return overflow
         }
 
@@ -153,6 +265,29 @@ enum ForkMainStackSampler {
             for (k, v) in other.leaves { leaves[k, default: 0] += v }
             for (k, v) in other.images { images[k, default: 0] += v }
             for (k, v) in other.appFrames { appFrames[k, default: 0] += v }
+            for (k, v) in other.chains { chains[k, default: 0] += v }
+            for (k, v) in other.entries { entries[k, default: 0] += v }
+            for (k, v) in other.appAll { appAll[k, default: 0] += v }
+        }
+
+        /// The `keep` most frequent keys of each dictionary, the rest summed under `otherKey`.
+        func compacted(keep: Int = Aggregate.closedHourKeep) -> Aggregate {
+            func fold(_ d: [String: Int]) -> [String: Int] {
+                guard d.count > keep else { return d }
+                var kept: [String: Int] = [:]
+                var rest = d[Aggregate.otherKey] ?? 0
+                var rows = d; rows[Aggregate.otherKey] = nil
+                let ranked = rows.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+                for (i, row) in ranked.enumerated() {
+                    if i < keep { kept[row.key] = row.value } else { rest += row.value }
+                }
+                if rest > 0 { kept[Aggregate.otherKey] = rest }
+                return kept
+            }
+            var out = self
+            out.stacks = fold(stacks); out.leaves = fold(leaves); out.appFrames = fold(appFrames)
+            out.chains = fold(chains); out.entries = fold(entries); out.appAll = fold(appAll)
+            return out
         }
 
         var isEmpty: Bool { cpu == 0 && wait == 0 }
@@ -207,6 +342,26 @@ enum ForkMainStackSampler {
         return "main appframe: cpu=\(a.cpu) | " + ranked(top(a.appFrames, 10), total: a.cpu)
     }
 
+    /// "main image-chain: cpu=… | 1) 20% (n) SwiftUICore > AttributeGraph > CoreText | …": the 12 most frequent chains of the
+    /// innermost four distinct images, outermost first.
+    static func chainLine(_ a: Aggregate) -> String? {
+        guard a.cpu > 0, !a.chains.isEmpty else { return nil }
+        return "main image-chain: cpu=\(a.cpu) | " + ranked(top(a.chains, 12), total: a.cpu)
+    }
+
+    /// "main app frames (any depth): cpu=… | 1) …": the 15 app frames seen most often anywhere in the stack (a sample counts
+    /// each distinct frame once, so the shares do not add up to 100%).
+    static func appAllLine(_ a: Aggregate) -> String? {
+        guard a.cpu > 0, !a.appAll.isEmpty else { return nil }
+        return "main app frames (any depth): cpu=\(a.cpu) | " + ranked(top(a.appAll, 15), total: a.cpu)
+    }
+
+    /// "main entry: cpu=… | 1) observer CA | …": how the run loop entered the slow iteration, the ten most frequent.
+    static func entryLine(_ a: Aggregate) -> String? {
+        guard a.cpu > 0, !a.entries.isEmpty else { return nil }
+        return "main entry: cpu=\(a.cpu) | " + ranked(top(a.entries, 10), total: a.cpu)
+    }
+
     /// The cost of the sampler and of the counters' own bookkeeping for a day, from its counters. nil with none booked.
     static func costLines(_ counts: [String: Int]) -> [String] {
         func v(_ c: ForkEnergyCounters.Counter) -> Int { counts[c.rawValue] ?? 0 }
@@ -224,6 +379,8 @@ enum ForkMainStackSampler {
             parts.append("keyOverflow=\(v(.stackKeyOverflow))")
             parts.append("frames=\(v(.stackFrames))")
             parts.append("noSymbol=\(v(.stackFramesNoSymbol))")
+            parts.append("redacted=\(v(.stackFramesRedacted))")
+            parts.append("writeBytes=\(v(.stackWriteBytes))")
             out.append("main sampler cost: " + parts.joined(separator: " "))
         }
         if v(.countersFlushes) > 0 {
@@ -240,29 +397,60 @@ enum ForkMainStackSampler {
 
     // MARK: Store (aggregates per hour and per day, persisted)
 
+    /// The aggregates, one file per day (`main-stacks-YYYY-MM-DD.json`, holding that day's hours and the day itself), so a
+    /// write touches the current day only. Hours that are over are folded to their most frequent keys.
     final class Store: @unchecked Sendable {
         struct Persisted: Codable { var hours: [String: Aggregate] = [:]; var days: [String: Aggregate] = [:]
                                     var appName: String?; var appUUID: String? }
 
         static let keptHours = 48, keptDays = 7
+        static let legacyName = "main-stacks.json"
+        static func fileName(day: String) -> String { "main-stacks-\(day).json" }
+
         private let lock = NSLock()
         private var data = Persisted()
-        private let fileURL: URL?
+        private let directory: URL?
         private var loaded = false
+        private var dirtyDays = Set<String>()
+        /// The single-file store of earlier builds exists and has not been deleted yet.
+        private var legacyOwed = false
 
-        init(fileURL: URL?) { self.fileURL = fileURL }
+        init(directory: URL?) { self.directory = directory }
 
         private func loadLocked() {
             guard !loaded else { return }
             loaded = true
-            guard let fileURL, let raw = try? Data(contentsOf: fileURL),
-                  let decoded = try? JSONDecoder().decode(Persisted.self, from: raw) else { return }
-            data = decoded
+            guard let directory else { return }
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+            for name in names.sorted() where name.hasPrefix("main-stacks-") && name.hasSuffix(".json") {
+                guard let raw = try? Data(contentsOf: directory.appendingPathComponent(name)),
+                      let part = try? JSONDecoder().decode(Persisted.self, from: raw) else { continue }
+                for (k, v) in part.hours { data.hours[k] = v }
+                for (k, v) in part.days { data.days[k] = v }
+                if let n = part.appName { data.appName = n }
+                if let u = part.appUUID { data.appUUID = u }
+            }
+            // Migration: a day that has no file of its own is taken from the old single file and written out at the next
+            // persist; the old file goes only after that write succeeded.
+            let legacyURL = directory.appendingPathComponent(Self.legacyName)
+            guard let raw = try? Data(contentsOf: legacyURL) else { return }
+            legacyOwed = true
+            guard let old = try? JSONDecoder().decode(Persisted.self, from: raw) else { return }
+            for (day, agg) in old.days where data.days[day] == nil {
+                data.days[day] = agg
+                dirtyDays.insert(day)
+                for (hour, h) in old.hours where hour.hasPrefix(day) { data.hours[hour] = h }
+            }
+            if data.appName == nil { data.appName = old.appName }
+            if data.appUUID == nil { data.appUUID = old.appUUID }
         }
 
         func setApp(name: String?, uuid: String?) {
             lock.lock(); defer { lock.unlock() }
-            loadLocked(); data.appName = name; data.appUUID = uuid
+            loadLocked()
+            guard data.appName != name || data.appUUID != uuid else { return }
+            data.appName = name; data.appUUID = uuid
+            if let day = data.days.keys.max() { dirtyDays.insert(day) }
         }
 
         /// - Returns: keys refused for lack of room.
@@ -273,6 +461,7 @@ enum ForkMainStackSampler {
             var h = data.hours[hour] ?? Aggregate(), d = data.days[day] ?? Aggregate()
             let overflow = h.addCPU(s, limits: Aggregate.hourLimits) + d.addCPU(s, limits: Aggregate.dayLimits)
             data.hours[hour] = h; data.days[day] = d
+            dirtyDays.insert(day)
             return overflow
         }
 
@@ -281,6 +470,7 @@ enum ForkMainStackSampler {
             loadLocked()
             data.hours[hour, default: Aggregate()].addWait()
             data.days[day, default: Aggregate()].addWait()
+            dirtyDays.insert(day)
         }
 
         func day(_ day: String) -> (Aggregate, String?, String?) {
@@ -298,28 +488,61 @@ enum ForkMainStackSampler {
             return (merged, data.appName, data.appUUID)
         }
 
-        /// Writes the file; returns the encoded size, 0 when nothing was written.
+        /// Writes the days that changed; returns the bytes written, 0 when nothing was. A day that failed to write stays
+        /// owed for the next call, and the old single file is deleted only once nothing is owed.
         @discardableResult
         func persist() -> Int {
             lock.lock()
             loadLocked()
+            if let newest = data.hours.keys.max() {
+                for key in data.hours.keys where key != newest && dirtyDays.contains(String(key.prefix(10))) {
+                    if let h = data.hours[key] { data.hours[key] = h.compacted() }
+                }
+            }
             for key in data.hours.keys.sorted().dropLast(Self.keptHours) { data.hours[key] = nil }
-            for key in data.days.keys.sorted().dropLast(Self.keptDays) { data.days[key] = nil }
-            let snapshot = data
+            var expired: [String] = []
+            for key in data.days.keys.sorted().dropLast(Self.keptDays) { data.days[key] = nil; dirtyDays.remove(key); expired.append(key) }
+            var parts: [(day: String, part: Persisted)] = []
+            for day in dirtyDays.sorted() {
+                guard let agg = data.days[day] else { continue }
+                var part = Persisted(hours: [:], days: [day: agg], appName: data.appName, appUUID: data.appUUID)
+                for (k, v) in data.hours where k.hasPrefix(day) { part.hours[k] = v }
+                parts.append((day, part))
+            }
+            let owedLegacy = legacyOwed
             lock.unlock()
-            guard let fileURL, let raw = try? JSONEncoder().encode(snapshot) else { return 0 }
-            try? raw.write(to: fileURL, options: .atomic)
-            return raw.count
+
+            guard let directory else { return 0 }
+            let fm = FileManager.default
+            var bytes = 0
+            var failed = Set<String>()
+            for (day, part) in parts {
+                guard let raw = try? JSONEncoder().encode(part),
+                      (try? raw.write(to: directory.appendingPathComponent(Self.fileName(day: day)), options: .atomic)) != nil
+                else { failed.insert(day); continue }
+                bytes += raw.count
+            }
+            for day in expired { try? fm.removeItem(at: directory.appendingPathComponent(Self.fileName(day: day))) }
+
+            lock.lock()
+            for (day, _) in parts where !failed.contains(day) { dirtyDays.remove(day) }
+            let clean = failed.isEmpty && dirtyDays.isEmpty
+            if owedLegacy, clean {
+                try? fm.removeItem(at: directory.appendingPathComponent(Self.legacyName))
+                legacyOwed = false
+            }
+            lock.unlock()
+            return bytes
         }
     }
 
-    static let store = Store(fileURL: ForkEnergyCounters.defaultFileURL()?
-        .deletingLastPathComponent().appendingPathComponent("main-stacks.json"))
+    static let store = Store(directory: ForkEnergyCounters.defaultFileURL()?.deletingLastPathComponent())
 
     // MARK: Report
 
     private static func lines(_ a: Aggregate, appName: String?, appUUID: String?) -> [String] {
-        [stacksLine(a), leafLine(a), imagesLine(a, appName: appName, appUUID: appUUID), appFrameLine(a)].compactMap { $0 }
+        [stacksLine(a), leafLine(a), imagesLine(a, appName: appName, appUUID: appUUID), appFrameLine(a),
+         chainLine(a), appAllLine(a), entryLine(a)].compactMap { $0 }
     }
 
     /// The day's report lines ("<day> main stacks: …"), then the cost lines from its counters.
@@ -358,6 +581,9 @@ enum ForkMainStackSampler {
         Live.start()
         #endif
     }
+
+    /// Writes the day's aggregates now (app going to background).
+    static func flush() { store.persist() }
 
     /// Stop the watchdog (the Test Centre switch). Aggregates stay.
     static func stop() {
@@ -420,7 +646,7 @@ extension ForkMainStackSampler {
 
         struct Tally {
             var suspended = 0, wait = 0, suspendedUs = 0, processNs: UInt64 = 0, dropped = 0, truncated = 0
-            var keyOverflow = 0, frames = 0, noSymbol = 0, writeNs: UInt64 = 0
+            var keyOverflow = 0, frames = 0, noSymbol = 0, redacted = 0, writeNs: UInt64 = 0, writeBytes = 0
         }
 
         init(port: mach_port_t, memory: LiveStackMemory) {
@@ -508,23 +734,16 @@ extension ForkMainStackSampler {
             if walked.truncated { tally.truncated += 1 }
 
             let p0 = nowNanos()
-            var names: [String] = []
-            names.reserveCapacity(walked.count)
-            var imageGroup = ImageGroup.other, imageDetail: String?
-            var appFrame = "none"
+            var infos: [FrameInfo] = []
+            infos.reserveCapacity(walked.count)
             for i in 0..<walked.count {
                 let r = symbols.resolve(frames[i], leaf: i == 0)
                 tally.frames += 1
                 if !r.symbolized { tally.noSymbol += 1 }
-                names.append(r.name)
-                if i == 0 {
-                    imageGroup = r.group
-                    if r.group == ImageGroup.other { imageDetail = "other:" + r.base }
-                }
-                if appFrame == "none", r.group == ImageGroup.app { appFrame = String(r.name.prefix(80)) }
+                if r.redacted { tally.redacted += 1 }
+                infos.append(FrameInfo(name: r.name, group: r.group, base: r.base))
             }
-            let sample = Aggregate.Sample(frames: names.map { String($0.prefix(60)) }, imageGroup: imageGroup,
-                                          imageDetail: imageDetail, appFrame: appFrame)
+            let sample = ForkMainStackSampler.makeSample(infos, truncated: walked.truncated)
             tally.keyOverflow += ForkMainStackSampler.store.recordCPU(sample, hour: hourKey, day: dayKey)
             tally.processNs &+= nowNanos() &- p0
         }
@@ -546,7 +765,7 @@ extension ForkMainStackSampler {
             if now &- lastPersist >= ForkMainStackSampler.persistIntervalNanos {
                 lastPersist = now
                 let w0 = nowNanos()
-                ForkMainStackSampler.store.persist()
+                tally.writeBytes += ForkMainStackSampler.store.persist()
                 tally.writeNs &+= nowNanos() &- w0
             }
         }
@@ -565,10 +784,12 @@ extension ForkMainStackSampler {
             c.note(.stackKeyOverflow, by: tally.keyOverflow)
             c.note(.stackFrames, by: tally.frames)
             c.note(.stackFramesNoSymbol, by: tally.noSymbol)
+            c.note(.stackFramesRedacted, by: tally.redacted)
+            c.note(.stackWriteBytes, by: tally.writeBytes)
             c.note(.stackWriteMs, by: Int(tally.writeNs / 1_000_000))
             c.note(.stackWatchdogMs, by: watchdogMs)
             tally.suspended = 0; tally.wait = 0; tally.suspendedUs = 0; tally.dropped = 0; tally.truncated = 0
-            tally.keyOverflow = 0; tally.frames = 0; tally.noSymbol = 0
+            tally.keyOverflow = 0; tally.frames = 0; tally.noSymbol = 0; tally.redacted = 0; tally.writeBytes = 0
             tally.processNs %= 1_000_000; tally.writeNs %= 1_000_000
         }
 
@@ -611,7 +832,7 @@ extension ForkMainStackSampler {
 
     /// Address to name, with a bounded cache. Runs on the watchdog thread, never while the main thread is suspended.
     fileprivate final class Symbolicator {
-        struct Resolved { var name: String; var group: String; var base: String; var symbolized: Bool }
+        struct Resolved { var name: String; var group: String; var base: String; var symbolized: Bool; var redacted = false }
 
         private var cache: [UInt: Resolved] = [:]
         private let appBundlePath = Bundle.main.bundlePath
@@ -623,7 +844,7 @@ extension ForkMainStackSampler {
         func resolve(_ address: UInt, leaf: Bool) -> Resolved {
             let key = leaf ? address : address &- 1
             if let hit = cache[key] { return hit }
-            if cache.count >= 4096 { cache.removeAll(keepingCapacity: true) }
+            if cache.count >= 16_384 { cache.removeAll(keepingCapacity: true) }
             let r = lookup(key)
             cache[key] = r
             return r
@@ -636,12 +857,17 @@ extension ForkMainStackSampler {
             }
             let path = info.dli_fname.map { String(cString: $0) } ?? ""
             let (group, base) = ImageGroup.classify(path: path, appBundlePath: appBundlePath)
+            // The system hides the name of many of its own functions ("<redacted>") or has none. Name them by image and
+            // the offset of the function start (the pair `atos -l <header>` resolves), so one function is one key.
             if let symbol = info.dli_sname {
-                return Resolved(name: demangled(String(cString: symbol)), group: group, base: base, symbolized: true)
+                let raw = String(cString: symbol)
+                if raw != "<redacted>" {
+                    return Resolved(name: demangled(raw), group: group, base: base, symbolized: true)
+                }
             }
-            // No symbol: image and offset from its header, the pair `atos -l <header>` resolves with the dSYM.
-            let offset = key &- UInt(bitPattern: info.dli_fbase)
-            return Resolved(name: base + "+0x" + String(offset, radix: 16), group: group, base: base, symbolized: false)
+            let start = info.dli_saddr.map { UInt(bitPattern: $0) } ?? key
+            let offset = start &- UInt(bitPattern: info.dli_fbase)
+            return Resolved(name: base + "+0x" + String(offset, radix: 16), group: group, base: base, symbolized: false, redacted: true)
         }
 
         private func demangled(_ name: String) -> String {

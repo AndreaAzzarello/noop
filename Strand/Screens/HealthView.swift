@@ -109,6 +109,7 @@ private struct HealthFirstRunContent: View {
     private var hasLiveHR: Bool { displayHR != nil }
 
     var body: some View {
+        let _ = ForkBgBodies.note("HealthFirstRunContent") // fork-perf: TEMP
         if !hasLiveHR {
             VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
                 // Even with no history yet, a freshly-connected strap can be told to sync now (#364) —
@@ -141,6 +142,7 @@ private struct SyncStatusSection: View {
     private var canSync: Bool { live.connected && live.bonded && live.historyReady && !live.backfilling }
 
     var body: some View {
+        let _ = ForkBgBodies.note("SyncStatusSection") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("Sync", overline: "Strap history",
                           trailing: live.connected ? (live.bonded ? String(localized: "Connected") : String(localized: "Pairing…")) : String(localized: "Offline"))
@@ -297,6 +299,7 @@ private struct HeartRateSection: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("HeartRateSection") // fork-perf: TEMP
         // Compute the derived live values ONCE per body pass and thread them into the
         // subviews, instead of re-evaluating heavy computed properties multiple times.
         let displayHR = self.displayHR

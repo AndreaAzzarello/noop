@@ -334,6 +334,7 @@ struct LiquidTodayView: View {
     private static let topAnchorID = "liquidToday.top"
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiquidTodayView") // fork-perf: TEMP
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 0) {
@@ -2534,6 +2535,7 @@ private struct LiquidLiveHR: View {
         return live.connected ? String(localized: "Waiting for the strap") : String(localized: "Strap not connected")
     }
     var body: some View {
+        let _ = ForkBgBodies.note("LiquidLiveHR") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: NoopMetrics.space2) {
                 HStack(spacing: NoopMetrics.space1) {
@@ -2944,6 +2946,7 @@ private struct LiquidBatteryButton: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiquidBatteryButton") // fork-perf: TEMP
         // Not drawn at all when the active device is neither the strap nor a ring with a charge of its
         // own to show. The alternative is a glyph that has to say SOMETHING about a strap nobody is
         // wearing, and every option is a claim: a charge that is not the active device's, or a crossed-out
@@ -3129,6 +3132,7 @@ private extension View {
 private struct LiquidSyncStatusRow: View {
     @EnvironmentObject var live: LiveState
     var body: some View {
+        let _ = ForkBgBodies.note("LiquidSyncStatusRow") // fork-perf: TEMP
         if live.backfilling {
             row(String(localized: "Strap history"), value: chunks, tone: StrandPalette.accent)
         } else if let ts = live.lastSyncedAt {
@@ -3160,6 +3164,7 @@ private struct LiquidSyncStatusRow: View {
 private struct LiquidStrapBatteryRow: View {
     @EnvironmentObject var live: LiveState
     var body: some View {
+        let _ = ForkBgBodies.note("LiquidStrapBatteryRow") // fork-perf: TEMP
         // #2208: the strap's charge only when the strap is the active device.
         if live.connected, live.activeIsWhoop, let pct = live.batteryPct {
             HStack {

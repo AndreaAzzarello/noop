@@ -175,7 +175,7 @@ final class ForkMainStackSamplerTests: XCTestCase {
     }
 
     func testStoreReportsADayAndTheLast24Hours() {
-        let store = Sampler.Store(fileURL: nil)
+        let store = Sampler.Store(directory: nil)
         for h in 0..<30 { store.recordCPU(sample(["x"]), hour: "2026-11-\(h < 24 ? 26 : 27) \(String(format: "%02d", h % 24))",
                                           day: h < 24 ? "2026-11-26" : "2026-11-27") }
         store.recordWait(hour: "2026-11-27 05", day: "2026-11-27")
@@ -186,16 +186,148 @@ final class ForkMainStackSamplerTests: XCTestCase {
         XCTAssertEqual(store.lastHours(3).0.cpu, 3)
     }
 
-    func testStorePersistsAndReloads() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("stacks-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let first = Sampler.Store(fileURL: url)
+    private func tempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("stacks-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    func testStorePersistsOneFilePerDayAndReloads() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let first = Sampler.Store(directory: dir)
+        first.recordCPU(sample(["x"]), hour: "2026-11-26 23", day: "2026-11-26")
         first.recordCPU(sample(["x"]), hour: "2026-11-27 01", day: "2026-11-27")
         first.setApp(name: "NOOP", uuid: "U")
         XCTAssertGreaterThan(first.persist(), 0)
-        let second = Sampler.Store(fileURL: url)
+        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
+        XCTAssertEqual(names, ["main-stacks-2026-11-26.json", "main-stacks-2026-11-27.json"])
+        // Only the day that changed is written again.
+        let stamp = try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(names[0]).path)[.modificationDate] as? Date
+        Thread.sleep(forTimeInterval: 0.02)
+        first.recordCPU(sample(["x"]), hour: "2026-11-27 02", day: "2026-11-27")
+        XCTAssertGreaterThan(first.persist(), 0)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(names[0]).path)[.modificationDate] as? Date, stamp)
+        XCTAssertEqual(first.persist(), 0, "nothing changed, nothing written")
+        let second = Sampler.Store(directory: dir)
         let (day, name, uuid) = second.day("2026-11-27")
-        XCTAssertEqual(day.cpu, 1); XCTAssertEqual(name, "NOOP"); XCTAssertEqual(uuid, "U")
+        XCTAssertEqual(day.cpu, 2); XCTAssertEqual(name, "NOOP"); XCTAssertEqual(uuid, "U")
+        XCTAssertEqual(second.lastHours(24).0.cpu, 3)
+    }
+
+    func testLegacySingleFileIsMigratedAndDeletedOnlyAfterTheWrite() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var legacy = Sampler.Store.Persisted()
+        var agg = Sampler.Aggregate(); agg.addCPU(sample(["old"]), limits: Sampler.Aggregate.hourLimits)
+        legacy.days["2026-11-20"] = agg; legacy.hours["2026-11-20 08"] = agg; legacy.appName = "NOOP"
+        let legacyURL = dir.appendingPathComponent("main-stacks.json")
+        try JSONEncoder().encode(legacy).write(to: legacyURL)
+        let store = Sampler.Store(directory: dir)
+        XCTAssertEqual(store.day("2026-11-20").0.cpu, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path), "still there until the write has happened")
+        XCTAssertGreaterThan(store.persist(), 0)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("main-stacks-2026-11-20.json").path))
+        XCTAssertEqual(Sampler.Store(directory: dir).day("2026-11-20").0.cpu, 1)
+    }
+
+    func testFailedWriteKeepsTheLegacyFile() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var legacy = Sampler.Store.Persisted()
+        var agg = Sampler.Aggregate(); agg.addCPU(sample(["old"]), limits: Sampler.Aggregate.hourLimits)
+        legacy.days["2026-11-20"] = agg
+        let legacyURL = dir.appendingPathComponent("main-stacks.json")
+        try JSONEncoder().encode(legacy).write(to: legacyURL)
+        let store = Sampler.Store(directory: dir)
+        XCTAssertEqual(store.day("2026-11-20").0.cpu, 1)
+        // A directory where the day file must go makes the atomic write fail.
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("main-stacks-2026-11-20.json"),
+                                                withIntermediateDirectories: false)
+        store.persist()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+    }
+
+    func testOldAggregateFilesStillDecode() throws {
+        let raw = #"{"cpu":3,"wait":1,"stacks":{"a":3},"leaves":{"a":3},"images":{"app":3},"appFrames":{"f":3}}"#.data(using: .utf8)!
+        let a = try JSONDecoder().decode(Sampler.Aggregate.self, from: raw)
+        XCTAssertEqual(a.cpu, 3)
+        XCTAssertEqual(a.stacks["a"], 3)
+        XCTAssertTrue(a.chains.isEmpty); XCTAssertTrue(a.entries.isEmpty); XCTAssertTrue(a.appAll.isEmpty)
+    }
+
+    func testCompactionFoldsTheRestIntoOtherAndKeepsTheTotals() {
+        var a = Sampler.Aggregate()
+        for i in 0..<30 { for _ in 0...i { a.addCPU(sample(["s\(i)"]), limits: Sampler.Aggregate.hourLimits) } }
+        let total = a.stacks.values.reduce(0, +)
+        let c = a.compacted(keep: 20)
+        XCTAssertEqual(c.stacks.count, 21)
+        XCTAssertEqual(c.stacks.values.reduce(0, +), total)
+        XCTAssertEqual(c.stacks["s29"], 30)
+        XCTAssertEqual(c.stacks["(other)"], (1...10).reduce(0, +))
+        XCTAssertEqual(c.cpu, a.cpu)
+        XCTAssertEqual(c.compacted(keep: 20), c, "compacting twice changes nothing")
+    }
+
+    // MARK: One sample: image chain, entry, app frames at any depth
+
+    private func info(_ name: String, _ base: String, _ group: String = "other") -> Sampler.FrameInfo {
+        .init(name: name, group: group, base: base)
+    }
+
+    func testImageChainIsTheInnermostFourDistinctImagesOutermostFirst() {
+        let infos = [info("a", "CoreText"), info("b", "CoreText"), info("c", "AttributeGraph"), info("d", "AttributeGraph"),
+                     info("e", "SwiftUICore"), info("f", "SwiftUI"), info("g", "UIKitCore")]
+        XCTAssertEqual(Sampler.imageChain(infos), "SwiftUI > SwiftUICore > AttributeGraph > CoreText")
+        XCTAssertEqual(Sampler.imageChain(Array(infos.prefix(3))), "AttributeGraph > CoreText")
+        XCTAssertEqual(Sampler.imageChain([]), "")
+    }
+
+    func testEntryNamesTheOutermostRunLoopCallout() {
+        let timer = [info("work", "NOOP", "app"), info("fire", "Foundation"),
+                     info("_CFRUNLOOP_IS_CALLING_OUT_TO_A_TIMER_CALLBACK_FUNCTION__", "CoreFoundation"),
+                     info("__CFRunLoopRun", "CoreFoundation"), info("start", "dyld")]
+        XCTAssertEqual(Sampler.entryKey(timer, truncated: false), "timer: fire")
+        let observer = [info("commit", "QuartzCore"),
+                        info("__CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__", "CoreFoundation"), info("run", "CoreFoundation")]
+        XCTAssertEqual(Sampler.entryKey(observer, truncated: false), "observer CA")
+        let source0 = [info("perform", "UIKitCore"), info("__CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__", "CoreFoundation")]
+        XCTAssertEqual(Sampler.entryKey(source0, truncated: false), "source0: perform")
+        let block = [info("closure", "NOOP", "app"), info("__CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__", "CoreFoundation")]
+        XCTAssertEqual(Sampler.entryKey(block, truncated: false), "block: closure")
+        XCTAssertEqual(Sampler.entryKey([info("x", "A"), info("Img+0x10", "B")], truncated: false), "? Img+0x10")
+        XCTAssertEqual(Sampler.entryKey([info("x", "A")], truncated: true), "truncated")
+    }
+
+    func testMakeSampleCollectsEveryDistinctAppFrameAndTheFirstOne() {
+        let infos = [info("leaf", "libswiftCore.dylib"), info("Strand.A.body", "NOOP", "app"), info("mid", "SwiftUI", "SwiftUI"),
+                     info("Strand.B.body", "NOOP", "app"), info("Strand.A.body", "NOOP", "app")]
+        let s = Sampler.makeSample(infos, truncated: false)
+        XCTAssertEqual(s.appFrame, "Strand.A.body")
+        XCTAssertEqual(s.appFramesAll, ["Strand.A.body", "Strand.B.body"])
+        XCTAssertEqual(s.imageGroup, "other")
+        XCTAssertEqual(s.imageDetail, "other:libswiftCore.dylib")
+        XCTAssertEqual(s.frames.first, "leaf")
+        XCTAssertEqual(Sampler.makeSample([info("x", "libsystem_kernel.dylib")], truncated: false).appFrame, "none")
+    }
+
+    func testNewAggregateAndLines() {
+        var a = Sampler.Aggregate()
+        let infos = [info("leaf", "CoreText"), info("Strand.V.body", "NOOP", "app"),
+                     info("_CFRUNLOOP_IS_CALLING_OUT_TO_A_TIMER_CALLBACK_FUNCTION__", "CoreFoundation")]
+        for _ in 0..<4 { a.addCPU(Sampler.makeSample(infos, truncated: false), limits: Sampler.Aggregate.hourLimits) }
+        XCTAssertEqual(Sampler.chainLine(a), "main image-chain: cpu=4 | 1) 100% (4) CoreFoundation > NOOP > CoreText")
+        XCTAssertEqual(Sampler.appAllLine(a), "main app frames (any depth): cpu=4 | 1) 100% (4) Strand.V.body")
+        XCTAssertEqual(Sampler.entryLine(a), "main entry: cpu=4 | 1) 100% (4) timer: Strand.V.body")
+        XCTAssertNil(Sampler.chainLine(Sampler.Aggregate()))
+    }
+
+    func testTheWalkFollowsNinetyFiveRecordsPastTheOldCap() {
+        XCTAssertEqual(Sampler.maxFrames, 96)
+        let returns = (0..<90).map { UInt(0x10_0000 + $0 * 4) }
+        let m = chain(base: 0x7000, returns: returns)
+        XCTAssertEqual(walk(fp: 0x7000, memory: m, max: Sampler.maxFrames).count, 92)
     }
 
     func testCostLinesComeFromTheCounters() {

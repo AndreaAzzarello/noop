@@ -340,6 +340,7 @@ struct IntelligenceView: View {
 private struct IntelSyncingNote: View {
     @EnvironmentObject private var live: LiveState
     var body: some View {
+        let _ = ForkBgBodies.note("IntelSyncingNote") // fork-perf: TEMP
         if live.backfilling { SyncingHistoryNote(chunks: live.syncChunksThisSession) }
     }
 }

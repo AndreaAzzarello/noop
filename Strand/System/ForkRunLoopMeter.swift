@@ -88,6 +88,21 @@ enum ForkRunLoopMeter {
             }
         }
 
+        /// Slow iterations under this condition that also published a bpm: count and CPU ms.
+        var slowBpm: (count: ForkEnergyCounters.Counter, ms: ForkEnergyCounters.Counter) {
+            switch self {
+            case .bg: return (.rlSlowBpmBg, .rlSlowBpmBgMs)
+            case .locked: return (.rlSlowBpmLocked, .rlSlowBpmLockedMs)
+            case .charging: return (.rlSlowBpmCharging, .rlSlowBpmChargingMs)
+            case .lowPower: return (.rlSlowBpmLowPower, .rlSlowBpmLowPowerMs)
+            case .offload: return (.rlSlowBpmOffload, .rlSlowBpmOffloadMs)
+            case .liveActivity: return (.rlSlowBpmLiveActivity, .rlSlowBpmLiveActivityMs)
+            case .refresh: return (.rlSlowBpmRefresh, .rlSlowBpmRefreshMs)
+            case .wifi: return (.rlSlowBpmWifi, .rlSlowBpmWifiMs)
+            case .cellular: return (.rlSlowBpmCellular, .rlSlowBpmCellularMs)
+            }
+        }
+
         var exposure: ForkEnergyCounters.Counter {
             switch self {
             case .bg: return .rlExpBg
@@ -135,6 +150,10 @@ enum ForkRunLoopMeter {
         private var slowCondCount = [Int](repeating: 0, count: CondKind.allCases.count)
         private var slowCondNs = [UInt64](repeating: 0, count: CondKind.allCases.count)
         private var slowTabNs = [UInt64](repeating: 0, count: 6)
+        private var slowBpmCount = 0, slowNoBpmCount = 0
+        private var slowBpmNs: UInt64 = 0, slowNoBpmNs: UInt64 = 0
+        private var slowBpmCondCount = [Int](repeating: 0, count: CondKind.allCases.count)
+        private var slowBpmCondNs = [UInt64](repeating: 0, count: CondKind.allCases.count)
         private var expTicks = 0
         private var expCond = [Int](repeating: 0, count: CondKind.allCases.count)
         private var expTab = [Int](repeating: 0, count: 6)
@@ -148,7 +167,8 @@ enum ForkRunLoopMeter {
 
         /// One finished iteration. `conditions` is only meaningful (and only read by the caller) for an iteration over 100 ms.
         mutating func record(cpuNs cpu: UInt64, wallNs wall: UInt64, willChange changes: Int, ble: Bool,
-                             background: Bool, hour: Int, conditions: UInt16 = 0, ran: UInt32 = 0, tab: Int = -1) {
+                             background: Bool, hour: Int, conditions: UInt16 = 0, ran: UInt32 = 0, tab: Int = -1,
+                             bpm: Bool = false) {
             if cpu >= ForkRunLoopMeter.slowThresholdNs {
                 slowNs &+= cpu
                 if ran == 0 { slowNoPoint += 1 }
@@ -157,6 +177,15 @@ enum ForkRunLoopMeter {
                     slowCondNs[k.rawValue] &+= cpu
                 }
                 slowTabNs[ForkRunLoopMeter.tabIndex(tab)] &+= cpu
+                if bpm {
+                    slowBpmCount += 1; slowBpmNs &+= cpu
+                    for k in CondKind.allCases where conditions & k.bit != 0 {
+                        slowBpmCondCount[k.rawValue] += 1
+                        slowBpmCondNs[k.rawValue] &+= cpu
+                    }
+                } else {
+                    slowNoBpmCount += 1; slowNoBpmNs &+= cpu
+                }
             }
             if background { iterBg += 1; cpuBgNs &+= cpu } else { iterFg += 1 }
             bands[ForkRunLoopMeter.band(cpuNs: cpu)] += 1
@@ -194,8 +223,16 @@ enum ForkRunLoopMeter {
                 add(ForkRunLoopMeter.slowTabCounters[i], Int(slowTabNs[i] / 1_000_000))
                 add(ForkRunLoopMeter.exposureTabCounters[i], expTab[i])
             }
+            add(.rlSlowWithBpm, slowBpmCount); add(.rlSlowWithBpmMs, Int(slowBpmNs / 1_000_000))
+            add(.rlSlowNoBpm, slowNoBpmCount); add(.rlSlowNoBpmMs, Int(slowNoBpmNs / 1_000_000))
+            for k in CondKind.allCases {
+                add(k.slowBpm.count, slowBpmCondCount[k.rawValue])
+                add(k.slowBpm.ms, Int(slowBpmCondNs[k.rawValue] / 1_000_000))
+            }
             add(.rlExpTicks, expTicks)
             slowNs %= 1_000_000; slowNoPoint = 0; expTicks = 0
+            slowBpmCount = 0; slowNoBpmCount = 0; slowBpmNs %= 1_000_000; slowNoBpmNs %= 1_000_000
+            for i in slowBpmCondCount.indices { slowBpmCondCount[i] = 0; slowBpmCondNs[i] %= 1_000_000 }
             for i in slowCondCount.indices { slowCondCount[i] = 0; slowCondNs[i] %= 1_000_000; expCond[i] = 0 }
             for i in 0..<6 { slowTabNs[i] %= 1_000_000; expTab[i] = 0 }
             let kept = slowest.filter { $0.cpuNs > 0 }
@@ -257,6 +294,15 @@ enum ForkRunLoopMeter {
         let expTabs = tabNames.indices.map { "tab\(tabNames[$0])=\(v(exposureTabCounters[$0]))" }.joined(separator: " ")
         return "runloop slow by condition: cpu=\(v(.rlSlowMs))ms noPoint=\(v(.rlSlowNoPoint)) | \(conds) | \(tabs)ms"
             + " | exposure ticks=\(v(.rlExpTicks)) \(expConds) \(expTabs)"
+    }
+
+    /// "runloop slow by bpm: with=n/ms no=n/ms | bg=n/ms locked=n/ms …": iterations over 100 ms in which a smoothed bpm was
+    /// published (`AppModel.bpm` changed) against those without, then per condition the ones with a bpm. nil when nothing was split.
+    static func slowByBpmLine(_ counts: [String: Int]) -> String? {
+        func v(_ c: ForkEnergyCounters.Counter) -> Int { counts[c.rawValue] ?? 0 }
+        guard v(.rlSlowWithBpm) + v(.rlSlowNoBpm) > 0 else { return nil }
+        let conds = CondKind.allCases.map { "\($0.label)=\(v($0.slowBpm.count))/\(v($0.slowBpm.ms))" }.joined(separator: " ")
+        return "runloop slow by bpm: with=\(v(.rlSlowWithBpm))/\(v(.rlSlowWithBpmMs)) no=\(v(.rlSlowNoBpm))/\(v(.rlSlowNoBpmMs)) | with bpm by condition: \(conds)"
     }
 
     // MARK: Facade (main thread only)
@@ -341,6 +387,10 @@ enum ForkRunLoopMeter {
     /// A `LiveState` change notice (called from `ForkEnergyCounters.note(.liveWillChange)` on the main thread).
     static func noteWillChange() { if pthread_main_np() != 0 { changes += 1 } }
 
+    /// A smoothed bpm was published in the current iteration (main thread; `AppModel.ingestHR`).
+    private static var bpmThisIteration = false
+    static func noteBpmPublished() { if pthread_main_np() != 0 { bpmThisIteration = true } }
+
     private static var isBackground: Bool {
         #if canImport(UIKit) && !os(watchOS)
         return UIApplication.shared.applicationState == .background
@@ -365,6 +415,7 @@ enum ForkRunLoopMeter {
             changesAtStart = changes
             touched = false
             ranMask = 0
+            bpmThisIteration = false
             started = true
             ForkMainStackSampler.iterationBegan(startWall) // fork-perf: TEMP
             if signposter.isEnabled { intervalState = signposter.beginInterval("iteration") }
@@ -382,7 +433,7 @@ enum ForkRunLoopMeter {
             let cond = slow ? currentConditions(nowWall: nowWall) : 0
             core.record(cpuNs: cpu, wallNs: nowWall &- startWall, willChange: changes - changesAtStart, ble: touched,
                         background: isBackground, hour: Calendar.current.component(.hour, from: Date()),
-                        conditions: cond, ran: ranMask, tab: currentTab)
+                        conditions: cond, ran: ranMask, tab: currentTab, bpm: bpmThisIteration)
             if slow, signposter.isEnabled {
                 signposter.emitEvent("slow iteration",
                                      "cpu=\(cpu / 1_000_000, privacy: .public)ms cond=\(Int(cond), privacy: .public) ran=\(ranMask, privacy: .public) tab=\(currentTab, privacy: .public)")
@@ -442,7 +493,7 @@ enum ForkRunLoopMeter {
         // The slowest-five store belongs to the main thread; a report built elsewhere carries the summary only.
         let onMain = pthread_main_np() != 0
         if onMain { loadSlowestIfNeeded() }
-        return [summaryLine(counts), slowByConditionLine(counts), onMain ? slowestLine(slowestByDay[day] ?? []) : nil]
+        return [summaryLine(counts), slowByConditionLine(counts), slowByBpmLine(counts), onMain ? slowestLine(slowestByDay[day] ?? []) : nil]
             .compactMap { $0 }.map { "\(day) " + $0 }
     }
 }

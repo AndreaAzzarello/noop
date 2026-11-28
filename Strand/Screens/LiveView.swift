@@ -108,6 +108,7 @@ struct LiveView: View {
     @State private var showHRVSnapshot = false
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiveView") // fork-perf: TEMP
         ScreenScaffold(title: "Live Body Console",
                        subtitle: "Current physiology, strap trust, and session controls in one working view.",
                        topBackground: liquidScaffoldSky()) {
@@ -835,6 +836,7 @@ private struct LiveHeaderStats: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiveHeaderStats") // fork-perf: TEMP
         HStack(spacing: 16) {
             stat(String(localized: "Device"), deviceName)
             stat(String(localized: "Battery"), batteryLabel)
@@ -897,6 +899,7 @@ private struct LiveHeartReadout: View {
     @State private var shown: Double = 0
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiveHeartReadout") // fork-perf: TEMP
         let tint = hrTint
         return VStack(alignment: .center, spacing: NoopMetrics.space2) {
             Text("HEART RATE")
@@ -980,6 +983,7 @@ private struct LivePhysiology: View {
     private var ringStreaming: Bool { live.connected && live.streamingLiveHR }
 
     var body: some View {
+        let _ = ForkBgBodies.note("LivePhysiology") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: NoopMetrics.space4) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1122,6 +1126,7 @@ private struct LiveSignalTrustRail: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiveSignalTrustRail") // fork-perf: TEMP
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
                   spacing: NoopMetrics.gap) {
             ForEach(Array(signalTiles.enumerated()), id: \.element.id) { idx, tile in
@@ -1280,6 +1285,7 @@ private struct LiveLogCard: View {
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
 
     var body: some View {
+        let _ = ForkBgBodies.note("LiveLogCard") // fork-perf: TEMP
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Text("STRAP LOG").font(StrandFont.overline).tracking(StrandFont.overlineTracking)

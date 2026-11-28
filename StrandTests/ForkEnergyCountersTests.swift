@@ -9,6 +9,24 @@ final class ForkEnergyCountersTests: XCTestCase {
         FileManager.default.temporaryDirectory.appendingPathComponent("fork-energy-\(UUID().uuidString).json")
     }
 
+    /// The hour files of the store whose single (legacy) file would be `url`.
+    private func hourFiles(_ url: URL) -> [String: [String: Int]] {
+        let dir = url.deletingPathExtension()
+        var out: [String: [String: Int]] = [:]
+        for name in ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).sorted() where name.hasSuffix(".json") {
+            guard let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
+                  let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { continue }
+            let base = String(name.dropLast(5))
+            out[String(base.prefix(10)) + " " + String(base.suffix(2))] = counts
+        }
+        return out
+    }
+
+    private func cleanup(_ url: URL) {
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: url.deletingPathExtension())
+    }
+
     private func date(_ s: String) -> Date {
         let f = ISO8601DateFormatter()
         return f.date(from: s)!
@@ -48,7 +66,7 @@ final class ForkEnergyCountersTests: XCTestCase {
 
     func testFlushPersistsAndNewInstanceReloadsAndMerges() {
         let url = tempURL()
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { cleanup(url) }
         let now = date("2026-11-20T10:00:00Z")
         let a = ForkEnergyCounters(fileURL: url, timeZone: utc)
         a.note(.offloadCompleted, by: 3, at: now)
@@ -60,30 +78,30 @@ final class ForkEnergyCountersTests: XCTestCase {
 
     func testWritesAreThrottled() {
         let url = tempURL()
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { cleanup(url) }
         let t0 = date("2026-11-20T10:00:00Z")
         let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
         c.note(.bgRescore, at: t0)                                  // first note flushes (distantPast)
         c.note(.bgRescore, at: t0.addingTimeInterval(10))           // inside the interval: memory only
-        let onDisk = try? JSONDecoder().decode([String: [String: Int]].self, from: Data(contentsOf: url))
-        XCTAssertEqual(onDisk?["2026-11-20 10"]?["bgRescore"], 1)
+        let onDisk = hourFiles(url)
+        XCTAssertEqual(onDisk["2026-11-20 10"]?["bgRescore"], 1)
         c.flush(now: t0.addingTimeInterval(11))
-        let after = try? JSONDecoder().decode([String: [String: Int]].self, from: Data(contentsOf: url))
-        XCTAssertEqual(after?["2026-11-20 10"]?["bgRescore"], 2)
+        let after = hourFiles(url)
+        XCTAssertEqual(after["2026-11-20 10"]?["bgRescore"], 2)
     }
 
     func testOldHoursArePruned() {
         let url = tempURL()
-        defer { try? FileManager.default.removeItem(at: url) }
+        defer { cleanup(url) }
         let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
         let start = date("2026-01-01T00:00:00Z")
         for h in 0..<(ForkEnergyCounters.keptHours + 5) {
             c.note(.widgetReload, at: start.addingTimeInterval(Double(h) * 3600))
         }
         c.flush(now: start.addingTimeInterval(1_000_000))
-        let onDisk = try? JSONDecoder().decode([String: [String: Int]].self, from: Data(contentsOf: url))
-        XCTAssertEqual(onDisk?.count, ForkEnergyCounters.keptHours)
-        XCTAssertNil(onDisk?["2026-01-01 00"])
+        let onDisk = hourFiles(url)
+        XCTAssertEqual(onDisk.count, ForkEnergyCounters.keptHours)
+        XCTAssertNil(onDisk["2026-01-01 00"])
     }
 
     func testReportHasDayTotalsAndNoUnknownNames() {
@@ -416,5 +434,95 @@ final class ForkEnergyCountersTests: XCTestCase {
             done.fulfill()
         }
         wait(for: [done], timeout: 5)
+    }
+
+    // MARK: Per-hour files
+
+    func testAFlushWritesOnlyTheHoursThatChanged() throws {
+        let url = tempURL()
+        defer { cleanup(url) }
+        let t0 = date("2026-11-20T10:00:00Z")
+        let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        c.note(.bgRescore, at: t0)
+        c.note(.bgRescore, at: t0.addingTimeInterval(3600))        // 11h, inside the interval: memory only
+        c.flush(now: t0.addingTimeInterval(3601))
+        let file10 = url.deletingPathExtension().appendingPathComponent("2026-11-20-10.json")
+        let before = try FileManager.default.attributesOfItem(atPath: file10.path)[.modificationDate] as? Date
+        Thread.sleep(forTimeInterval: 0.02)
+        c.note(.bgRescore, at: t0.addingTimeInterval(7300))        // 12h
+        c.flush(now: t0.addingTimeInterval(7301))
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file10.path)[.modificationDate] as? Date, before,
+                       "the 10h file was not rewritten")
+        XCTAssertEqual(hourFiles(url).keys.sorted(), ["2026-11-20 10", "2026-11-20 11", "2026-11-20 12"])
+    }
+
+    func testAFlushWithNothingChangedWritesNothing() {
+        let url = tempURL()
+        defer { cleanup(url) }
+        let t0 = date("2026-11-20T10:00:00Z")
+        let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        c.note(.bgRescore, at: t0)
+        c.flush(now: t0.addingTimeInterval(1))
+        let first = c.snapshot()["2026-11-20 10"]?["countersFlushBytes"] ?? 0
+        c.flush(now: t0.addingTimeInterval(2))
+        c.flush(now: t0.addingTimeInterval(3))
+        XCTAssertEqual(c.snapshot()["2026-11-20 10"]?["countersFlushBytes"] ?? 0, first)
+        XCTAssertEqual(ForkEnergyCounters.flushInterval, 300)
+    }
+
+    func testBytesWrittenPerFlushStayFarBelowTheOldWholeFileRewrite() {
+        let url = tempURL()
+        defer { cleanup(url) }
+        let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        let start = date("2026-11-14T00:00:00Z")
+        for h in 0..<(7 * 24) { for k in ForkEnergyCounters.Counter.allCases.prefix(80) { c.note(k, at: start.addingTimeInterval(Double(h) * 3600)) } }
+        c.flush(now: start.addingTimeInterval(8 * 24 * 3600))
+        c.note(.bgRescore, at: start.addingTimeInterval(8 * 24 * 3600 + 400))
+        c.flush(now: start.addingTimeInterval(8 * 24 * 3600 + 401))
+        let one = (c.snapshot()["2026-11-22 00"]?["countersFlushBytes"] ?? 0)
+        XCTAssertLessThan(one, 20_000, "one hour file, not 168 hours of JSON")
+    }
+
+    func testLegacyFileIsMigratedAndDeletedOnlyAfterEveryHourIsWritten() throws {
+        let url = tempURL()
+        defer { cleanup(url) }
+        let legacy: [String: [String: Int]] = ["2026-11-20 10": ["bgRescore": 4], "2026-11-20 11": ["bgRescore": 2]]
+        try JSONEncoder().encode(legacy).write(to: url)
+        let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        XCTAssertEqual(c.snapshot()["2026-11-20 10"]?["bgRescore"], 4)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "still there until the hours are written")
+        c.flush(now: date("2026-11-20T12:00:00Z"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        XCTAssertEqual(hourFiles(url)["2026-11-20 10"]?["bgRescore"], 4)
+        XCTAssertEqual(hourFiles(url)["2026-11-20 11"]?["bgRescore"], 2)
+        let again = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        XCTAssertEqual(again.snapshot()["2026-11-20 10"]?["bgRescore"], 4)
+    }
+
+    func testFailedWriteLeavesTheLegacyFileIntact() throws {
+        let url = tempURL()
+        defer { cleanup(url) }
+        let legacy: [String: [String: Int]] = ["2026-11-20 10": ["bgRescore": 4]]
+        let raw = try JSONEncoder().encode(legacy)
+        try raw.write(to: url)
+        let c = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        XCTAssertEqual(c.snapshot()["2026-11-20 10"]?["bgRescore"], 4)
+        // A directory where the hour file must go makes the write fail.
+        let dir = url.deletingPathExtension()
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("2026-11-20-10.json"), withIntermediateDirectories: true)
+        c.flush(now: date("2026-11-20T12:00:00Z"))
+        XCTAssertEqual(try Data(contentsOf: url), raw, "the old file is untouched")
+    }
+
+    func testAnHourThatAlreadyHasAFileIsNotCountedTwiceFromTheLegacyFile() throws {
+        let url = tempURL()
+        defer { cleanup(url) }
+        let t = date("2026-11-20T10:00:00Z")
+        let first = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        first.note(.bgRescore, by: 3, at: t)
+        first.flush(now: t)
+        try JSONEncoder().encode(["2026-11-20 10": ["bgRescore": 3]]).write(to: url)   // a leftover from a failed delete
+        let second = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        XCTAssertEqual(second.snapshot()["2026-11-20 10"]?["bgRescore"], 3)
     }
 }

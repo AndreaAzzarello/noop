@@ -27,6 +27,7 @@ struct PastNightSummaryCard: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("PastNightSummaryCard") // fork-perf: TEMP
         // The root exists before the first load, so `.task` never hangs off an empty `Group`.
         ZStack {
             Color.clear.frame(height: 0).accessibilityHidden(true)

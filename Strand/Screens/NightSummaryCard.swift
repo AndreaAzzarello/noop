@@ -103,6 +103,7 @@ struct NightSummaryCard: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("NightSummaryCard") // fork-perf: TEMP
         // fork: the root exists before the first load, so `.task` never hangs off an empty `Group`. A hardening only:
         // hosting the card on macOS starts the load with either root, so this is not the proven cause of a card that
         // failed to show. The energy counters (`nightCard*`) tell on a device where it stops.

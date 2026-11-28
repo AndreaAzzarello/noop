@@ -23,6 +23,7 @@ struct TodayFeatureStackView: View {
     @StateObject private var keys = DefaultsKeys([PuffinExperiment.autoDetectWorkoutsKey])
 
     var body: some View {
+        let _ = ForkBgBodies.note("TodayFeatureStackView") // fork-perf: TEMP
         let now = Date()
         let shownDay = isViewingToday ? now : day
         let items = TodayFeatureStack.items(

@@ -179,6 +179,7 @@ private struct BreathingContent: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("BreathingContent") // fork-perf: TEMP
         ScreenScaffold(title: "Breathe",
                        subtitle: "Haptic-paced breathing · find your pace · calm down",
                        // Liquid finish: the same full-bleed day-of-sky backdrop Today + the other liquid
@@ -1040,6 +1041,7 @@ private struct ResonanceModeView: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("ResonanceModeView") // fork-perf: TEMP
         VStack(spacing: NoopMetrics.gap) {
             explainerCard
             if sweeping { sweepProgressCard } else { startCard }
@@ -1248,6 +1250,7 @@ private struct CalmModeView: View {
     }
 
     var body: some View {
+        let _ = ForkBgBodies.note("CalmModeView") // fork-perf: TEMP
         VStack(spacing: NoopMetrics.gap) {
             explainerCard
             if running { liveCard } else { startCard }

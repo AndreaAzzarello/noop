@@ -830,7 +830,7 @@ final class AppModel: ObservableObject {
         // heartRate AND rr update (~1–3 Hz), but the median is stable across most of them , an
         // unconditional assign re-renders every bpm observer (Live, menu bar, widgets) for nothing.
         let smoothed = vals.isEmpty ? nil : Int(vals[vals.count / 2].rounded())
-        if bpm != smoothed { bpm = smoothed; ForkEnergyCounters.shared.note(.bpmPublished) } // fork-perf: TEMP
+        if bpm != smoothed { bpm = smoothed; ForkEnergyCounters.shared.note(.bpmPublished); ForkRunLoopMeter.noteBpmPublished() } // fork-perf: TEMP
         captureWorkoutSample()
         evaluateStress()
     }
