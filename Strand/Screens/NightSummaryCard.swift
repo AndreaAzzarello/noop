@@ -1,5 +1,6 @@
 import SwiftUI
 import StrandDesign
+import WhoopStore
 
 /// fork: the Today "Night" card: last night's sleep, the next alarm and tonight's latest bedtime.
 ///
@@ -59,6 +60,8 @@ struct NightSummaryCard: View {
         let sleepSessions: Int
         /// The ends of both ends of the (sorted) session list: whichever is the newest, a new night moves one of them.
         let sleepEnds: [Int?]
+        /// The newest end of any session: a night that arrives after the card loaded moves this, so it loads again.
+        let newestEnd: Int?
     }
 
     private struct LoadKey: Equatable {
@@ -90,7 +93,8 @@ struct NightSummaryCard: View {
         let t = repo.today
         return NightKey(day: t?.day ?? "", total: t?.totalSleepMin, efficiency: t?.efficiency, deep: t?.deepMin,
                         rem: t?.remMin, light: t?.lightMin, disturbances: t?.disturbances, restingHr: t?.restingHr,
-                        avgHrv: t?.avgHrv, sleepSessions: repo.sleeps.count, sleepEnds: [repo.sleeps.first?.endTs, repo.sleeps.last?.endTs])
+                        avgHrv: t?.avgHrv, sleepSessions: repo.sleeps.count, sleepEnds: [repo.sleeps.first?.endTs, repo.sleeps.last?.endTs],
+                        newestEnd: repo.sleeps.map(\.endTs).max())
     }
 
     private var loadKey: LoadKey {
@@ -121,7 +125,10 @@ struct NightSummaryCard: View {
         }
         .task(id: loadKey) {
             ForkEnergyCounters.shared.note(.nightCardTask) // fork-perf: TEMP
-            if !frozen { await load() }
+            if !frozen {
+                seed()
+                await load()
+            }
         }
     }
 
@@ -400,14 +407,13 @@ struct NightSummaryCard: View {
         d.set(seen.firstSeenAt.timeIntervalSince1970, forKey: seenAtKey)
     }
 
-    private func load() async {
-        let now = Date()
-        let nowTs = Int(now.timeIntervalSince1970)
+    /// fork: the card and the day its figures belong to, from the sessions given.
+    private func resolve(recent: [CachedSleepSession], habitualMidsleepSec: Int?, now: Date) -> (summary: NightSummary, nightDay: String?) {
         let today = repo.today
-        let recent = await repo.allSleepSessions(days: 2).filter { $0.endTs > nowTs - 36 * 3600 }
-        let span = SleepView.mainNightSpan(recent, habitualMidsleepSec: await repo.habitualMidsleepSec())
+        let span = SleepView.mainNightSpan(recent, habitualMidsleepSec: habitualMidsleepSec)
         let alarms = NightAlarmResolver.resolve(behavior: behavior, now: now)
-        let inputs = NightSummary.Inputs(
+        let wakeDay = span.map { Repository.dayString(Date(timeIntervalSince1970: Double($0.end))) }
+        var inputs = NightSummary.Inputs(
             totalSleepMin: today?.totalSleepMin, efficiency: today?.efficiency,
             deepMin: today?.deepMin, remMin: today?.remMin, lightMin: today?.lightMin,
             bedTs: span?.start, wakeTs: span?.end,
@@ -417,16 +423,39 @@ struct NightSummaryCard: View {
             disturbances: today?.disturbances, restingHr: today?.restingHr, avgHrv: today?.avgHrv,
             earlyWakeMaximum: SmartWakeEarlyWakeRecord.maximumWake(inNight: span?.start, wakeTs: span?.end),
             maximumTimeAt: SmartWakeEarlyWakeRecord.maximumTimeAt(inNight: span?.start, wakeTs: span?.end))
-        // fork: a superseded load (the key changed while it awaited) must not overwrite the newer one with older data.
-        guard !Task.isCancelled else { return }
-        let made = NightSummary.make(inputs)
-        let nightDay = span.map { Repository.dayString(Date(timeIntervalSince1970: Double($0.end))) }
-        let resolution = NightCardStyle.resolve(requested: style, hasSleep: made.sleepMinutes != nil,
-                                                nightDay: nightDay, seen: Self.loadSeen(), now: now)
+        inputs.sleepIsToday = NightSummary.sleepCountsToday(wakeTs: span?.end, wakeDay: wakeDay, figuresDay: today?.day, now: now)
+        return (NightSummary.make(inputs), wakeDay)
+    }
+
+    private func publish(_ made: (summary: NightSummary, nightDay: String?), now: Date) {
+        let resolution = NightCardStyle.resolve(requested: style, hasSleep: made.summary.sleepMinutes != nil,
+                                                nightDay: made.nightDay, seen: Self.loadSeen(), now: now)
         if let record = resolution.record { Self.saveSeen(record) }
         shownStyle = resolution.style
-        summary = made
+        summary = made.summary
         loaded = true
+    }
+
+    /// fork: draws the card from what the app already holds in memory (`repo.today`, `repo.sleeps`) before any store read, so
+    /// it does not wait, blank, behind an offload or a re-score on the store. The full load then refines it. Skipped while
+    /// the app holds nothing yet (a cold start before the first refresh), and once a card has loaded: a later reload
+    /// keeps showing the last card until the new one is ready.
+    private func seed() {
+        guard !loaded, repo.today != nil || !repo.sleeps.isEmpty else { return }
+        let now = Date()
+        let nowTs = Int(now.timeIntervalSince1970)
+        publish(resolve(recent: repo.sleeps.filter { $0.endTs > nowTs - 36 * 3600 }, habitualMidsleepSec: nil, now: now), now: now)
+        ForkEnergyCounters.shared.note(.nightCardSeeded) // fork-perf: TEMP
+    }
+
+    private func load() async {
+        let now = Date()
+        let nowTs = Int(now.timeIntervalSince1970)
+        let recent = await repo.allSleepSessions(days: 2).filter { $0.endTs > nowTs - 36 * 3600 }
+        let habitual = await repo.habitualMidsleepSec()
+        // fork: a superseded load (the key changed while it awaited) must not overwrite the newer one with older data.
+        guard !Task.isCancelled else { return }
+        publish(resolve(recent: recent, habitualMidsleepSec: habitual, now: now), now: now)
         ForkEnergyCounters.shared.note(.nightCardLoaded) // fork-perf: TEMP
         onLoaded?()
     }

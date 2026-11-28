@@ -14,7 +14,9 @@ enum TodayFeatureStack {
     enum Item: Hashable {
         case detected
         case workout
-        case night(NightStyle)
+        /// The Night card. Its identity does not depend on the hour: the full-to-compact switch at noon is a style (see
+        /// `nightStyle`), not a different item, so SwiftUI keeps the card that already loaded instead of building an empty one.
+        case night
         /// A past day's night: the sleep alone, never an alarm or a bedtime.
         case pastNight
     }
@@ -40,8 +42,12 @@ enum TodayFeatureStack {
             if hasSleepOnDay { out.append(.pastNight) }
             return out
         }
-        let compact = calendar.component(.hour, from: now) >= compactFromHour
-        out.append(.night(compact ? .compact : .full))
+        out.append(.night)
         return out
+    }
+
+    /// What the clock asks of the Night card: complete before noon, one line from noon.
+    static func nightStyle(now: Date, calendar: Calendar = .current) -> NightStyle {
+        calendar.component(.hour, from: now) >= compactFromHour ? .compact : .full
     }
 }

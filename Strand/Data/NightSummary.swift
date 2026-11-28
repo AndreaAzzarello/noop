@@ -43,6 +43,8 @@ struct NightSummary: Equatable {
         var earlyWakeMaximum: Date? = nil
         /// A wake-up that reached the maximum time with no early wake (nil: not recorded).
         var maximumTimeAt: Date? = nil
+        /// fork: false when the main sleep did not end today (see `sleepCountsToday`): the card then carries no sleep block.
+        var sleepIsToday: Bool = true
     }
 
     /// How the last Smart Wake ended.
@@ -120,8 +122,26 @@ struct NightSummary: Equatable {
         return maximumTimeAt.map { .maximum(at: $0) }
     }
 
+    /// True when a sleep that ended at `wakeTs` ended today: from local midnight up to `now`.
+    static func endedToday(wakeTs: Int, now: Date, calendar: Calendar = .current) -> Bool {
+        let wake = Date(timeIntervalSince1970: TimeInterval(wakeTs))
+        return wake >= calendar.startOfDay(for: now) && wake <= now
+    }
+
+    /// The one rule for "does the Night card show a sleep block": the latest main sleep (the Sleep screen's pick) ended
+    /// today, and the figures it would show (`repo.today`) belong to the day it ended on. Nothing about the hour of the
+    /// wake-up, a minimum length or a source: a 06:30 and a 14:00 wake-up are both "last night". With no main sleep known
+    /// yet (`wakeTs` nil) the figures stand, since nothing contradicts them.
+    static func sleepCountsToday(wakeTs: Int?, wakeDay: String?, figuresDay: String?, now: Date,
+                                 calendar: Calendar = .current) -> Bool {
+        guard let wakeTs else { return true }
+        guard endedToday(wakeTs: wakeTs, now: now, calendar: calendar) else { return false }
+        if let wakeDay, let figuresDay, wakeDay != figuresDay { return false }
+        return true
+    }
+
     static func make(_ i: Inputs) -> NightSummary {
-        let minutes = i.totalSleepMin.flatMap { $0.isFinite && $0 > 0 ? Int($0.rounded()) : nil }
+        let minutes = i.sleepIsToday ? i.totalSleepMin.flatMap { $0.isFinite && $0 > 0 ? Int($0.rounded()) : nil } : nil
 
         func whole(_ v: Double?) -> Int { v.flatMap { $0.isFinite && $0 > 0 ? Int($0.rounded()) : nil } ?? 0 }
         let stages = Stages(deepMin: whole(i.deepMin), remMin: whole(i.remMin), lightMin: whole(i.lightMin))

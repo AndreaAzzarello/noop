@@ -21,26 +21,34 @@ final class TodayFeatureStackTests: XCTestCase {
     }
 
     func testMorningWithoutWorkoutOpensWithTheFullNightCard() {
-        XCTAssertEqual(items(), [.night(.full)])
+        XCTAssertEqual(items(), [.night])
     }
 
     func testAWorkoutGoesFirstAndTheNightCardDropsBelowIt() {
-        XCTAssertEqual(items(workout: true), [.workout, .night(.full)])
+        XCTAssertEqual(items(workout: true), [.workout, .night])
     }
 
     func testADetectedWorkoutGoesAboveEverything() {
-        XCTAssertEqual(items(detect: true, workout: true), [.detected, .workout, .night(.full)])
-        XCTAssertEqual(items(detect: true), [.detected, .night(.full)])
+        XCTAssertEqual(items(detect: true, workout: true), [.detected, .workout, .night])
+        XCTAssertEqual(items(detect: true), [.detected, .night])
     }
 
     func testTheNightCardTurnsCompactAtNoonSharp() {
-        XCTAssertEqual(items(hour: 11, minute: 59), [.night(.full)])
-        XCTAssertEqual(items(hour: 12), [.night(.compact)])
-        XCTAssertEqual(items(workout: true, hour: 21), [.workout, .night(.compact)])
+        XCTAssertEqual(items(hour: 11, minute: 59), [.night])
+        XCTAssertEqual(items(hour: 12), [.night])
+        XCTAssertEqual(TodayFeatureStack.nightStyle(now: date(hour: 11, minute: 59), calendar: calendar), .full)
+        XCTAssertEqual(TodayFeatureStack.nightStyle(now: date(hour: 12), calendar: calendar), .compact)
+        XCTAssertEqual(items(workout: true, hour: 21), [.workout, .night])
+    }
+
+    func testTheNightItemKeepsItsIdentityAcrossNoon() {
+        // The style changes at noon, the item does not: SwiftUI keeps the card that already loaded.
+        XCTAssertEqual(items(hour: 11, minute: 59), items(hour: 12))
+        XCTAssertEqual(items(workout: true, hour: 11, minute: 59), items(workout: true, hour: 12))
     }
 
     func testClassicKeepsItsOwnDetectedCard() {
-        XCTAssertEqual(items(detect: true, include: false, workout: true), [.workout, .night(.full)])
+        XCTAssertEqual(items(detect: true, include: false, workout: true), [.workout, .night])
     }
 
     func testPastDaysShowTheirWorkoutButNeverTheNightCard() {
@@ -58,8 +66,8 @@ final class TodayFeatureStackTests: XCTestCase {
     }
 
     func testTodayIsUnchangedBySleepOnDay() {
-        XCTAssertEqual(items(workout: true, sleep: true), [.workout, .night(.full)])
-        XCTAssertEqual(items(sleep: true, hour: 15), [.night(.compact)])
+        XCTAssertEqual(items(workout: true, sleep: true), [.workout, .night])
+        XCTAssertEqual(items(sleep: true, hour: 15), [.night])
     }
 
     func testDetectionVisibilityIsOneRule() {

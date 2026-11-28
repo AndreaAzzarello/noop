@@ -50,7 +50,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // Re-score passes that returned at a gate (nothing new since the last run); their CPU is not in cpuRescoreMs.
         case rescoreGateSkipped
         // The Night card: its load task started, its load finished, its content appeared on screen.
-        case nightCardTask, nightCardLoaded, nightCardShown
+        case nightCardTask, nightCardLoaded, nightCardShown, nightCardSeeded
         // Offload widget publishes skipped because nothing new was banked.
         case widgetPublishSkipped
         // Widget reloads by the field that caused them (one reason per reload, first match in this order), the saves

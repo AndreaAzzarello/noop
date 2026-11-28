@@ -40,7 +40,7 @@ struct TodayFeatureStackView: View {
             switch item {
             case .detected: AutoWorkoutCard()
             case .workout: TodayWorkoutSummaryCard(workouts: workouts, isViewingToday: isViewingToday, day: shownDay)
-            case .night(let style): sleepLink { NightSummaryCard(style: style) }
+            case .night: sleepLink { NightSummaryCard(style: TodayFeatureStack.nightStyle(now: now)) }
             case .pastNight:
                 if let sleepDay {
                     sleepLink { PastNightSummaryCard(metric: sleepDay, dayStart: Calendar.current.startOfDay(for: day)) }
