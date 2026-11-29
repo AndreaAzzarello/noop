@@ -23,11 +23,13 @@ protocol ForkStackMemory {
 /// resume there is no allocation, no lock and no log: only arithmetic on buffers allocated at start. Names are
 /// resolved (`dladdr`, `swift_demangle`) and aggregated after the resume.
 ///
-/// Aggregates hold counts and function names only, never health data. Off with the UserDefaults key
-/// `fork.stackSampler.off`, or the Test Centre switch.
+/// Aggregates hold counts and function names only, never health data. OFF by default: it runs only while the
+/// UserDefaults key `fork.stackSampler.on` is set, which the Test Centre switch does. (An earlier build ran it unless
+/// `fork.stackSampler.off` said otherwise; that key is ignored now.)
 enum ForkMainStackSampler {
 
-    static let disableKey = "fork.stackSampler.off"
+    /// Absent means OFF. Set by the Test Centre switch.
+    static let enableKey = "fork.stackSampler.on"
     /// Frames walked per sample. The whole stack is scanned for the app frames, the image chain and the run-loop entry.
     static let maxFrames = 96
     static let stackKeyFrames = 6
@@ -397,8 +399,12 @@ enum ForkMainStackSampler {
 
     // MARK: Store (aggregates per hour and per day, persisted)
 
-    /// The aggregates, one file per day (`main-stacks-YYYY-MM-DD.json`, holding that day's hours and the day itself), so a
-    /// write touches the current day only. Hours that are over are folded to their most frequent keys.
+    /// The aggregates, in two kinds of file: one per HOUR (`main-stacks-YYYY-MM-DD-HH.json`, that hour only) and one per day
+    /// (`main-stacks-YYYY-MM-DD.json`, the day aggregate). A periodic write touches the open hour's file only, so its size no
+    /// longer grows through the day (the day file used to be rewritten whole every 10 minutes, ~21 MB a day). The day file
+    /// is written when its day is over, when asked to (`flush`, at most once an hour) or when migrating. Files of the earlier
+    /// layout (a day file that still holds hours) are read and their hours moved to hour files. Hours that are over are
+    /// folded to their most frequent keys.
     final class Store: @unchecked Sendable {
         struct Persisted: Codable { var hours: [String: Aggregate] = [:]; var days: [String: Aggregate] = [:]
                                     var appName: String?; var appUUID: String? }
@@ -406,12 +412,20 @@ enum ForkMainStackSampler {
         static let keptHours = 48, keptDays = 7
         static let legacyName = "main-stacks.json"
         static func fileName(day: String) -> String { "main-stacks-\(day).json" }
+        /// `"2026-11-26 08"` -> `main-stacks-2026-11-26-08.json`.
+        static func fileName(hour: String) -> String { "main-stacks-\(hour.replacingOccurrences(of: " ", with: "-")).json" }
+        /// A day file is `main-stacks-YYYY-MM-DD.json`; an hour file has the hour suffix.
+        static func isDayFile(_ name: String) -> Bool { name.count == "main-stacks-2026-11-26.json".count }
+        /// The least time between two day-file writes taken from `flush`.
+        static let dayWriteInterval: TimeInterval = 3600
 
         private let lock = NSLock()
         private var data = Persisted()
         private let directory: URL?
         private var loaded = false
         private var dirtyDays = Set<String>()
+        private var dirtyHours = Set<String>()
+        private var lastDayWrite = Date.distantPast
         /// The single-file store of earlier builds exists and has not been deleted yet.
         private var legacyOwed = false
 
@@ -422,13 +436,26 @@ enum ForkMainStackSampler {
             loaded = true
             guard let directory else { return }
             let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-            for name in names.sorted() where name.hasPrefix("main-stacks-") && name.hasSuffix(".json") {
+            // Day files first, hour files after: an hour file is newer than the hours an old-layout day file still holds.
+            let files = names.filter { $0.hasPrefix("main-stacks-") && $0.hasSuffix(".json") }
+                .sorted { (Self.isDayFile($0) ? 0 : 1, $0) < (Self.isDayFile($1) ? 0 : 1, $1) }
+            for name in files {
                 guard let raw = try? Data(contentsOf: directory.appendingPathComponent(name)),
                       let part = try? JSONDecoder().decode(Persisted.self, from: raw) else { continue }
+                // Old layout: hours inside a day file. They get an hour file of their own at the next persist.
+                if Self.isDayFile(name) { dirtyHours.formUnion(part.hours.keys) }
                 for (k, v) in part.hours { data.hours[k] = v }
                 for (k, v) in part.days { data.days[k] = v }
                 if let n = part.appName { data.appName = n }
                 if let u = part.appUUID { data.appUUID = u }
+            }
+            // The day file lags the hour files by up to an hour (it is written on its own schedule): a day whose hours
+            // hold more than its aggregate is rebuilt from them.
+            var rebuilt: [String: Aggregate] = [:]
+            for (hour, agg) in data.hours { rebuilt[String(hour.prefix(10)), default: Aggregate()].merge(agg) }
+            for (day, agg) in rebuilt where agg.cpu + agg.wait > (data.days[day]?.cpu ?? 0) + (data.days[day]?.wait ?? 0) {
+                data.days[day] = agg
+                dirtyDays.insert(day)
             }
             // Migration: a day that has no file of its own is taken from the old single file and written out at the next
             // persist; the old file goes only after that write succeeded.
@@ -439,7 +466,7 @@ enum ForkMainStackSampler {
             for (day, agg) in old.days where data.days[day] == nil {
                 data.days[day] = agg
                 dirtyDays.insert(day)
-                for (hour, h) in old.hours where hour.hasPrefix(day) { data.hours[hour] = h }
+                for (hour, h) in old.hours where hour.hasPrefix(day) { data.hours[hour] = h; dirtyHours.insert(hour) }
             }
             if data.appName == nil { data.appName = old.appName }
             if data.appUUID == nil { data.appUUID = old.appUUID }
@@ -461,7 +488,7 @@ enum ForkMainStackSampler {
             var h = data.hours[hour] ?? Aggregate(), d = data.days[day] ?? Aggregate()
             let overflow = h.addCPU(s, limits: Aggregate.hourLimits) + d.addCPU(s, limits: Aggregate.dayLimits)
             data.hours[hour] = h; data.days[day] = d
-            dirtyDays.insert(day)
+            dirtyDays.insert(day); dirtyHours.insert(hour)
             return overflow
         }
 
@@ -470,7 +497,7 @@ enum ForkMainStackSampler {
             loadLocked()
             data.hours[hour, default: Aggregate()].addWait()
             data.days[day, default: Aggregate()].addWait()
-            dirtyDays.insert(day)
+            dirtyDays.insert(day); dirtyHours.insert(hour)
         }
 
         func day(_ day: String) -> (Aggregate, String?, String?) {
@@ -488,45 +515,66 @@ enum ForkMainStackSampler {
             return (merged, data.appName, data.appUUID)
         }
 
-        /// Writes the days that changed; returns the bytes written, 0 when nothing was. A day that failed to write stays
-        /// owed for the next call, and the old single file is deleted only once nothing is owed.
+        /// Writes what changed; returns the bytes written, 0 when nothing was. The open hour's file goes every time; a day
+        /// file only when its day is over, when `includeDay` is set and the last day write is an hour old, or while the
+        /// old single file is owed. Anything that failed to write stays owed for the next call, and the old single file is
+        /// deleted only once nothing is owed.
         @discardableResult
-        func persist() -> Int {
+        func persist(includeDay: Bool = false, now: Date = Date()) -> Int {
             lock.lock()
             loadLocked()
-            if let newest = data.hours.keys.max() {
-                for key in data.hours.keys where key != newest && dirtyDays.contains(String(key.prefix(10))) {
-                    if let h = data.hours[key] { data.hours[key] = h.compacted() }
-                }
+            let newestHour = data.hours.keys.max()
+            for key in dirtyHours where key != newestHour {
+                if let h = data.hours[key] { data.hours[key] = h.compacted() }
             }
-            for key in data.hours.keys.sorted().dropLast(Self.keptHours) { data.hours[key] = nil }
+            let keptHourKeys = Set(data.hours.keys.sorted().suffix(Self.keptHours))
+            var expiredHours: [String] = []
+            for key in data.hours.keys where !keptHourKeys.contains(key) {
+                data.hours[key] = nil; dirtyHours.remove(key); expiredHours.append(key)
+            }
             var expired: [String] = []
             for key in data.days.keys.sorted().dropLast(Self.keptDays) { data.days[key] = nil; dirtyDays.remove(key); expired.append(key) }
-            var parts: [(day: String, part: Persisted)] = []
-            for day in dirtyDays.sorted() {
-                guard let agg = data.days[day] else { continue }
-                var part = Persisted(hours: [:], days: [day: agg], appName: data.appName, appUUID: data.appUUID)
-                for (k, v) in data.hours where k.hasPrefix(day) { part.hours[k] = v }
-                parts.append((day, part))
-            }
             let owedLegacy = legacyOwed
+            let newestDay = data.days.keys.max()
+            let dayDue = owedLegacy || (includeDay && now.timeIntervalSince(lastDayWrite) >= Self.dayWriteInterval)
+            var hourParts: [(hour: String, part: Persisted)] = []
+            for hour in dirtyHours.sorted() {
+                guard let agg = data.hours[hour] else { continue }
+                hourParts.append((hour, Persisted(hours: [hour: agg], days: [:], appName: data.appName, appUUID: data.appUUID)))
+            }
+            var dayParts: [(day: String, part: Persisted)] = []
+            for day in dirtyDays.sorted() where dayDue || day != newestDay {
+                guard let agg = data.days[day] else { continue }
+                dayParts.append((day, Persisted(hours: [:], days: [day: agg], appName: data.appName, appUUID: data.appUUID)))
+            }
             lock.unlock()
 
             guard let directory else { return 0 }
             let fm = FileManager.default
             var bytes = 0
-            var failed = Set<String>()
-            for (day, part) in parts {
+            var failedHours = Set<String>(), failedDays = Set<String>()
+            for (hour, part) in hourParts {
+                guard let raw = try? JSONEncoder().encode(part),
+                      (try? raw.write(to: directory.appendingPathComponent(Self.fileName(hour: hour)), options: .atomic)) != nil
+                else { failedHours.insert(hour); continue }
+                bytes += raw.count
+            }
+            for (day, part) in dayParts {
                 guard let raw = try? JSONEncoder().encode(part),
                       (try? raw.write(to: directory.appendingPathComponent(Self.fileName(day: day)), options: .atomic)) != nil
-                else { failed.insert(day); continue }
+                else { failedDays.insert(day); continue }
                 bytes += raw.count
             }
             for day in expired { try? fm.removeItem(at: directory.appendingPathComponent(Self.fileName(day: day))) }
+            for hour in expiredHours { try? fm.removeItem(at: directory.appendingPathComponent(Self.fileName(hour: hour))) }
 
             lock.lock()
-            for (day, _) in parts where !failed.contains(day) { dirtyDays.remove(day) }
-            let clean = failed.isEmpty && dirtyDays.isEmpty
+            for (hour, _) in hourParts where !failedHours.contains(hour) { dirtyHours.remove(hour) }
+            for (day, _) in dayParts where !failedDays.contains(day) { dirtyDays.remove(day) }
+            if dayDue, !dayParts.isEmpty, failedDays.isEmpty { lastDayWrite = now }
+            // The legacy file is deleted once the hours AND the days it fed are on disk. The newest day's aggregate may
+            // still be owed on purpose (it is written at the next flush), so only the migrated days count here.
+            let clean = failedHours.isEmpty && failedDays.isEmpty && dirtyHours.isEmpty && (!dayDue || dirtyDays.isEmpty)
             if owedLegacy, clean {
                 try? fm.removeItem(at: directory.appendingPathComponent(Self.legacyName))
                 legacyOwed = false
@@ -572,7 +620,7 @@ enum ForkMainStackSampler {
     /// Main thread: the iteration ended.
     static func iterationEnded() { iterationSlot.pointee = 0 }
 
-    static var isEnabled: Bool { !UserDefaults.standard.bool(forKey: disableKey) }
+    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enableKey) }
 
     /// Start the watchdog. Call on the main thread, after `ForkRunLoopMeter.install()`. No-op when switched off, when
     /// already running, or off a platform that cannot sample (the watchdog exists on iOS arm64 only).
@@ -582,8 +630,8 @@ enum ForkMainStackSampler {
         #endif
     }
 
-    /// Writes the day's aggregates now (app going to background).
-    static func flush() { store.persist() }
+    /// Writes the open hour now, and the day aggregate when it is an hour old (app going to background).
+    static func flush() { store.persist(includeDay: true) }
 
     /// Stop the watchdog (the Test Centre switch). Aggregates stay.
     static func stop() {

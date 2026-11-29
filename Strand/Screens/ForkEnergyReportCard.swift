@@ -6,7 +6,8 @@ import StrandDesign
 /// Shows the per-hour counters and the MetricKit daily summary, with a copy/share action.
 struct ForkEnergyReportCard: View {
     @State private var text = ""
-    @AppStorage(ForkMainStackSampler.disableKey) private var samplerOff = false
+    /// The sampler is OFF unless this key says otherwise: an absent key means off.
+    @AppStorage(ForkMainStackSampler.enableKey) private var samplerOn = false
     /// The gate is on unless this key says otherwise: an absent key means on.
     @AppStorage(LiveUIGate.disableKey) private var uiGateOff = false
 
@@ -19,13 +20,13 @@ struct ForkEnergyReportCard: View {
                 Text(verbatim: "Counts and durations only, no health data. Leave NOOP in normal use for 24 h, then copy this.")
                     .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Toggle(isOn: Binding(get: { !samplerOff }, set: { on in
-                    samplerOff = !on
+                Toggle(isOn: Binding(get: { samplerOn }, set: { on in
+                    samplerOn = on
                     if on { ForkMainStackSampler.start() } else { ForkMainStackSampler.stop() }
                 })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Main-thread stack sampler", tableName: "Fork").font(StrandFont.subhead)
-                        Text("Samples what the main thread runs during slow run-loop iterations. Function names and counts only.",
+                        Text("Samples what the main thread runs during slow run-loop iterations. Function names and counts only. Off by default.",
                              tableName: "Fork")
                             .font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                     }

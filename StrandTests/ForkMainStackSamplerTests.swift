@@ -192,7 +192,7 @@ final class ForkMainStackSamplerTests: XCTestCase {
         return dir
     }
 
-    func testStorePersistsOneFilePerDayAndReloads() throws {
+    func testStorePersistsHourFilesAndTheClosedDayAndReloads() throws {
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let first = Sampler.Store(directory: dir)
@@ -200,19 +200,69 @@ final class ForkMainStackSamplerTests: XCTestCase {
         first.recordCPU(sample(["x"]), hour: "2026-11-27 01", day: "2026-11-27")
         first.setApp(name: "NOOP", uuid: "U")
         XCTAssertGreaterThan(first.persist(), 0)
-        let names = try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
-        XCTAssertEqual(names, ["main-stacks-2026-11-26.json", "main-stacks-2026-11-27.json"])
-        // Only the day that changed is written again.
-        let stamp = try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(names[0]).path)[.modificationDate] as? Date
+        // Both hours, and the day that is over. The open day waits for a flush.
+        var names = try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted()
+        XCTAssertEqual(names, ["main-stacks-2026-11-26-23.json", "main-stacks-2026-11-26.json", "main-stacks-2026-11-27-01.json"])
+        // Only the hour that changed is written again.
+        let closed = dir.appendingPathComponent("main-stacks-2026-11-26-23.json").path
+        let stamp = try FileManager.default.attributesOfItem(atPath: closed)[.modificationDate] as? Date
         Thread.sleep(forTimeInterval: 0.02)
         first.recordCPU(sample(["x"]), hour: "2026-11-27 02", day: "2026-11-27")
         XCTAssertGreaterThan(first.persist(), 0)
-        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(names[0]).path)[.modificationDate] as? Date, stamp)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: closed)[.modificationDate] as? Date, stamp)
         XCTAssertEqual(first.persist(), 0, "nothing changed, nothing written")
+        // A flush writes the open day once, then not again within the hour.
+        XCTAssertGreaterThan(first.persist(includeDay: true), 0)
+        names = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        XCTAssertTrue(names.contains("main-stacks-2026-11-27.json"))
+        let dayFile = dir.appendingPathComponent("main-stacks-2026-11-27.json").path
+        let dayStamp = try FileManager.default.attributesOfItem(atPath: dayFile)[.modificationDate] as? Date
+        Thread.sleep(forTimeInterval: 0.02)
+        first.recordCPU(sample(["x"]), hour: "2026-11-27 02", day: "2026-11-27")
+        XCTAssertGreaterThan(first.persist(includeDay: true), 0)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: dayFile)[.modificationDate] as? Date, dayStamp,
+                       "the day file is not rewritten inside the hour")
         let second = Sampler.Store(directory: dir)
         let (day, name, uuid) = second.day("2026-11-27")
-        XCTAssertEqual(day.cpu, 2); XCTAssertEqual(name, "NOOP"); XCTAssertEqual(uuid, "U")
-        XCTAssertEqual(second.lastHours(24).0.cpu, 3)
+        XCTAssertEqual(day.cpu, 3); XCTAssertEqual(name, "NOOP"); XCTAssertEqual(uuid, "U")
+        XCTAssertEqual(second.lastHours(24).0.cpu, 4)
+    }
+
+    func testAPeriodicWriteIsOneHoursSizeHoweverFullTheDayIs() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = Sampler.Store(directory: dir)
+        store.recordCPU(sample(["x"]), hour: "2026-11-27 01", day: "2026-11-27")
+        let one = store.persist()
+        for h in 2..<12 { store.recordCPU(sample(["s\(h)"]), hour: "2026-11-27 \(String(format: "%02d", h))", day: "2026-11-27") }
+        store.persist()
+        store.recordCPU(sample(["y"]), hour: "2026-11-27 12", day: "2026-11-27")
+        let later = store.persist()
+        XCTAssertLessThan(later, one * 2, "a later write is one hour's size, not the whole day's")
+    }
+
+    func testAnOldLayoutDayFileGivesItsHoursFilesOfTheirOwn() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var old = Sampler.Store.Persisted()
+        var agg = Sampler.Aggregate(); agg.addCPU(sample(["old"]), limits: Sampler.Aggregate.hourLimits)
+        old.days["2026-11-20"] = agg; old.hours["2026-11-20 08"] = agg
+        try JSONEncoder().encode(old).write(to: dir.appendingPathComponent("main-stacks-2026-11-20.json"))
+        let store = Sampler.Store(directory: dir)
+        XCTAssertEqual(store.lastHours(24).0.cpu, 1)
+        XCTAssertGreaterThan(store.persist(includeDay: true), 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("main-stacks-2026-11-20-08.json").path))
+        XCTAssertEqual(Sampler.Store(directory: dir).lastHours(24).0.cpu, 1, "the hour survives the day file being rewritten")
+    }
+
+    func testTheSamplerIsOffUnlessItsKeyIsSet() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: Sampler.enableKey)
+        defer { if let saved { defaults.set(saved, forKey: Sampler.enableKey) } else { defaults.removeObject(forKey: Sampler.enableKey) } }
+        defaults.removeObject(forKey: Sampler.enableKey)
+        XCTAssertFalse(Sampler.isEnabled)
+        defaults.set(true, forKey: Sampler.enableKey)
+        XCTAssertTrue(Sampler.isEnabled)
     }
 
     func testLegacySingleFileIsMigratedAndDeletedOnlyAfterTheWrite() throws {
