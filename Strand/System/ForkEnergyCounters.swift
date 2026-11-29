@@ -34,6 +34,11 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // included, so a phase reads as an upper bound; cpuProcessMs is the sampled total, and what the phases do
         // not add up to is the rest (BLE streaming, UI, system frameworks).
         case cpuProcessMs, cpuOffloadMs, cpuRefreshMs, cpuRescoreMs, cpuWriteBackMs, cpuWidgetMs
+        // The post-offload window (`cpuOffloadMs`) split by step, in the order they run: the 120-day refresh, the "anything
+        // unscored?" question, the re-score (or its deferral), the V5 signals, the widget publish and the Health write-back.
+        // Same process-CPU meaning as above, so each reads as an upper bound; the six add up to cpuOffloadMs, less the
+        // few lines between the steps.
+        case offRefreshMs, offUnscoredMs, offRescoreMs, offV5Ms, offWidgetMs, offWriteBackMs
         // Where the process CPU went, by thread (sampled with cpuProcessMs): main thread, threads whose name says
         // "cooperative" (workers), other GCD root-queue threads, other named threads, unnamed threads, and threads that ended between two samples.
         // They add up to cpuProcessMs, so the part the phases above do not explain is read off these.

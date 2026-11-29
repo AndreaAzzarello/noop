@@ -755,9 +755,17 @@ final class AppModel: ObservableObject {
         defer { ForkEnergyCounters.shared.noteCPU(.cpuOffloadMs, since: forkOffloadCPU) } // fork-perf: TEMP
         ForkRunLoopMeter.refreshInFlight += 1 // fork-perf: TEMP (condition bit for slow run-loop iterations)
         defer { ForkRunLoopMeter.refreshInFlight -= 1 } // fork-perf: TEMP
+        // fork-perf: TEMP — the window's process CPU split by step (`off*Ms`), each lap closes the step that just ran.
+        var forkStep = ForkEnergyCounters.cpuNowMillis()
+        func forkLap(_ counter: ForkEnergyCounters.Counter) {
+            ForkEnergyCounters.shared.noteCPU(counter, since: forkStep)
+            forkStep = ForkEnergyCounters.cpuNowMillis()
+        }
         await repo.refresh(days: 120)
+        forkLap(.offRefreshMs) // fork-perf: TEMP
         // fork-perf: asked once, BEFORE the re-score below advances the watermark: did this offload bank anything new?
         let bankedNewData = await intelligence.hasUnscoredRawData()
+        forkLap(.offUnscoredMs) // fork-perf: TEMP
         // Score the freshly-offloaded raw data RIGHT NOW rather than waiting for the next 15-minute
         // analyzeRecent tick , otherwise a just-synced night's Charge / Effort / Rest can take up to
         // 15 minutes to appear on a strap-only (no-import) dashboard. analyzeRecent no-ops if a tick is
@@ -779,7 +787,9 @@ final class AppModel: ObservableObject {
                                              log: { [live] line in live.append(log: line) }) {
             await intelligence.analyzeRecent(skipIfUnchanged: true)
         }
+        forkLap(.offRescoreMs) // fork-perf: TEMP
         await refreshV5Signals()
+        forkLap(.offV5Ms) // fork-perf: TEMP
         #if os(iOS)
         // #980: a strap backfill routinely completes while the app is BACKGROUNDED (it runs as a
         // bluetooth-central, so it stays alive to receive the offload). The only other widget-publish
@@ -793,11 +803,13 @@ final class AppModel: ObservableObject {
             ForkEnergyCounters.shared.note(.widgetPublishPostOffload) // fork-perf: TEMP
             await WidgetSnapshot.publish(from: self)
         }
+        forkLap(.offWidgetMs) // fork-perf: TEMP
         // #1021: same reasoning as the widget publish above, for Apple Health. The only automatic
         // write-back ran on scenePhase == .active, in the same block that KICKS this offload - so it
         // raced the data it was meant to publish and last night's sleep reached Health an app-open late.
         // Set by StrandiOSApp; nil on macOS and in tests, where there is no bridge.
         await healthWriteBack?()
+        forkLap(.offWriteBackMs) // fork-perf: TEMP
         #endif
     }
 
