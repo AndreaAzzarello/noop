@@ -26,7 +26,7 @@ enum ForkBgBodies {
 
     /// "<day> bg bodies: total=N | 1) Name=n | …": the 20 most evaluated views of the day, then
     /// "<day> bg bodies by hour: 03h=n …". Empty with nothing counted that day.
-    static func lines(day: String, hours: [String: [String: Int]], top: Int = 20) -> [String] {
+    static func lines(day: String, hours: [String: [String: Int]], top: Int = 20, label: String = "bg bodies") -> [String] {
         var perName: [String: Int] = [:]
         var perHour: [(hour: String, n: Int)] = []
         for key in hours.keys.sorted() where key.hasPrefix(day) {
@@ -38,8 +38,8 @@ enum ForkBgBodies {
         guard total > 0 else { return [] }
         let ranked = perName.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(top)
             .enumerated().map { "\($0 + 1)) \($1.key)=\($1.value)" }.joined(separator: " | ")
-        return ["\(day) bg bodies: total=\(total) | \(ranked)",
-                "\(day) bg bodies by hour: " + perHour.map { "\($0.hour)h=\($0.n)" }.joined(separator: " ")]
+        return ["\(day) \(label): total=\(total) | \(ranked)",
+                "\(day) \(label) by hour: " + perHour.map { "\($0.hour)h=\($0.n)" }.joined(separator: " ")]
     }
 
     static func reportLines(day: String) -> [String] { lines(day: day, hours: store.snapshot()) }

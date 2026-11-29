@@ -454,6 +454,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
     static func flushAll() {
         shared.flush()
         ForkBgBodies.flush()
+        ForkBgPublishes.flush()
         ForkMainStackSampler.flush()
     }
 
@@ -493,6 +494,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
             if let check = Self.mainCheckLine(perDay[day] ?? [:]) { lines.append("\(day) " + check) }
             lines.append(contentsOf: ForkRunLoopMeter.reportLines(day: day, counts: perDay[day] ?? [:]))
             lines.append(contentsOf: ForkBgBodies.reportLines(day: day))
+            lines.append(contentsOf: ForkBgPublishes.reportLines(day: day))
             lines.append(contentsOf: ForkMainStackSampler.reportLines(day: day, counts: perDay[day] ?? [:]))
         }
         lines.append(contentsOf: ForkMainStackSampler.last24Lines())

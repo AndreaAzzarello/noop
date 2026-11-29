@@ -275,6 +275,7 @@ final class AppModel: ObservableObject {
         // next reconcile reads `strainProfile`). Display-only; the score itself is unchanged.
         self.repo.strainProfile = Repository.StrainProfile(hrMax: Double(profile.hrMax), sex: profile.sex)
         live.objectWillChange.sink { ForkEnergyCounters.shared.note(.liveWillChange) }.store(in: &hrCancellables) // fork-perf: TEMP
+        ForkBgPublishes.observe(live).forEach { $0.store(in: &hrCancellables) } // fork-perf: TEMP (which @Published still emit in the background)
         profile.objectWillChange.sink { [weak self] in
             guard let self else { return }
             DispatchQueue.main.async {
