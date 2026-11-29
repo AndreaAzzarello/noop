@@ -29,6 +29,9 @@ struct LiquidTodayView: View {
     // would re-render all of Today every second (the exact churn the LiveState leaves isolate). BLEManager
     // only publishes connect/discovery state, never HR. Injected at the app roots beside .environmentObject(model).
     @EnvironmentObject var ble: BLEManager
+    /// fork-perf: the strap-status projection the four live rows observe (see `LiveUISnapshot`). Read here without
+    /// observing it, so this view is not redrawn by it.
+    fileprivate var liveUI: LiveUISnapshot { LiveUISnapshot.shared(for: ble.state) }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Low Power Mode — and the in-app "Reduce motion in NOOP" toggle — pose the sky still too, the
     /// behaviour the comment on the sky branch below has always described. Neither has a SwiftUI
@@ -641,7 +644,7 @@ struct LiquidTodayView: View {
                     .nativeLiquidGlassPhotoFinish()
                     .accessibilityLabel("Profile and settings")
                     LiquidAddButton()
-                    LiquidBatteryButton()
+                    LiquidBatteryButton(live: liveUI)
                     // One entry point for section order/visibility and both nested card editors.
                     Button { customizationDestination = .today } label: {
                         Image(systemName: "slider.horizontal.3")
@@ -771,7 +774,7 @@ struct LiquidTodayView: View {
                     // this card, never the whole Today. Shows the current bpm live with a rolling
                     // beat-by-beat trace; falls back to today's banked 5-minute trace when idle.
                     LiquidLiveHR(tint: liquidHeart, fallback: hrValues, fallbackSegments: hrSegments,
-                                 animated: dataLoaded)
+                                 animated: dataLoaded, live: liveUI)
                 }
             }
             .buttonStyle(LiquidPressStyle())
@@ -1613,8 +1616,8 @@ struct LiquidTodayView: View {
                                     .foregroundStyle(StrandPalette.textTertiary)
                             }
                         }
-                        LiquidStrapBatteryRow()
-                        LiquidSyncStatusRow()
+                        LiquidStrapBatteryRow(live: liveUI)
+                        LiquidSyncStatusRow(live: liveUI)
                     }
                 }
             }
@@ -2511,7 +2514,8 @@ private struct LiquidLiveHR: View {
     var fallbackSegments: [String] = []
     var animated: Bool
 
-    @EnvironmentObject private var live: LiveState
+    /// fork-perf: the strap status this row reads, projected so a background `LiveState` emission does not redraw it.
+    @ObservedObject var live: LiveUISnapshot
     @State private var samples: [Double] = []
     @State private var beat = false
     @State private var scrubX: CGFloat?
@@ -2883,7 +2887,7 @@ extension LiquidTodayView {
 /// ring. At sync start it briefly expands within the trailing control row, then settles into an in-place
 /// spinner; the layered header keeps either state from moving the Today content. Tap → Devices.
 private struct LiquidBatteryButton: View {
-    @EnvironmentObject var live: LiveState
+    @ObservedObject var live: LiveUISnapshot
     @EnvironmentObject var router: NavRouter
 
     /// Debounced by `debouncedSyncSignal` below, so a per-chunk `backfilling` gap cannot flash the
@@ -3130,7 +3134,7 @@ private extension View {
 /// Repository read that LiveState does not carry. That remains open in B1. Kept here in the Data Sources
 /// card as the detailed view; `LiquidBatteryButton` above is the header's ambient at-a-glance signal.
 private struct LiquidSyncStatusRow: View {
-    @EnvironmentObject var live: LiveState
+    @ObservedObject var live: LiveUISnapshot
     var body: some View {
         let _ = ForkBgBodies.note("LiquidSyncStatusRow") // fork-perf: TEMP
         if live.backfilling {
@@ -3162,7 +3166,7 @@ private struct LiquidSyncStatusRow: View {
 
 /// The strap-battery readout inside the Data Sources card. Owns LiveState; display-only.
 private struct LiquidStrapBatteryRow: View {
-    @EnvironmentObject var live: LiveState
+    @ObservedObject var live: LiveUISnapshot
     var body: some View {
         let _ = ForkBgBodies.note("LiquidStrapBatteryRow") // fork-perf: TEMP
         // #2208: the strap's charge only when the strap is the active device.
