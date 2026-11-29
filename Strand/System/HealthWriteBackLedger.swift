@@ -152,6 +152,64 @@ enum HealthWriteBackLedgerKeys {
 
     static func hourKey(_ hour: Int) -> String { String(hour) }
 
+    /// Companion of `hourKey`: the last minute of that hour that went to Health, as a number. Not an hour index, so the
+    /// delete-range code (which reads the keys that parse as `Int`) never sees it.
+    static func tailKey(_ hour: Int) -> String { "t\(hour)" }
+
+    /// The complete picture a heart-rate pass would write: per hour, the fingerprint of its minutes plus the last minute.
+    static func heartRateDesired(_ complete: [(ts: Int, bpm: Double)]) -> [String: UInt64] {
+        var out: [String: UInt64] = [:]
+        for (hour, fp) in hourBlocks(complete) { out[hourKey(hour)] = fp }
+        for b in complete {
+            let key = tailKey(b.ts / hourSeconds)
+            out[key] = max(out[key] ?? 0, UInt64(max(0, b.ts)))
+        }
+        return out
+    }
+
+    /// What one heart-rate pass does with each hour.
+    struct HeartRatePass: Equatable {
+        /// Hours deleted whole and written whole.
+        var rewrite: Set<Int> = []
+        /// Hours that only gained minutes: hour → the last minute already in Health. Only what follows that minute is
+        /// deleted (nothing, normally) and saved.
+        var append: [Int: Int] = [:]
+
+        /// Whether the minute starting at `ts` is saved by this pass.
+        func writes(_ ts: Int) -> Bool {
+            let hour = ts / HealthWriteBackLedgerKeys.hourSeconds
+            if rewrite.contains(hour) { return true }
+            if let last = append[hour] { return ts > last }
+            return false
+        }
+    }
+
+    /// Splits the dirty hours of an incremental pass into hours to rewrite whole and hours to extend.
+    ///
+    /// An hour is extended only when the ledger holds its fingerprint AND its last minute, and the minutes up to that
+    /// last minute still fingerprint to what was written: nothing already in Health changed, minutes were only added
+    /// after it. Anything else (a late offload that filled an earlier minute, a missing companion key, a value that
+    /// moved) is rewritten whole, as before. `complete` is the minutes that are over; the one still running is left out
+    /// so its mean cannot change under a written sample.
+    static func heartRatePass(plan: HealthWriteBackLedger.Plan, complete: [(ts: Int, bpm: Double)],
+                              stored: [String: UInt64]) -> HeartRatePass {
+        let dirty = Set(plan.dirty.compactMap(Int.init))
+        guard !plan.fullRewrite else { return HeartRatePass(rewrite: dirty, append: [:]) }
+        var byHour: [Int: [(ts: Int, bpm: Double)]] = [:]
+        for b in complete where dirty.contains(b.ts / hourSeconds) { byHour[b.ts / hourSeconds, default: []].append(b) }
+        var pass = HeartRatePass()
+        for hour in dirty {
+            guard let fingerprint = stored[hourKey(hour)], let tail = stored[tailKey(hour)],
+                  tail <= UInt64(Int.max), let minutes = byHour[hour] else { pass.rewrite.insert(hour); continue }
+            let last = Int(tail)
+            let written = minutes.filter { $0.ts <= last }
+            guard !written.isEmpty, written.count < minutes.count,
+                  hourBlocks(written)[hour] == fingerprint else { pass.rewrite.insert(hour); continue }
+            pass.append[hour] = last
+        }
+        return pass
+    }
+
     /// Consecutive hour indexes folded into `[first, last]` runs, so one delete covers a whole run.
     static func runs(of hours: [Int]) -> [ClosedRange<Int>] {
         var out: [ClosedRange<Int>] = []
@@ -243,6 +301,14 @@ final class HealthWriteBackLedgerStore: @unchecked Sendable {
         load()
         ledger.invalidate(section)
         save()
+    }
+
+    /// What the ledger holds for `section`: key → fingerprint. Meaningful only after a `plan` that was not a full
+    /// rewrite (that is what says the entries are valid for this scope, build and age).
+    func storedFingerprints(_ section: HealthWriteBackLedger.Section) -> [String: UInt64] {
+        lock.lock(); defer { lock.unlock() }
+        load()
+        return (ledger.sections[section.rawValue]?.fingerprints ?? [:]).compactMapValues { UInt64($0, radix: 16) }
     }
 
     /// End of a section's pass. Success commits it. A failed delete invalidates the section (the next pass rewrites

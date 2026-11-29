@@ -236,6 +236,109 @@ final class HealthWriteBackLedgerTests: XCTestCase {
         XCTAssertEqual(health["a"], [5])
     }
 
+    // MARK: heart rate: extend the open hour instead of rewriting it
+
+    private let hour0 = 500   // an arbitrary hour index; minute m of hour h starts at h * 3600 + m * 60
+
+    private func minutes(_ hour: Int, _ range: Range<Int>, bpm: (Int) -> Double = { 60 + Double($0 % 7) }) -> [(ts: Int, bpm: Double)] {
+        range.map { (ts: hour * 3600 + $0 * 60, bpm: bpm($0)) }
+    }
+
+    func testDesiredCarriesAHourFingerprintAndALastMinuteKey() {
+        let d = HealthWriteBackLedgerKeys.heartRateDesired(minutes(hour0, 0..<10) + minutes(hour0 + 1, 0..<3))
+        XCTAssertEqual(Set(d.keys), ["500", "t500", "501", "t501"])
+        XCTAssertEqual(d["t500"], UInt64(hour0 * 3600 + 9 * 60))
+        XCTAssertEqual(d["t501"], UInt64((hour0 + 1) * 3600 + 2 * 60))
+        // The companion keys do not parse as an hour index, so the delete-range code never reads them.
+        XCTAssertEqual(Set(d.keys.compactMap(Int.init)), [500, 501])
+    }
+
+    /// Replays heart-rate passes the way the bridge does against a model of Health (a count per minute), and checks that
+    /// a minute never exists twice, that Health ends up holding exactly the minutes it should, and how much is deleted.
+    private final class HeartRateHealth {
+        let ledger: HealthWriteBackLedgerStore
+        let scope: String
+        var health: [Int: Int] = [:]
+        var deletedLast = 0, savedLast = 0
+        init(_ ledger: HealthWriteBackLedgerStore, scope: String) { self.ledger = ledger; self.scope = scope }
+
+        func pass(_ complete: [(ts: Int, bpm: Double)], at now: Date, windowStart: Int = 0, commit: Bool = true) {
+            let plan = ledger.plan(.heartRate, desired: HealthWriteBackLedgerKeys.heartRateDesired(complete),
+                                   scope: scope, now: now, enabled: true)
+            let hp = HealthWriteBackLedgerKeys.heartRatePass(plan: plan, complete: complete,
+                                                             stored: plan.fullRewrite ? [:] : ledger.storedFingerprints(.heartRate))
+            var deleted = 0
+            func drop(_ range: ClosedRange<Int>) { for ts in health.keys where range.contains(ts) { deleted += health[ts] ?? 0; health[ts] = nil } }
+            if plan.fullRewrite {
+                drop(Int.min...Int.max)
+            } else {
+                let removed = Set(plan.removed.compactMap(Int.init).filter { $0 >= windowStart / 3600 })
+                for run in HealthWriteBackLedgerKeys.runs(of: Array(hp.rewrite.union(removed))) {
+                    let r = HealthWriteBackLedgerKeys.deleteRange(for: run); drop(r.start...r.end)
+                }
+                for (hour, last) in hp.append { drop((last + 60)...HealthWriteBackLedgerKeys.deleteRange(for: hour...hour).end) }
+            }
+            var saved = 0
+            for b in complete where plan.fullRewrite || hp.writes(b.ts) { health[b.ts, default: 0] += 1; saved += 1 }
+            deletedLast = deleted; savedLast = saved
+            if commit { ledger.commit(plan, now: now, enabled: true) }
+        }
+    }
+
+    func testTheOpenHourIsExtendedNotRewritten() {
+        let sim = HeartRateHealth(store(), scope: scope)
+        sim.pass(minutes(hour0 - 1, 0..<60) + minutes(hour0, 0..<20), at: t0)
+        XCTAssertEqual(sim.savedLast, 80, "the first pass writes everything")
+        sim.pass(minutes(hour0 - 1, 0..<60) + minutes(hour0, 0..<35), at: t0.addingTimeInterval(900))
+        XCTAssertEqual(sim.savedLast, 15, "only the new minutes")
+        XCTAssertEqual(sim.deletedLast, 0, "nothing deleted: that was the churn")
+        sim.pass(minutes(hour0 - 1, 0..<60) + minutes(hour0, 0..<35), at: t0.addingTimeInterval(1000))
+        XCTAssertEqual(sim.savedLast, 0)
+        XCTAssertEqual(sim.deletedLast, 0)
+        sim.pass(minutes(hour0 - 1, 0..<60) + minutes(hour0, 0..<60) + minutes(hour0 + 1, 0..<4), at: t0.addingTimeInterval(1800))
+        XCTAssertEqual(sim.savedLast, 25 + 4, "the hour that closes is extended, the new one starts")
+        XCTAssertEqual(sim.deletedLast, 0)
+        for (ts, n) in sim.health { XCTAssertEqual(n, 1, "minute \(ts) exists once") }
+        XCTAssertEqual(sim.health.count, 60 + 60 + 4)
+    }
+
+    func testAnEarlierMinuteThatChangedRewritesTheWholeHour() {
+        let sim = HeartRateHealth(store(), scope: scope)
+        sim.pass(minutes(hour0, 0..<30), at: t0)
+        // A late offload fills in the mean of minute 10.
+        sim.pass(minutes(hour0, 0..<40) .map { $0.ts == hour0 * 3600 + 600 ? (ts: $0.ts, bpm: 99) : $0 }, at: t0.addingTimeInterval(900))
+        XCTAssertEqual(sim.deletedLast, 30, "the hour is deleted whole")
+        XCTAssertEqual(sim.savedLast, 40)
+        for (ts, n) in sim.health { XCTAssertEqual(n, 1, "minute \(ts) exists once") }
+        XCTAssertEqual(sim.health.count, 40)
+    }
+
+    func testAPassCutShortAfterItsSaveDoesNotDuplicateTheNewMinutes() {
+        let sim = HeartRateHealth(store(), scope: scope)
+        sim.pass(minutes(hour0, 0..<20), at: t0)
+        sim.pass(minutes(hour0, 0..<30), at: t0.addingTimeInterval(900), commit: false)   // saved, then the process died
+        XCTAssertEqual(sim.health.count, 30)
+        sim.pass(minutes(hour0, 0..<45), at: t0.addingTimeInterval(1800))
+        XCTAssertEqual(sim.deletedLast, 10, "the minutes the lost pass saved are removed before they are saved again")
+        for (ts, n) in sim.health { XCTAssertEqual(n, 1, "minute \(ts) exists once") }
+        XCTAssertEqual(sim.health.count, 45)
+    }
+
+    func testWithoutCompanionKeysTheHourIsRewrittenAsBefore() {
+        // A ledger written by an earlier build holds the hour fingerprint only.
+        let s = store()
+        let old = minutes(hour0, 0..<20)
+        let oldDesired = ["500": HealthWriteBackLedgerKeys.hourBlocks(old)[hour0]!]
+        s.commit(s.plan(.heartRate, desired: oldDesired, scope: scope, now: t0, enabled: true), now: t0, enabled: true)
+        let next = minutes(hour0, 0..<30)
+        let plan = s.plan(.heartRate, desired: HealthWriteBackLedgerKeys.heartRateDesired(next), scope: scope,
+                          now: t0.addingTimeInterval(900), enabled: true)
+        XCTAssertFalse(plan.fullRewrite)
+        let hp = HealthWriteBackLedgerKeys.heartRatePass(plan: plan, complete: next, stored: s.storedFingerprints(.heartRate))
+        XCTAssertEqual(hp.rewrite, [hour0])
+        XCTAssertTrue(hp.append.isEmpty)
+    }
+
     // MARK: fingerprints and keys
 
     func testFingerprintIsDeterministicAndSensitive() {

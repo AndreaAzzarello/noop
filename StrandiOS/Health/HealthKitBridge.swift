@@ -1248,15 +1248,22 @@ final class HealthKitBridge: ObservableObject {
         let windowStart = HealthWriteBackLedgerHK.alignedHeartRateStart(unalignedStart, enabled: ledgerOn)
         // Use the same active/registered/canonical union as the charts (#2644). Re-pairing
         // banks HR under a registry id, so reading only `noopDeviceId` silently misses it.
-        let buckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60)
+        // fork-perf: the minute still running is left out: its mean moves until it ends, so writing it meant deleting and
+        // rewriting it on the next pass. It is written once it is over (at most a minute later).
+        let buckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60).filter { $0.ts + 60 <= nowTs }
         guard !buckets.isEmpty else { return }
-        // fork-perf: ledger. Hour blocks: only hours whose minutes changed (normally the current one) are rewritten.
-        let hourFingerprints = HealthWriteBackLedgerKeys.hourBlocks(buckets.map { (ts: $0.ts, bpm: $0.bpm) })
-        let ledgerPlan = ledger.plan(.heartRate, desired: Dictionary(uniqueKeysWithValues: hourFingerprints.map {
-            (HealthWriteBackLedgerKeys.hourKey($0.key), $0.value) }), scope: noopDeviceId, enabled: ledgerOn)
+        // fork-perf: ledger. Hour blocks: only hours whose minutes changed (normally the current one) are touched, and an
+        // hour that only gained minutes after the last one written is extended instead of deleted and rewritten whole.
+        let complete = buckets.map { (ts: $0.ts, bpm: $0.bpm) }
+        let ledgerPlan = ledger.plan(.heartRate, desired: HealthWriteBackLedgerKeys.heartRateDesired(complete),
+                                     scope: noopDeviceId, enabled: ledgerOn)
         ForkLedgerTelemetry.note(ledgerPlan) // fork-perf: TEMP
-        let hrHours = HealthWriteBackLedgerHK.heartRateHours(plan: ledgerPlan, windowStart: windowStart)
-        let writeBuckets = ledgerPlan.fullRewrite ? buckets : buckets.filter { hrHours.dirty.contains($0.ts / HealthWriteBackLedgerKeys.hourSeconds) }
+        let hrPass = HealthWriteBackLedgerKeys.heartRatePass(
+            plan: ledgerPlan, complete: complete,
+            stored: ledgerPlan.fullRewrite ? [:] : ledger.storedFingerprints(.heartRate))
+        let removedHours = HealthWriteBackLedgerHK.heartRateHours(plan: ledgerPlan, windowStart: windowStart).deleteOnly
+        let hrHours = (dirty: hrPass.rewrite, deleteOnly: removedHours)
+        let writeBuckets = ledgerPlan.fullRewrite ? buckets : buckets.filter { hrPass.writes($0.ts) }
 
         let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForObjects(from: HKSource.default()),
@@ -1264,7 +1271,11 @@ final class HealthKitBridge: ObservableObject {
                                         end: Date(timeIntervalSince1970: TimeInterval(nowTs) + 60),
                                         options: []),
         ])
-        let hrDelete = await HealthWriteBackLedgerHK.deleteHeartRate(store, type: type, plan: ledgerPlan, hours: hrHours, wholeWindow: pred) // fork-perf: ledger (was try?)
+        var hrDelete = await HealthWriteBackLedgerHK.deleteHeartRate(store, type: type, plan: ledgerPlan, hours: hrHours, wholeWindow: pred) // fork-perf: ledger (was try?)
+        if hrDelete.outcome != .failed, hrDelete.outcome != .inaccessible, !hrPass.append.isEmpty {
+            let tails = await HealthWriteBackLedgerHK.deleteHeartRateTails(store, type: type, append: hrPass.append)
+            hrDelete = (hrDelete.deleted + tails.deleted, tails.outcome == .deleted(tails.deleted) ? hrDelete.outcome : tails.outcome)
+        }
         try deferIfLocked(hrDelete.outcome, ledger: ledger, section: .heartRate, deletedSoFar: hrDelete.deleted) // fork-perf: locked store defers the pass
         let hrDeleteFailed = hrDelete.outcome == .failed
         ForkEnergyCounters.shared.note(.hkHeartRateDeleted, by: hrDelete.deleted) // fork-perf: TEMP

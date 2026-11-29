@@ -66,6 +66,27 @@ enum HealthWriteBackLedgerHK {
         return (total, .deleted(total))
     }
 
+    /// Delete our heart-rate samples that start after the last minute already written, for each hour that is only being
+    /// extended. Normally there are none, so nothing is removed. The delete is what keeps an append idempotent: a pass
+    /// that was cut short after its save, before the ledger recorded it, would otherwise save the same minutes twice.
+    static func deleteHeartRateTails(_ store: HKHealthStore, type: HKObjectType,
+                                     append: [Int: Int]) async -> (deleted: Int, outcome: HealthDeleteOutcome) {
+        var total = 0
+        var worst: HealthDeleteOutcome = .deleted(0)
+        for (hour, last) in append.sorted(by: { $0.key < $1.key }) {
+            let range = (start: last + 60, end: HealthWriteBackLedgerKeys.deleteRange(for: hour...hour).end)
+            guard range.start <= range.end else { continue }
+            let outcome = await delete(store, of: type, predicate: ownHeartRatePredicate(start: range.start, end: range.end))
+            switch outcome {
+            case .deleted(let n): total += n
+            case .inaccessible: return (total, .inaccessible)
+            case .failed: worst = .failed
+            }
+        }
+        if case .failed = worst { return (total, .failed) }
+        return (total, .deleted(total))
+    }
+
     /// The predicate that matches our own heart-rate samples starting inside `[start, end]`.
     ///
     /// `.strictStartDate` and an end one second short of the next hour: a 1-minute sample belongs to the hour it
