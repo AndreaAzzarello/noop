@@ -246,7 +246,9 @@ final class Collector {
             }
         }
         do {
+            let forkDiskW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
             let inserted = try await store.insert(streams, deviceId: deviceId)   // DECODED FIRST (durable)
+            ForkEnergyCounters.shared.noteDiskW(.diskWRealtimeBytes, commits: .diskWRealtimeCommits, since: forkDiskW) // fork-perf: TEMP
             realtimeInsertFailures = 0
             onBanked?(inserted)
         } catch {
@@ -347,7 +349,9 @@ final class Collector {
             }
         }
         do {
+            let forkDiskW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
             let inserted = try await store.insert(Streams(hr: hr, rr: rr, events: contact), deviceId: deviceId)
+            ForkEnergyCounters.shared.noteDiskW(.diskWStdHRBytes, commits: .diskWStdHRCommits, since: forkDiskW) // fork-perf: TEMP
             stdInsertFailures = 0
             onBanked?(inserted)
             log?(LivePersistTrace.standardHRFlushSucceededLine(

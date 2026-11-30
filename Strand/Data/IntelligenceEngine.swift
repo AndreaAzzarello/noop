@@ -2916,6 +2916,7 @@ final class IntelligenceEngine: ObservableObject {
         let cachedSleepKept = cachedSleep.filter { s in
             !skipWindows.contains { s.startTs < $0.end && $0.start < s.endTs }   // time-overlap test
         }
+        let forkSleepW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
         do {
             if !cachedSleepKept.isEmpty {
                 _ = try await store.upsertSleepSessions(cachedSleepKept, deviceId: computedId)
@@ -2954,6 +2955,7 @@ final class IntelligenceEngine: ObservableObject {
         for (start, states) in sleepStateByStart {
             _ = try? await store.persistSessionSleepState(deviceId: computedId, sessionStart: start, states: states)
         }
+        ForkEnergyCounters.shared.noteDiskW(.diskWRescoreBytes, commits: .diskWRescoreCommits, since: forkSleepW) // fork-perf: TEMP
         markPostLoopPhase("sleepWrite")
         // fork: the sessions are in the store now, but the daily rows were written earlier and the cache (`repo.today`) still
         // predates both. Refresh here, not only at the end, so the Night card does not sit empty for the rest of the pass

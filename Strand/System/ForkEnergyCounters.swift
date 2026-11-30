@@ -144,6 +144,31 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // The counters' own bookkeeping: disk writes of the hour buckets, their ms (and the part on the main thread), bytes
         // written, and `note` calls made on the main thread.
         case countersFlushes, countersFlushMs, countersFlushMainMs, countersFlushBytes, countersNoteMain
+        // Logical bytes the PROCESS wrote (`ri_logical_writes`, the figure MetricKit reports), by the source whose call it
+        // was taken around, with the number of such calls. Process-wide: a concurrent write or a WAL checkpoint lands on
+        // whoever was committing, so read the sources against each other. `diskWProcessBytes` is the sampled hourly total
+        // (every 5 minutes, with the CPU), the control to read the sources' sum against.
+        case diskWProcessBytes
+        case diskWChunkBytes, diskWChunkCommits, diskWCursorBytes, diskWCursorCommits
+        case diskWStdHRBytes, diskWStdHRCommits, diskWRealtimeBytes, diskWRealtimeCommits
+        case diskWRescoreBytes, diskWRescoreCommits
+    }
+
+    /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
+    @_silgen_name("proc_pid_rusage")
+    private static func procPidRusage(_ pid: Int32, _ flavor: Int32, _ buffer: UnsafeMutableRawPointer) -> Int32
+
+    /// Logical bytes this process has written so far (`ri_logical_writes`), 0 when the system call fails.
+    static func logicalWriteBytesNow() -> Int {
+        var info = rusage_info_v4()
+        let kr = withUnsafeMutablePointer(to: &info) { procPidRusage(getpid(), 4, UnsafeMutableRawPointer($0)) }   // 4 = RUSAGE_INFO_V4
+        return kr == 0 ? Int(clamping: info.ri_logical_writes) : 0
+    }
+
+    /// Book the logical bytes written since `startBytes` (from `logicalWriteBytesNow()`) and one commit to a source.
+    func noteDiskW(_ bytes: Counter, commits: Counter, since startBytes: Int, at now: Date = Date()) {
+        note(bytes, by: max(0, Self.logicalWriteBytesNow() - startBytes), at: now)
+        note(commits, at: now)
     }
 
     /// Process CPU time so far, milliseconds (user + system), 0 when the system call fails.
@@ -385,6 +410,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
     private var loaded = false
     private var lastCPUSample = Date.distantPast
     private var lastCPUMillis = 0
+    private var lastLogicalWrites = 0
     private var lastThreadCPU: [UInt64: Int] = [:]
     // The counters' own cost, booked into the current hour after each disk write (lock held).
     private var noteMainPending = 0
@@ -446,6 +472,11 @@ final class ForkEnergyCounters: @unchecked Sendable {
                 }
                 if split.exited > 0 { hours[key, default: [:]][Counter.cpuThrExitedMs.rawValue, default: 0] += split.exited }
             }
+            let written = Self.logicalWriteBytesNow()
+            if lastCPUSample != .distantPast, written >= lastLogicalWrites {
+                hours[key, default: [:]][Counter.diskWProcessBytes.rawValue, default: 0] += written - lastLogicalWrites
+            }
+            lastLogicalWrites = written
             lastThreadCPU = Dictionary(slices.map { ($0.id, $0.cpuMs) }, uniquingKeysWith: { _, last in last })
             lastCPUMillis = cpu
             lastCPUSample = now

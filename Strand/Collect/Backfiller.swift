@@ -880,7 +880,9 @@ final class Backfiller {
             let rrCensus = RrEmissionStats.compute(decoded.rr.map { (ts: $0.ts, rrMs: $0.rrMs) })
             ForkMainCPU.end(forkChunk) // fork-perf: TEMP
             do {
+                let forkDiskW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
                 counts = try await store.insert(decoded, deviceId: deviceId)
+                ForkEnergyCounters.shared.noteDiskW(.diskWChunkBytes, commits: .diskWChunkCommits, since: forkDiskW) // fork-perf: TEMP
                 let forkBanked = ForkMainCPU.begin(.chunkBanked) // fork-perf: TEMP
                 onBankedOffload(counts)
                 ForkMainCPU.end(forkBanked) // fork-perf: TEMP
@@ -988,7 +990,11 @@ final class Backfiller {
             return
         }
 
-        do { try await store.setCursor("strap_trim", Int(trim)) } catch {
+        let forkCursorW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
+        do {
+            try await store.setCursor("strap_trim", Int(trim))
+            ForkEnergyCounters.shared.noteDiskW(.diskWCursorBytes, commits: .diskWCursorCommits, since: forkCursorW) // fork-perf: TEMP
+        } catch {
             // Diag (#601): decoded (and raw, if on) are durable but the strap_trim cursor write failed. We
             // return WITHOUT acking — acking now would let the strap trim past records the cursor hasn't
             // recorded, so on reconnect the offload could replay or skip. Holding the ack keeps it safe; the
