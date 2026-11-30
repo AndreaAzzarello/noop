@@ -748,6 +748,9 @@ final class AppModel: ObservableObject {
         #endif
     }
 
+    /// `Backfiller.bankedScoringRowsTotal` as of the previous completed offload.
+    private var bankedRowsAtLastOffload = 0
+
     private func refreshAfterCompletedBackfill() async {
         live.append(log: "Backfill: refreshing dashboard cache from completed sync")
         ForkEnergyCounters.shared.note(.offloadCompleted) // fork-perf: TEMP
@@ -763,8 +766,11 @@ final class AppModel: ObservableObject {
         }
         await repo.refresh(days: 120)
         forkLap(.offRefreshMs) // fork-perf: TEMP
-        // fork-perf: asked once, BEFORE the re-score below advances the watermark: did this offload bank anything new?
-        let bankedNewData = await intelligence.hasUnscoredRawData()
+        // fork-perf: did this offload bank anything new? Answered from the rows the offload inserted since the last completion
+        // (no store scan: the old fingerprint comparison read every HR and R-R row, and live HR made it always "yes").
+        let bankedNow = Backfiller.bankedScoringRowsTotal
+        let bankedNewData = bankedNow != bankedRowsAtLastOffload
+        bankedRowsAtLastOffload = bankedNow
         forkLap(.offUnscoredMs) // fork-perf: TEMP
         // Score the freshly-offloaded raw data RIGHT NOW rather than waiting for the next 15-minute
         // analyzeRecent tick , otherwise a just-synced night's Charge / Effort / Rest can take up to

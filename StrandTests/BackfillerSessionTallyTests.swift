@@ -19,6 +19,13 @@ final class BackfillerSessionTallyTests: XCTestCase {
         XCTAssertTrue(tally.nights.isEmpty)
     }
 
+    // fork-perf: "banked new data" counts what a chunk inserted that can move a score: biometric rows + events, not battery.
+    func testBankedScoringRowsIncludeEventsAndExcludeBattery() {
+        let counts = (hr: 10, rr: 4, events: 3, battery: 7, spo2: 3, skinTemp: 2, resp: 1, gravity: 5)
+        XCTAssertEqual(Backfiller.bankedScoringRows(counts: counts), 10 + 4 + 3 + 2 + 1 + 5 + 3)
+        XCTAssertEqual(Backfiller.bankedScoringRows(counts: (0, 0, 0, 9, 0, 0, 0, 0)), 0)
+    }
+
     // nights collapse timestamps to distinct day-keys (ts / 86400), so a chunk spanning a day boundary
     // counts two nights and same-day samples count once.
     func testChunkTallyNightsAreDistinctDayKeys() {

@@ -116,6 +116,17 @@ final class Backfiller {
 
     /// "persisted N rows (M with motion) across K night(s)". Nights are day-keys (ts / 86400).
     private(set) var sessionRowsPersisted = 0
+    /// fork-perf: rows the offload actually INSERTED (conflicts excluded) that can move a score, summed over every chunk of every
+    /// session since launch. A post-offload step compares it with the value it saw last time to ask "did this offload bank
+    /// anything new?" without scanning the store.
+    private(set) static var bankedScoringRowsTotal = 0
+    /// The scoring-relevant part of a chunk's inserted counts: the biometric rows plus events, which the analysis fingerprint
+    /// also watches. Battery is housekeeping and moves no score.
+    nonisolated static func bankedScoringRows(
+        counts: (hr: Int, rr: Int, events: Int, battery: Int, spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
+    ) -> Int {
+        chunkTally(counts: counts, timestamps: []).rows + counts.events
+    }
     /// #42: set by `begin` when this session continues an auto-continue burst (#364) that already banked
     /// rows in an earlier session, so a trim=0xFFFFFFFF END here reads as "caught up", not "no history".
     /// Without it the fresh session's `sessionRowsPersisted` is 0 and the scary "charge to 100%" line
@@ -899,6 +910,7 @@ final class Backfiller {
             // "persisted N rows (M with motion) across K night(s)" — the win-rate signal a log never had.
             let tally = Backfiller.chunkTally(counts: counts, timestamps: decoded.gravity.map(\.ts) + decoded.hr.map(\.ts))
             sessionRowsPersisted += tally.rows
+            Backfiller.bankedScoringRowsTotal += Backfiller.bankedScoringRows(counts: counts) // fork-perf
             // #1008/#1118 census accumulation (pre-storage `offered` vs post-key `inserted`).
             sessionRrOffered += rrCensus.intervals
             sessionRrInserted += counts.rr

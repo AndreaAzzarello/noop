@@ -3109,15 +3109,6 @@ final class IntelligenceEngine: ObservableObject {
     /// 21-day rescore; cleared implicitly by any scoring-stream insert (the fingerprint moves), so it self-heals.
     private static let analyzeWatermarkKey = "noop.analyzeWatermark"
 
-    /// fork-perf: has any raw data been banked since the last COMPLETED analysis? The same comparison the post-offload
-    /// gate in `analyzeRecent` makes (fingerprint against the stored watermark), asked without running a pass. True
-    /// when either side is unknown, so an unreadable store never reads as "nothing new".
-    func hasUnscoredRawData() async -> Bool {
-        guard let store = await repo.storeHandle() else { return true }
-        let fingerprint = (try? await store.analysisFingerprint()) ?? ""
-        return fingerprint.isEmpty || UserDefaults.standard.string(forKey: Self.analyzeWatermarkKey) != fingerprint
-    }
-
     /// CAPTURE-B (#814/#799): build the universal `dayOwner …` self-diagnostic line VERBATIM (the Test
     /// Centre export parser depends on this exact shape). `readId` is the owner this day was read+scored
     /// from; `writeActiveId` is the registry's active id the Collector writes raw under; a DIVERGENCE on a
