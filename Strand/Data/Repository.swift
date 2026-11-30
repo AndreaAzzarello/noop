@@ -974,7 +974,7 @@ final class Repository: ObservableObject {
         let storeNewest = await allSleepSessions(days: 2).map(\.endTs).max()
         guard Self.sleepCacheIsStale(storeNewestEnd: storeNewest, cacheNewestEnd: sleeps.map(\.endTs).max()) else { return }
         ForkEnergyCounters.shared.note(.fgStaleSleepRefresh) // fork-perf: TEMP
-        await refresh(days: 120)
+        await refresh()   // the full window: a narrower read of a long history would publish a shrunken cache
     }
 
     func refresh(days nDays: Int = 4000) async {
@@ -1086,6 +1086,8 @@ final class Repository: ObservableObject {
         // and an appended line after the bump is how that invariant quietly stops being true.
         self.exploreAllCache = nil
         self.refreshSeq += 1
+        ForkEnergyCounters.shared.note(.repoPublish) // fork-perf: TEMP
+        if nDays < 4000 { ForkEnergyCounters.shared.note(.repoPublishNarrow) } // fork-perf: TEMP
     }
 
     /// Per-source coverage counts for the Freshness Pipeline card. Pure over the rows already read.

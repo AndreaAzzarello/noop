@@ -764,7 +764,10 @@ final class AppModel: ObservableObject {
             ForkEnergyCounters.shared.noteCPU(counter, since: forkStep)
             forkStep = ForkEnergyCounters.cpuNowMillis()
         }
-        await repo.refresh(days: 120)
+        // fork-perf: the full window, like every other caller. A 120-day read of a longer history differs from the cache the
+        // 4,000-day refreshes filled, so it published a SHRUNKEN copy (one `refreshSeq` bump, re-opening every view's
+        // `.task`) and the re-score's own refresh then published the full one again (a second bump).
+        await repo.refresh()
         forkLap(.offRefreshMs) // fork-perf: TEMP
         // fork-perf: did this offload bank anything new? Answered from the rows the offload inserted since the last completion
         // (no store scan: the old fingerprint comparison read every HR and R-R row, and live HR made it always "yes").
