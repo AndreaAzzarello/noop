@@ -80,3 +80,40 @@ final class WidgetReloadThrottleTests: XCTestCase {
         XCTAssertFalse(reload(last: t0, now: at(1)))
     }
 }
+
+final class WidgetBuildGateTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+
+    func testForegroundStressIsAlwaysDue() {
+        XCTAssertTrue(WidgetBuildGate.stressDue(background: false, lastScored: t0, now: t0))
+    }
+    func testBackgroundStressDueOnlyAfterTheInterval() {
+        let i = WidgetBuildGate.stressBackgroundInterval
+        XCTAssertTrue(WidgetBuildGate.stressDue(background: true, lastScored: nil, now: t0))
+        XCTAssertFalse(WidgetBuildGate.stressDue(background: true, lastScored: t0, now: t0.addingTimeInterval(i - 1)))
+        XCTAssertTrue(WidgetBuildGate.stressDue(background: true, lastScored: t0, now: t0.addingTimeInterval(i)))
+        // A clock that moved back is not "recent".
+        XCTAssertTrue(WidgetBuildGate.stressDue(background: true, lastScored: t0, now: t0.addingTimeInterval(-5)))
+    }
+    func testSkipOnlyInBackgroundWithSameKeyAndNoStressDue() {
+        XCTAssertTrue(WidgetBuildGate.canSkipBuild(background: true, key: "a", lastKey: "a", stressDue: false))
+        XCTAssertFalse(WidgetBuildGate.canSkipBuild(background: false, key: "a", lastKey: "a", stressDue: false))
+        XCTAssertFalse(WidgetBuildGate.canSkipBuild(background: true, key: "a", lastKey: "b", stressDue: false))
+        XCTAssertFalse(WidgetBuildGate.canSkipBuild(background: true, key: "a", lastKey: nil, stressDue: false))
+        XCTAssertFalse(WidgetBuildGate.canSkipBuild(background: true, key: "a", lastKey: "a", stressDue: true))
+    }
+    func testKeyMovesWithEveryInput() {
+        let base = WidgetBuildGate.contentKey(anchorDay: "2026-11-30", recovery: 80, strain: 10, hrv: 55, restingHr: 50,
+                                              refreshSeq: 3, effortScale: "whoop")
+        XCTAssertEqual(base, WidgetBuildGate.contentKey(anchorDay: "2026-11-30", recovery: 80, strain: 10, hrv: 55,
+                                                        restingHr: 50, refreshSeq: 3, effortScale: "whoop"))
+        XCTAssertNotEqual(base, WidgetBuildGate.contentKey(anchorDay: "2026-12-01", recovery: 80, strain: 10, hrv: 55,
+                                                           restingHr: 50, refreshSeq: 3, effortScale: "whoop"))
+        XCTAssertNotEqual(base, WidgetBuildGate.contentKey(anchorDay: "2026-11-30", recovery: 81, strain: 10, hrv: 55,
+                                                           restingHr: 50, refreshSeq: 3, effortScale: "whoop"))
+        XCTAssertNotEqual(base, WidgetBuildGate.contentKey(anchorDay: "2026-11-30", recovery: 80, strain: 10, hrv: 55,
+                                                           restingHr: 50, refreshSeq: 4, effortScale: "whoop"))
+        XCTAssertNotEqual(base, WidgetBuildGate.contentKey(anchorDay: "2026-11-30", recovery: 80, strain: 10, hrv: 55,
+                                                           restingHr: 50, refreshSeq: 3, effortScale: "pct"))
+    }
+}

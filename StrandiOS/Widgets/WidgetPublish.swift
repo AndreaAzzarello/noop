@@ -2,6 +2,7 @@
 import Foundation
 import UIKit
 import WidgetKit
+import StrandAnalytics
 
 extension WidgetSnapshot {
     /// The ACTIVE device's charge for the widget (#2075).
@@ -41,7 +42,7 @@ extension WidgetSnapshot {
     /// recovery-derived fields (the same carry-over Today does), so the widget never blanks right after
     /// the rollover yet always describes today.
     @MainActor
-    static func publish(from model: AppModel) async {
+    static func publish(from model: AppModel, scoreStressNow: Bool = false) async {
         ForkEnergyCounters.shared.note(.widgetPublishTotal) // fork-perf: TEMP
         let forkCPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
         defer { ForkEnergyCounters.shared.noteCPU(.cpuWidgetMs, since: forkCPU) } // fork-perf: TEMP
@@ -56,6 +57,26 @@ extension WidgetSnapshot {
         // inside the helper (matching `TodayView.selectedDayKey`) means a stale scored row can never
         // re-surface AS today.
         let day = Repository.widgetAnchor(days: days, now: now)
+        // fork-perf: a BACKGROUND publish whose score inputs equal the last full build's, with no stress curve due, only
+        // refreshes the live fields. The key is taken here, before the Rest read and the stress scoring it would pay for.
+        let background = UIApplication.shared.applicationState != .active
+        let effortScaleRaw = UserDefaults.standard.string(forKey: UnitPrefs.effortScaleKey) ?? ""
+        let contentKey = WidgetBuildGate.contentKey(
+            anchorDay: day?.day, recovery: day?.recovery, strain: day?.strain, hrv: day?.avgHrv, restingHr: day?.restingHr,
+            refreshSeq: model.repo.refreshSeq, effortScale: effortScaleRaw)
+        let stressDue = scoreStressNow
+            || WidgetBuildGate.stressDue(background: background, lastScored: lastStressScoredAt, now: now)
+        if WidgetBuildGate.canSkipBuild(background: background, key: contentKey, lastKey: lastBuiltContentKey, stressDue: stressDue),
+           var snap = load(), !liveUpdateRequiresFullBuild(previous: snap, now: now) {
+            let previous = snap
+            snap.bpm = model.bpm ?? model.live.heartRate
+            snap.batteryPct = Self.activeBatteryPct(from: model)
+            snap.bonded = model.live.bonded
+            snap.updated = now
+            ForkEnergyCounters.shared.note(.widgetBuildSkipped) // fork-perf: TEMP
+            saveAndReloadIfChanged(snap, previous: previous)
+            return
+        }
         // Rest (sleep_performance) for that same anchor day. exploreSeries merges imported + on-device,
         // exactly like the Today Rest tile. The tail fallback (restSeries.last) is ONLY valid when the
         // anchor day IS the local today: early in a fresh day today's Rest row may not exist yet, so we
@@ -65,7 +86,8 @@ extension WidgetSnapshot {
         // matching guard in WatchSessionBridge.
         var restScore: Double?
         if let day {
-            let restSeries = await model.repo.exploreSeries(key: "sleep_performance", source: "my-whoop")
+            // fork-perf: a month is enough for the anchor day and the tail fallback; the default read walked 4,000 days.
+            let restSeries = await model.repo.exploreSeries(key: "sleep_performance", source: "my-whoop", days: 30)
             let restByDay = Dictionary(restSeries.map { ($0.day, $0.value) }, uniquingKeysWith: { _, last in last })
             let anchorIsToday = day.day == Repository.localDayKey(now)
             restScore = restByDay[day.day] ?? (anchorIsToday ? restSeries.last?.value : nil)
@@ -87,7 +109,16 @@ extension WidgetSnapshot {
         // #2040: today's stress curve. Self-gating on a cheap heart-rate fingerprint, so a publish that
         // changed nothing costs one indexed COUNT and no rows. Only the FULL path scores it; the live
         // fast path below reuses the previous snapshot and so carries the curve forward untouched.
-        let stress = await StressDayCurve.today(repo: model.repo)
+        // fork-perf: a background publish re-scores the curve at most every `stressBackgroundInterval`; otherwise nil, which
+        // carries the stored curve forward (below), exactly as for a curve that could not be scored.
+        let stress: (result: DaytimeStress.Result, day: Int)?
+        if stressDue {
+            stress = await StressDayCurve.today(repo: model.repo)
+            lastStressScoredAt = Date()
+        } else {
+            stress = nil
+            ForkEnergyCounters.shared.note(.widgetStressCarried) // fork-perf: TEMP
+        }
         // The widget's own point type is built HERE, at the one place that needs it: `StressPoint`
         // lives in the iOS/widget shared sources, and the producer is now also read by the Today card,
         // which is compiled for macOS too.
@@ -120,9 +151,15 @@ extension WidgetSnapshot {
             stressSeries: stressPoints ?? storedStress?.stressSeries,
             stressDay: stress?.day ?? storedStress?.stressDay
         )
+        lastBuiltContentKey = contentKey
         saveAndReloadIfChanged(snap)
         ForkWidgetPublisher.requestPublish(from: model)   // fork NOOP+ widget; fire-and-forget
     }
+
+    /// fork-perf: the score-inputs key of the last full build and when the stress curve was last scored. In memory: a
+    /// relaunch builds in full once, the safe side.
+    @MainActor private static var lastBuiltContentKey: String?
+    @MainActor private static var lastStressScoredAt: Date?
 
     /// Publish fields that come directly from the live BLE state without re-reading the Rest metric
     /// series. HR is admitted once a minute and battery arrives about every eight minutes; routing those

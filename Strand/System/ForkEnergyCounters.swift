@@ -156,6 +156,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // window narrower than the 4,000 days the other callers use. A narrow publish after a wide one shrinks the cache and
         // the next wide refresh grows it back: two bumps for one offload.
         case repoPublish, repoPublishNarrow
+        // Background widget publishes that skipped the whole build (same score inputs as the last full build) and full builds that
+        // carried the stored stress curve forward instead of re-scoring it.
+        case widgetBuildSkipped, widgetStressCarried
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.

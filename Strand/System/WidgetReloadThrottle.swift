@@ -44,3 +44,40 @@ enum WidgetReloadThrottle {
             || bondedChanged || chargeChanged || dayRolled
     }
 }
+
+/// fork-perf: decides how much of a widget snapshot a BACKGROUND publish rebuilds.
+///
+/// A full build reads the Rest series, then up to 600k heart-rate rows for today's stress curve (~0.9 s of CPU, 167 times a
+/// day after offloads). Two cuts, both background-only: a publish whose score inputs equal the last full build's, and whose
+/// stress curve is not yet due, skips the build and only refreshes the live fields; and the stress curve is re-scored at
+/// most every `stressBackgroundInterval` (a stale curve is carried forward, as for an unscorable one). The foreground always
+/// builds in full.
+///
+/// Pure value logic: the table of cases runs in `StrandTests`.
+enum WidgetBuildGate {
+
+    /// Longest a background publish keeps the stored stress curve.
+    static let stressBackgroundInterval: TimeInterval = 30 * 60
+
+    /// Everything a full build derives its score fields from, taken BEFORE the build: the anchor day and its row's figures,
+    /// the repository refresh counter (it moves with every cache change, Rest included) and the Effort scale.
+    static func contentKey(anchorDay: String?, recovery: Double?, strain: Double?, hrv: Double?, restingHr: Int?,
+                           refreshSeq: Int, effortScale: String) -> String {
+        func f(_ v: Double?) -> String { v.map { String($0) } ?? "-" }
+        return [anchorDay ?? "-", f(recovery), f(strain), f(hrv), restingHr.map(String.init) ?? "-",
+                String(refreshSeq), effortScale].joined(separator: "|")
+    }
+
+    static func stressDue(background: Bool, lastScored: Date?, now: Date,
+                          interval: TimeInterval = stressBackgroundInterval) -> Bool {
+        guard background else { return true }
+        guard let lastScored else { return true }
+        let elapsed = now.timeIntervalSince(lastScored)
+        return elapsed < 0 || elapsed >= interval
+    }
+
+    /// True when the build can be skipped: a background publish, the same key as the last full build, no stress curve due.
+    static func canSkipBuild(background: Bool, key: String, lastKey: String?, stressDue: Bool) -> Bool {
+        background && !stressDue && lastKey == key
+    }
+}
