@@ -424,6 +424,13 @@ struct NightSummaryCard: View {
             earlyWakeMaximum: SmartWakeEarlyWakeRecord.maximumWake(inNight: span?.start, wakeTs: span?.end),
             maximumTimeAt: SmartWakeEarlyWakeRecord.maximumTimeAt(inNight: span?.start, wakeTs: span?.end))
         inputs.sleepIsToday = NightSummary.sleepCountsToday(wakeTs: span?.end, wakeDay: wakeDay, figuresDay: today?.day, now: now)
+        // Always on (rare event): the store has tonight's span but the cached day has no total, so the card would read empty.
+        if let end = span?.end, Calendar.current.isDate(Date(timeIntervalSince1970: Double(end)), inSameDayAs: now),
+           today?.totalSleepMin == nil {
+            ForkEnergyCounters.shared.note(.nightCardSpanWithoutFigures)
+            let pass = IntelligenceEngine.passDiagnostic
+            NSLog("NightSummaryCard: span ends today but repo.today has no total (day=\(today?.day ?? "nil"), phase=\(pass.phase), computing=\(pass.computing))")
+        }
         return (NightSummary.make(inputs), wakeDay)
     }
 

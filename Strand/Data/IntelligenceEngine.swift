@@ -37,6 +37,8 @@ final class IntelligenceEngine: ObservableObject {
 
     @Published var results: [Computed] = []      // newest first
     @Published var computing = false
+    /// fork-diag: the pass state the Night card reports when it resolves a span without figures (read, never observed).
+    private(set) static var passDiagnostic: (computing: Bool, phase: String) = (false, "idle")
     @Published var note: String?
 
     /// #899-A re-arm: a `force: true` recompute (a post-backfill rescore AppModel kicks off after a sync)
@@ -781,6 +783,7 @@ final class IntelligenceEngine: ObservableObject {
         // Even a pass that exits through a gate must release the claim and honor a forced
         // trigger queued while that gate was suspended.
         computing = true
+        Self.passDiagnostic = (true, "start")
         runningPassStart = DispatchTime.now().uptimeNanoseconds
         runningPassDays = maxDays
         var forkCPU: Int? = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
@@ -795,6 +798,7 @@ final class IntelligenceEngine: ObservableObject {
             if let forkCPU { ForkEnergyCounters.shared.noteCPU(.cpuRescoreMs, since: forkCPU) } // fork-perf: TEMP
             if let forkCPU, let forkTrigger { ForkEnergyCounters.shared.noteRescore(trigger: forkTrigger, cpuSince: forkCPU) } // fork-perf: TEMP
             computing = false
+            Self.passDiagnostic = (false, "idle")
             runningPassStart = nil
             if pendingForcedRescore {
                 pendingForcedRescore = false
@@ -1943,6 +1947,7 @@ final class IntelligenceEngine: ObservableObject {
         func markPostLoopPhase(_ name: String) {
             let now = Date()
             postLoopPhases.append((name: name, seconds: now.timeIntervalSince(postLoopMark)))
+            Self.passDiagnostic = (true, name)
             postLoopMark = now
         }
 

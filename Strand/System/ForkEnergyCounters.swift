@@ -56,6 +56,13 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rescoreGateSkipped
         // The Night card: its load task started, its load finished, its content appeared on screen.
         case nightCardTask, nightCardLoaded, nightCardShown, nightCardSeeded
+        // The Night card resolved a span that ends today while the cached day (`repo.today`) has no sleep total: the store
+        // holds the night, the in-memory copy does not. Should read ~0 once the early refresh and the foreground check land.
+        case nightCardSpanWithoutFigures
+        // Repository refreshes started to close that window: right after the re-score banks the sessions
+        // (`rescoreEarlyRefresh`), and on return to the foreground when the store's newest sleep outran the cache
+        // (`fgStaleSleepRefresh`).
+        case rescoreEarlyRefresh, fgStaleSleepRefresh
         // Offload widget publishes skipped because nothing new was banked.
         case widgetPublishSkipped
         // Widget reloads by the field that caused them (one reason per reload, first match in this order), the saves
