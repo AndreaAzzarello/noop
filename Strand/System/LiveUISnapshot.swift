@@ -27,10 +27,15 @@ final class LiveUISnapshot: ObservableObject {
     @UIGated private(set) var syncChunksThisSession: Int
     @UIGated private(set) var pagesBehindAtConnect: Int?
     @UIGated private(set) var lastSyncedAt: TimeInterval?
+    /// Whether `LiveState.lastSyncError` is set. The Sleep banner reads only that, not the message.
+    @UIGated private(set) var hasSyncError: Bool
     /// `LiveState.batteryEstimate`, recomputed when its inputs (the banked samples, the rated hours) change.
     @UIGated private(set) var batteryEstimate: BatteryEstimator.Estimate?
 
     private weak var source: LiveState?
+
+    /// Append a line to the strap log without observing `LiveState`: for a leaf that only writes to it (the Sleep marks).
+    func appendLog(_ line: String) { source?.append(log: line) }
     private var subscriptions: [AnyCancellable] = []
 
     /// The snapshot for `live`: one per `LiveState` instance, kept for the life of the app (the app has one).
@@ -55,6 +60,7 @@ final class LiveUISnapshot: ObservableObject {
         _syncChunksThisSession = UIGated(wrappedValue: live.syncChunksThisSession)
         _pagesBehindAtConnect = UIGated(wrappedValue: live.pagesBehindAtConnect)
         _lastSyncedAt = UIGated(wrappedValue: live.lastSyncedAt)
+        _hasSyncError = UIGated(wrappedValue: live.lastSyncError != nil)
         _batteryEstimate = UIGated(wrappedValue: live.batteryEstimate)
 
         // `$x` publishes in `willSet`, so each sink takes the NEW value from its argument, never from `live`. The
@@ -71,6 +77,7 @@ final class LiveUISnapshot: ObservableObject {
             live.$syncChunksThisSession.dropFirst().removeDuplicates().sink { [weak self] in self?.syncChunksThisSession = $0 },
             live.$pagesBehindAtConnect.dropFirst().removeDuplicates().sink { [weak self] in self?.pagesBehindAtConnect = $0 },
             live.$lastSyncedAt.dropFirst().removeDuplicates().sink { [weak self] in self?.lastSyncedAt = $0 },
+            live.$lastSyncError.dropFirst().map { $0 != nil }.removeDuplicates().sink { [weak self] in self?.hasSyncError = $0 },
             Publishers.CombineLatest(live.$batterySamples, live.$batteryRatedHours)
                 .dropFirst()
                 .map { BatteryEstimator.estimate(samples: $0, ratedHours: $1) }

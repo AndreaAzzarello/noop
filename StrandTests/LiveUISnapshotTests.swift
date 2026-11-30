@@ -51,9 +51,12 @@ final class LiveUISnapshotTests: XCTestCase {
             live.backfilling = true
             XCTAssertEqual(count(), 1)
             live.backfilling = true; live.backfilling = true
-            live.lastSyncError = "x"          // not mirrored
+            XCTAssertEqual(count(), 1, "equal values do not redraw the rows")
+            // Only whether a sync error is set is mirrored, not its text: set once, then reworded.
+            live.lastSyncError = "x"
+            XCTAssertEqual(count(), 2)
             live.lastSyncError = "y"
-            XCTAssertEqual(count(), 1, "equal values and unmirrored properties do not redraw the rows")
+            XCTAssertEqual(count(), 2, "a reworded error does not redraw the rows")
         }
     }
 

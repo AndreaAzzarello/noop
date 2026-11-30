@@ -128,6 +128,9 @@ struct SleepDeletionSnapshot: Equatable {
 /// two-handle BLEManager+Repository pattern safe) and publishes the dashboard caches the screens bind to.
 @MainActor
 final class Repository: ObservableObject {
+    /// fork-perf: the strap-status projection (`LiveUISnapshot`), set once by `AppModel`. Deliberately not `@Published`: it
+    /// lets the Sleep leaves reach the strap log and the sync state without observing `LiveState`, which publishes all day.
+    var liveUI: LiveUISnapshot?
     /// The id of the strap whose recordings this read model surfaces. SEEDED at construction with the
     /// legacy "my-whoop", then RE-POINTED to the device registry's `activeDeviceId` once the store opens
     /// (see `adoptActiveDeviceId`), exactly as `BLEManager.bootstrapStore` re-points the WRITE side.

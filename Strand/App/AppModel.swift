@@ -255,6 +255,7 @@ final class AppModel: ObservableObject {
         // the registry active id once the store opens. Single-device install keeps "my-whoop" throughout.
         self.ble = BLEManager(state: live, deviceId: deviceId)
         self.repo = Repository(deviceId: deviceId)
+        self.repo.liveUI = LiveUISnapshot.shared(for: live) // fork-perf: Sleep leaves read strap status through it
         self.coach = AICoachEngine(repo: repo)
         self.intelligence = IntelligenceEngine(repo: repo, profile: profile, deviceId: deviceId)
         // Route the engine's per-day scoring diagnostic into the SAME shareable strap log every other
@@ -721,7 +722,7 @@ final class AppModel: ObservableObject {
         await intelligence.runSleepWearRescoreIfNeeded()
         // A pass already running here holds the owed mark itself and settles it when it finishes; forcing
         // another would only queue a second full pass behind it.
-        guard RescoreBackgroundScheduler.isRescoreOwed, !intelligence.computing else { return }
+        guard RescoreBackgroundScheduler.isRescoreOwed, !intelligence.passInProgress else { return }
         // #2238: force only when the debt is UNPROVEN — an interrupted pass, whose watermark was
         // deliberately never advanced. A pass that COMPLETED and was merely outvoted by a token recorded
         // mid-pass did advance it, so asking the fingerprint is a real question with a real answer, and a
@@ -792,7 +793,7 @@ final class AppModel: ObservableObject {
         // and hand it to a background-processing task when it cannot. A no-op on macOS, and on iOS a
         // foreground pass is never deferred.
         await RescoreBackgroundScheduler.run(nothingNewToScore: !bankedNewData, // fork-perf: no debt for an empty offload
-                                             passInProgress: intelligence.computing,
+                                             passInProgress: intelligence.passInProgress,
                                              log: { [live] line in live.append(log: line) }) {
             await intelligence.analyzeRecent(skipIfUnchanged: true)
         }

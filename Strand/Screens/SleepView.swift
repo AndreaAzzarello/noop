@@ -172,7 +172,7 @@ struct SleepView: View {
                     // Each top-level section fades + rises in sequence on first appear (Reduce-Motion safe).
                     VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
                         if let sleepUndo { sleepUndoBanner(sleepUndo) }
-                        SleepFreshnessNote(latestWakeTs: resolved.night.session.endTs)
+                        SleepFreshnessNote(latestWakeTs: resolved.night.session.endTs, live: repo.liveUI)
                         if resultNoticeVisible {
                             DataPendingNote(title: "Sleep result updated",
                                             message: "This night's sleep times or total asleep changed by at least five minutes.",
@@ -2083,7 +2083,7 @@ struct SleepView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        SleepFreshnessNote(latestWakeTs: nil)
+        SleepFreshnessNote(latestWakeTs: nil, live: repo.liveUI)
         if repo.loaded {
             ComingSoon(what: "No nights here yet. Import your WHOOP export in Data Sources to see every night, your sleep stages and trends straight away. Or open Intelligence to see last night computed from the strap after you wear it to bed.")
         } else {
@@ -2518,7 +2518,8 @@ private struct SleepPerformanceNightScene: View {
 /// shared `repo`/`live` environment objects, both present on Today too.
 struct SleepMarkCard: View {
     @EnvironmentObject private var repo: Repository
-    @EnvironmentObject private var live: LiveState
+    // fork-perf: no `LiveState` here. It publishes all day, and this card only WRITES to the strap log, which goes through
+    // `repo.liveUI.appendLog` without observing anything.
 
     /// The most recent sleep-mark the user tapped, shown as a transient confirmation line under the
     /// two buttons. Drives the SwiftUI haptic landing too. LOGGING-ONLY: a mark never feeds the sleep
@@ -2569,7 +2570,7 @@ struct SleepMarkCard: View {
         let mark = SleepMark(type: type)
         withAnimation(.easeOut(duration: 0.2)) { lastMark = mark }
         // The shareable strap log is the human-readable surface that lands in a debug export.
-        live.append(log: mark.logLine)
+        repo.liveUI?.appendLog(mark.logLine)
         Task {
             guard let store = await repo.storeHandle() else { return }
             try? await store.upsertMetricSeries([mark.metricPoint], deviceId: repo.deviceId)
@@ -2605,9 +2606,21 @@ func resolveSleepFreshness(hasCurrentNight: Bool, morningReady: Bool, syncing: B
 /// Explicit state for the expected current night. Older sleep can remain available underneath, but it is
 /// never left to impersonate today's result while a sync, calculation, or failed detection is unresolved.
 private struct SleepFreshnessNote: View {
-    @EnvironmentObject private var live: LiveState
-    @EnvironmentObject private var intelligence: IntelligenceEngine
+    /// fork-perf: nil only before `AppModel` wired it, which no screen can precede; the note then shows nothing.
     let latestWakeTs: Int?
+    let live: LiveUISnapshot?
+
+    var body: some View {
+        if let live { SleepFreshnessNoteBody(latestWakeTs: latestWakeTs, live: live) }
+    }
+}
+
+/// fork-perf: the banner proper. Observes `LiveUISnapshot` (equal values dropped, held while backgrounded) instead of the
+/// whole `LiveState`, whose every notice re-evaluated it.
+private struct SleepFreshnessNoteBody: View {
+    let latestWakeTs: Int?
+    @ObservedObject var live: LiveUISnapshot
+    @EnvironmentObject private var intelligence: IntelligenceEngine
 
     var body: some View {
         let _ = ForkBgBodies.note("SleepFreshnessNote") // fork-perf: TEMP
@@ -2629,7 +2642,7 @@ private struct SleepFreshnessNote: View {
             syncing: live.backfilling,
             calculating: intelligence.computing || calculationQueued,
             syncedSinceDayStart: (live.lastSyncedAt ?? 0) >= start.timeIntervalSince1970,
-            syncFailed: live.lastSyncError != nil
+            syncFailed: live.hasSyncError
         )
         switch status {
         case .syncing:

@@ -143,11 +143,11 @@ final class SleepWearHistoryRepairTests: XCTestCase {
         try await withPreferences {
             let repo = Repository(deviceId: "test-sleep-wear")
             let engine = IntelligenceEngine(repo: repo, profile: ProfileStore(), deviceId: "test-sleep-wear")
-            engine.computing = true
+            engine.passClaimed = true
             await engine.runSleepWearRescoreIfNeeded(historyDays: 40)
             XCTAssertFalse(UserDefaults.standard.bool(forKey: IntelligenceEngine.sleepWearRescoreFlagKey))
             XCTAssertFalse(UserDefaults.standard.bool(forKey: IntelligenceEngine.effortRescoreFlagKey))
-            engine.computing = false
+            engine.passClaimed = false
             let task = Task { @MainActor in
                 await Task.yield()
                 await engine.runSleepWearRescoreIfNeeded(historyDays: 40)

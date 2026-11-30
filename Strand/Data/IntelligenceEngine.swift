@@ -37,6 +37,12 @@ final class IntelligenceEngine: ObservableObject {
 
     @Published var results: [Computed] = []      // newest first
     @Published var computing = false
+    /// fork-perf: the pass lock. `computing` is the PUBLISHED flag and now flips only once a pass is past its gates, so a pass
+    /// that returns at one no longer publishes a true/false pair to every screen watching it. The lock must still be taken
+    /// before the first store await (#2607), so it lives here, unpublished.
+    var passClaimed = false   // internal for tests that simulate a pass in flight; written only here otherwise
+    /// True from the moment a pass claims the lock, which is slightly before `computing` turns true.
+    var passInProgress: Bool { passClaimed }
     /// fork-diag: the pass state the Night card reports when it resolves a span without figures (read, never observed).
     private(set) static var passDiagnostic: (computing: Bool, phase: String) = (false, "idle")
     @Published var note: String?
@@ -269,7 +275,7 @@ final class IntelligenceEngine: ObservableObject {
         let recoverySource: String?
     }
 
-    struct Computed: Identifiable {
+    struct Computed: Identifiable, Equatable {
         let day: String
         let recovery: Double?
         let strain: Double?
@@ -698,7 +704,7 @@ final class IntelligenceEngine: ObservableObject {
         guard Self.historyRepairIsPending(
                   effortDone: UserDefaults.standard.bool(forKey: Self.effortRescoreFlagKey),
                   sleepWearDone: UserDefaults.standard.bool(forKey: Self.sleepWearRescoreFlagKey)),
-              !sleepWearRescoreRunning, !computing, !Task.isCancelled,
+              !sleepWearRescoreRunning, !passClaimed, !Task.isCancelled,
               !RescoreBackgroundScheduler.isBackgrounded else { return }
         // Launch and scene activation can overlap while the store handle is being awaited.
         sleepWearRescoreRunning = true
@@ -758,7 +764,7 @@ final class IntelligenceEngine: ObservableObject {
             await analyzeRecent(maxDays: historyDays)
             // Only mark done once the rescore actually ran (wasn't skipped by a concurrent tick holding
             // the `computing` lock), so a skipped pass retries next launch , correctness over a one-time cost.
-            guard !computing else { return }
+            guard !passClaimed else { return }
         }
         UserDefaults.standard.set(true, forKey: Self.timestampHealFlagKey)
         // Clear the re-pollution request now that this re-heal has run , a future bad-clock sync re-arms it.
@@ -775,7 +781,7 @@ final class IntelligenceEngine: ObservableObject {
         // in-flight pass already covers the same window). But a FORCED call is a real update path (a
         // post-backfill rescore after a sync) , dropping it would leave a freshly-synced night unscored
         // until the next cycle. Re-arm instead: flag it so the running pass's `defer` re-invokes once.
-        guard !computing else {
+        guard !passClaimed else {
             if force {
                 // Said once per running pass, not per trigger: a pass that holds the lock for hours otherwise
                 // turns every post-offload re-score into a silent no-op, and the log shows syncs but no scores.
@@ -790,7 +796,7 @@ final class IntelligenceEngine: ObservableObject {
         // #2607: claim the pass before either store await can admit another MainActor caller.
         // Even a pass that exits through a gate must release the claim and honor a forced
         // trigger queued while that gate was suspended.
-        computing = true
+        passClaimed = true
         Self.passDiagnostic = (true, "start")
         runningPassStart = DispatchTime.now().uptimeNanoseconds
         runningPassDays = maxDays
@@ -805,7 +811,8 @@ final class IntelligenceEngine: ObservableObject {
             if forkPost0 != nil { ForkEnergyCounters.shared.note(.rescorePostMainMs, by: max(0, ForkEnergyCounters.mainThreadCPUMicros() - forkPostMain0) / 1000) } // fork-perf: TEMP
             if let forkCPU { ForkEnergyCounters.shared.noteCPU(.cpuRescoreMs, since: forkCPU) } // fork-perf: TEMP
             if let forkCPU, let forkTrigger { ForkEnergyCounters.shared.noteRescore(trigger: forkTrigger, cpuSince: forkCPU) } // fork-perf: TEMP
-            computing = false
+            passClaimed = false
+            if computing { computing = false }
             Self.passDiagnostic = (false, "idle")
             runningPassStart = nil
             if pendingForcedRescore {
@@ -890,6 +897,8 @@ final class IntelligenceEngine: ObservableObject {
         let trigger = triggerLabel ?? (!force ? "idle" : (skipIfUnchanged ? "post-offload" : "forced"))
         forkTrigger = trigger // fork-perf: TEMP
         forkPre0 = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
+        // fork-perf: past every gate, the pass will do real work: only now is it published as running.
+        computing = true
         let hadNew = wmKey.isEmpty || storedWatermark != wmKey
         diagnosticSink?("re-score: trigger=\(trigger) "
                         + "newData=\(hadNew ? "yes" : "no (nothing changed since last run)")", nil)
@@ -3102,10 +3111,13 @@ final class IntelligenceEngine: ObservableObject {
         await rescoreManualWorkouts(store: store, profile: up, restingHR: measuredResting,
                                     effortMethod: effortMethodGlobal)
 
-        results = out
-        note = out.isEmpty
+        // fork-perf: assigned only when they change. An @Published write publishes even for an equal value, and most passes
+        // reproduce the same list, which re-evaluated every screen watching the engine.
+        if results != out { results = out }
+        let newNote: String? = out.isEmpty
             ? "No scored nights yet. Wear the strap with NOOP connected overnight and the engine will score your charge, effort and rest itself, no WHOOP cloud required."
             : nil
+        if note != newNote { note = newNote }
 
         // Reload the dashboard caches so the freshly computed scores show up immediately. A heal-only
         // pass (#899 dedup deleted stale session rows but no daily changed) must refresh too, so the
