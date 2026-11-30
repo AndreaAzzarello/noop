@@ -152,6 +152,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case diskWChunkBytes, diskWChunkCommits, diskWCursorBytes, diskWCursorCommits
         case diskWStdHRBytes, diskWStdHRCommits, diskWRealtimeBytes, diskWRealtimeCommits
         case diskWRescoreBytes, diskWRescoreCommits
+        // Nights whose sleep rows a re-score pass wrote, and nights it left alone because they were reused from the cache.
+        case rescoreNightsPersisted, rescoreNightsPersistSkipped
         // Repository refreshes that PUBLISHED (the diff found a change and `refreshSeq` moved), and the part of them that read a
         // window narrower than the 4,000 days the other callers use. A narrow publish after a wide one shrinks the cache and
         // the next wide refresh grows it back: two bumps for one offload.

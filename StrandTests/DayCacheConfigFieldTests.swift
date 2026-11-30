@@ -79,3 +79,21 @@ final class DayCacheConfigFieldTests: XCTestCase {
         ])
     }
 }
+
+/// fork-perf: which nights a re-score pass writes to the sleep tables.
+final class SleepPersistSelectionTests: XCTestCase {
+    func testAFreshlyScoredNightIsAlwaysWritten() {
+        XCTAssertTrue(IntelligenceEngine.nightNeedsSleepPersist(reused: false, key: "k", writtenKey: "k"))
+        XCTAssertTrue(IntelligenceEngine.nightNeedsSleepPersist(reused: false, key: nil, writtenKey: nil))
+    }
+    func testACachedNightWrittenUnderTheSameKeyIsSkipped() {
+        XCTAssertFalse(IntelligenceEngine.nightNeedsSleepPersist(reused: true, key: "k", writtenKey: "k"))
+    }
+    func testACachedNightNeverConfirmedWrittenIsWritten() {
+        XCTAssertTrue(IntelligenceEngine.nightNeedsSleepPersist(reused: true, key: "k", writtenKey: nil))
+        XCTAssertTrue(IntelligenceEngine.nightNeedsSleepPersist(reused: true, key: "k2", writtenKey: "k"))
+    }
+    func testANightWithoutACacheKeyIsWritten() {
+        XCTAssertTrue(IntelligenceEngine.nightNeedsSleepPersist(reused: true, key: nil, writtenKey: nil))
+    }
+}

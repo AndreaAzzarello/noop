@@ -70,6 +70,10 @@ final class IntelligenceEngine: ObservableObject {
     /// never crosses `.noopbak`. The engine is a single long-lived instance (AppModel), so this survives the
     /// storm's back-to-back passes the drain is made of. See `AnalyzeRecentDayCache` (StrandAnalytics).
     private var dayScanCache: [String: (key: String, scan: DayScan)] = [:]
+    /// fork-perf: day → the cache key under which that day's sleep sessions (with motion and band state) were last written
+    /// to the store by a COMPLETED persist. A night reused from `dayScanCache` under the same key is not written again.
+    /// In memory like the cache, and dropped with it, so a relaunch writes everything once.
+    private var sleepPersistedKeyByDay: [String: String] = [:]
     /// UserDefaults key holding the persisted `stepsMotionCache` payload. Versioned in the key as well as
     /// in the payload header so a format change cannot even be read, let alone half-parsed.
     private static let stepsMotionCacheDefaultsKey = "analyzeRecent.stepsMotionCache.v1"
@@ -197,6 +201,10 @@ final class IntelligenceEngine: ObservableObject {
     /// concurrency setting (SWIFT_STRICT_CONCURRENCY: minimal, Swift 5 mode) , this wraps the same value
     /// type the same way, so it crosses the boundary identically.
     private struct DayScan {
+        /// fork-perf: the per-day cache key this scan was stored under (nil when the day is not cache-eligible), and whether
+        /// this pass took it from the cache instead of scoring it. Together they say whether its sleep rows are already stored.
+        var cacheKey: String? = nil
+        var reused = false
         let result: AnalyticsEngine.DayResult
         let rhrLine: String?
         /// #1943 measure-only bin-population line (see `SleepStager.rhrBinGateLogLine`); nil on a clean
@@ -957,7 +965,9 @@ final class IntelligenceEngine: ObservableObject {
                             hrvDiag: String?,
                             // #1545: carried beside `workouts` because it explains the times that list is
                             // EMPTY, and the emit happens in the main-actor loop below, not here.
-                            detectionFunnel: WorkoutDetector.DetectionFunnel?)] = []   // #195: carried from loop 1
+                            detectionFunnel: WorkoutDetector.DetectionFunnel?,
+                            // fork-perf: see `DayScan.cacheKey` / `reused`.
+                            persistKey: String?, reused: Bool)] = []   // #195: carried from loop 1
         // Nightly values harvested in pass 1, keyed by day, to seed the pass-2 baseline.
         var nightlyHrvByDay: [String: Double?] = [:]
         var nightlyRhrByDay: [String: Double?] = [:]
@@ -1137,6 +1147,7 @@ final class IntelligenceEngine: ObservableObject {
             dayCacheConfigMoved = Self.changedConfigField(previous: dayScanCacheConfigSig,
                                                           current: dayCacheConfigSig)
             dayScanCache.removeAll()
+            sleepPersistedKeyByDay.removeAll()
             dayScanCacheConfigSig = dayCacheConfigSig
             dayCacheConfigDropped = true
         }
@@ -1301,7 +1312,9 @@ final class IntelligenceEngine: ObservableObject {
                         }
                         if let cached = dayScanCacheLocal[day] {
                             if cached.key == key {
-                                out.append(cached.scan)
+                                var reusedScan = cached.scan
+                                reusedScan.reused = true
+                                out.append(reusedScan)
                                 dayCacheReused += 1
                                 forkTally.keyMs += forkTally.lap() // fork-perf: TEMP
                                 forkTally.keyMainUs += forkTally.lastMainUs // fork-perf: TEMP
@@ -1862,7 +1875,7 @@ final class IntelligenceEngine: ObservableObject {
                 // windowing + delegation lives in the byte-identical, tested `AnalyticsEngine`.
                 let (primarySessionRHR, primarySessionRHRCoverage) =
                     AnalyticsEngine.primarySessionRestingHRWithCoverage(sessions: res.sleepSessions, hr: hr)
-                let scan = DayScan(result: res, rhrLine: rhrLine, rhrBinLine: rhrBinLine,
+                var scan = DayScan(result: res, rhrLine: rhrLine, rhrBinLine: rhrBinLine,
                                    respLine: respLine,
                                    readOwner: owner, hrRows: hr.count,
                                    sleepTrace: sleepTrace, stepsTrace: stepsTrace, hrvTrace: hrvTrace,
@@ -1876,6 +1889,7 @@ final class IntelligenceEngine: ObservableObject {
                 // #1005: cache this freshly-scored scan under its per-day key (only when the day was
                 // cache-eligible this pass, i.e. a registered WHOOP owner with no trace active). Reused
                 // days `continue`d above and never reach here, so the cache only ever holds fresh scans.
+                scan.cacheKey = dayCacheKey
                 if let key = dayCacheKey {
                     dayScanCacheLocal[day] = (key: key, scan: scan)
                     dayCacheCacheable += 1
@@ -2016,7 +2030,8 @@ final class IntelligenceEngine: ObservableObject {
                                  sessionMotion: res.sessionMotionByStart,
                                  sessionSleepState: res.sessionSleepStateByStart,
                                  hrvDiag: scan.hrvDiag,
-                                 detectionFunnel: res.detectionFunnel))
+                                 detectionFunnel: res.detectionFunnel,
+                                 persistKey: scan.cacheKey, reused: scan.reused))
         }
 
         markPostLoopPhase("dayReplay")
@@ -2142,6 +2157,10 @@ final class IntelligenceEngine: ObservableObject {
         var out: [Computed] = []
         var dailies: [DailyMetric] = []
         var cachedSleep: [CachedSleepSession] = []
+        // fork-perf: the part of `cachedSleep` that has to be written (see `nightNeedsSleepPersist`), and the cache key of every
+        // night of this pass, recorded as written only once the whole persist below succeeded.
+        var cachedSleepToPersist: [CachedSleepSession] = []
+        var persistKeyByDayPending: [String: String] = [:]
         // #510: backfilled fields for a REAL (non-detected) row a dropped bout collided with, grouped by
         // the deviceId it must be upserted under (see the collision branch below). The detector remains an
         // analytics/enrichment input, but the opt-in confirmation card is now the only creator of a new
@@ -2386,6 +2405,15 @@ final class IntelligenceEngine: ObservableObject {
                 restPoints.append(MetricPoint(day: daily.day, key: "rhr_primary_session_duration_s", value: cov.durationSec))
             }
             cachedSleep.append(contentsOf: night.cachedSleep)
+            // fork-perf: a night reused from the cache under the key its sessions were last written under is already in the
+            // store; every other night (scored this pass, or never confirmed written) goes into the persist below.
+            if Self.nightNeedsSleepPersist(reused: night.reused, key: night.persistKey,
+                                           writtenKey: sleepPersistedKeyByDay[daily.day]) {
+                cachedSleepToPersist.append(contentsOf: night.cachedSleep)
+            } else {
+                ForkEnergyCounters.shared.note(.rescoreNightsPersistSkipped) // fork-perf: TEMP
+            }
+            if let key = night.persistKey { persistKeyByDayPending[daily.day] = key }
             // Keep the analytics detector as an enrichment input for real imported/manual workouts, but do
             // not publish its generic bouts. The opt-in Today card is the single confirmation boundary for
             // creating a visible workout; this pass neither creates nor reconciles `sport="detected"` rows.
@@ -2916,10 +2944,15 @@ final class IntelligenceEngine: ObservableObject {
         let cachedSleepKept = cachedSleep.filter { s in
             !skipWindows.contains { s.startTs < $0.end && $0.start < s.endTs }   // time-overlap test
         }
+        // fork-perf: only the nights this pass scored (or never confirmed written) are upserted; motion and band state follow the
+        // same set. `cachedSleepKept` still holds every kept night: the overlap heal below needs them all as its witness.
+        let persistStarts = Set(cachedSleepToPersist.map { $0.startTs })
+        let cachedSleepPersist = cachedSleepKept.filter { persistStarts.contains($0.startTs) }
+        ForkEnergyCounters.shared.note(.rescoreNightsPersisted, by: persistStarts.count) // fork-perf: TEMP
         let forkSleepW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
         do {
-            if !cachedSleepKept.isEmpty {
-                _ = try await store.upsertSleepSessions(cachedSleepKept, deviceId: computedId)
+            if !cachedSleepPersist.isEmpty {
+                _ = try await store.upsertSleepSessions(cachedSleepPersist, deviceId: computedId)
             }
         } catch {
             diagnosticSink?("re-score: sleep persistence failed; history repair remains pending", nil)
@@ -2933,12 +2966,14 @@ final class IntelligenceEngine: ObservableObject {
         let keptStarts = Set(cachedSleepKept.map { $0.startTs })
         var motionByStart: [Int: [Double]] = [:]
         for night in scoredNights {
-            for (start, motion) in night.sessionMotion where keptStarts.contains(start) {
+            for (start, motion) in night.sessionMotion where persistStarts.contains(start) {
                 motionByStart[start] = motion
             }
         }
+        var auxWritesOK = true
         for (start, motion) in motionByStart {
-            _ = try? await store.persistSessionMotion(deviceId: computedId, sessionStart: start, motionEpochs: motion)
+            do { _ = try await store.persistSessionMotion(deviceId: computedId, sessionStart: start, motionEpochs: motion) }
+            catch { auxWritesOK = false }
         }
         // ── Persist per-epoch BAND sleep_state (#175) beside each kept session's stagesJSON ──────────────
         // This is the source `sessionSleepStateJSON` lacked (v7.7.0 finding: the write path had no producer
@@ -2948,13 +2983,17 @@ final class IntelligenceEngine: ObservableObject {
         // a session with no band samples was omitted (no key) and stays NULL — an absent signal stays absent.
         var sleepStateByStart: [Int: [Int]] = [:]
         for night in scoredNights {
-            for (start, states) in night.sessionSleepState where keptStarts.contains(start) {
+            for (start, states) in night.sessionSleepState where persistStarts.contains(start) {
                 sleepStateByStart[start] = states
             }
         }
         for (start, states) in sleepStateByStart {
-            _ = try? await store.persistSessionSleepState(deviceId: computedId, sessionStart: start, states: states)
+            do { _ = try await store.persistSessionSleepState(deviceId: computedId, sessionStart: start, states: states) }
+            catch { auxWritesOK = false }
         }
+        // fork-perf: written for good: a later pass that reuses these nights from the cache leaves them alone. A failed
+        // motion or state write leaves the days unmarked, so the next pass writes them again, as every pass used to.
+        if auxWritesOK { for (day, key) in persistKeyByDayPending { sleepPersistedKeyByDay[day] = key } }
         ForkEnergyCounters.shared.noteDiskW(.diskWRescoreBytes, commits: .diskWRescoreCommits, since: forkSleepW) // fork-perf: TEMP
         markPostLoopPhase("sleepWrite")
         // fork: the sessions are in the store now, but the daily rows were written earlier and the cache (`repo.today`) still
@@ -3102,6 +3141,14 @@ final class IntelligenceEngine: ObservableObject {
         // New-data debt does not invalidate the repair writes that just succeeded (#2606).
         // Cancellation and persistence failures still leave the repair flags unset.
         if !Task.isCancelled { onPersisted?() }
+    }
+
+    /// fork-perf: whether a night's sleep sessions have to be written this pass. A night taken from the day cache under the key
+    /// its sessions were last written under is already stored; a night scored this pass, one with no cache key, and one never
+    /// confirmed written are not.
+    nonisolated static func nightNeedsSleepPersist(reused: Bool, key: String?, writtenKey: String?) -> Bool {
+        guard reused, let key else { return true }
+        return writtenKey != key
     }
 
     /// UserDefaults key for the #836 idle-tick gate: the complete raw-analysis fingerprint the last completed
