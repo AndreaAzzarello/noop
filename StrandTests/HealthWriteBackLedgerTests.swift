@@ -255,6 +255,42 @@ final class HealthWriteBackLedgerTests: XCTestCase {
 
     /// Replays heart-rate passes the way the bridge does against a model of Health (a count per minute), and checks that
     /// a minute never exists twice, that Health ends up holding exactly the minutes it should, and how much is deleted.
+    // MARK: settled frontier
+
+    func testFrontierTrailsTheNewestRowWhileTheStoreIsReceiving() {
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_990), 9_990 - 120)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_881), 9_881 - 120)
+    }
+
+    func testFrontierIsNowOnceTheStreamHasStopped() {
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_880), 10_000)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 100), 10_000)
+    }
+
+    func testFrontierWithoutDataOrWithAFutureRowNeverRunsAhead() {
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: nil), 10_000)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 0), 10_000)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 10_500), 10_000 - 120)
+    }
+
+    func testUnchangedLedgerIsNotWrittenAgain() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ledger-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = HealthWriteBackLedgerStore(fileURL: url, build: "t")
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let first = store.plan(.heartRate, desired: ["1": 1], scope: "s", now: now, enabled: true)
+        store.commit(first, now: now, enabled: true)
+        let written = try Data(contentsOf: url)
+        try FileManager.default.removeItem(at: url)   // a rewrite would bring the file back
+        let second = store.plan(.heartRate, desired: ["1": 1], scope: "s", now: now, enabled: true)
+        XCTAssertFalse(second.fullRewrite)
+        store.commit(second, now: now, enabled: true)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "an unchanged ledger must not be written again")
+        let third = store.plan(.heartRate, desired: ["1": 2], scope: "s", now: now, enabled: true)
+        store.commit(third, now: now, enabled: true)
+        XCTAssertNotEqual(try Data(contentsOf: url), written)
+    }
+
     private final class HeartRateHealth {
         let ledger: HealthWriteBackLedgerStore
         let scope: String

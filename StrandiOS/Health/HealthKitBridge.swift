@@ -1250,7 +1250,13 @@ final class HealthKitBridge: ObservableObject {
         // banks HR under a registry id, so reading only `noopDeviceId` silently misses it.
         // fork-perf: the minute still running is left out: its mean moves until it ends, so writing it meant deleting and
         // rewriting it on the next pass. It is written once it is over (at most a minute later).
-        let buckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60).filter { $0.ts + 60 <= nowTs }
+        // fork-perf: settled frontier. Data reaches the store late (30-row flushes, an offload chunk ending mid-minute, an
+        // offload filling seconds the live stream skipped), so a minute close behind the newest banked row can still change.
+        // Only minutes that ended before `frontier` are written; once the stream has stopped the frontier is `nowTs`.
+        let allBuckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60)
+        let frontier = HealthWriteBackLedgerKeys.settledFrontier(
+            nowTs: nowTs, newestBankedTs: allBuckets.map(\.ts).max().map { $0 + 59 })
+        let buckets = allBuckets.filter { $0.ts + 60 <= frontier }
         guard !buckets.isEmpty else { return }
         // fork-perf: ledger. Hour blocks: only hours whose minutes changed (normally the current one) are touched, and an
         // hour that only gained minutes after the last one written is extended instead of deleted and rewritten whole.
@@ -1261,6 +1267,9 @@ final class HealthKitBridge: ObservableObject {
         let hrPass = HealthWriteBackLedgerKeys.heartRatePass(
             plan: ledgerPlan, complete: complete,
             stored: ledgerPlan.fullRewrite ? [:] : ledger.storedFingerprints(.heartRate))
+        ForkEnergyCounters.shared.note(.hkHrPassAppend, by: hrPass.append.count) // fork-perf: TEMP
+        ForkEnergyCounters.shared.note(.hkHrPassRewrite, by: hrPass.rewrite.count) // fork-perf: TEMP
+        if ledgerPlan.fullRewrite { ForkEnergyCounters.shared.note(.hkHrFullRewrite) } // fork-perf: TEMP
         let removedHours = HealthWriteBackLedgerHK.heartRateHours(plan: ledgerPlan, windowStart: windowStart).deleteOnly
         let hrHours = (dirty: hrPass.rewrite, deleteOnly: removedHours)
         let writeBuckets = ledgerPlan.fullRewrite ? buckets : buckets.filter { hrPass.writes($0.ts) }

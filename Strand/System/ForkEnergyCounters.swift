@@ -159,6 +159,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // Background widget publishes that skipped the whole build (same score inputs as the last full build) and full builds that
         // carried the stored stress curve forward instead of re-scoring it.
         case widgetBuildSkipped, widgetStressCarried
+        // Heart-rate write-back passes by what they did per hour block: hours extended in place (append), hours deleted and
+        // rewritten whole (rewrite), and passes that rewrote the whole window (full). Plus ledger file writes and the saves
+        // skipped because the ledger was unchanged.
+        case hkHrPassAppend, hkHrPassRewrite, hkHrFullRewrite, ledgerSaved, ledgerSaveSkipped
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.

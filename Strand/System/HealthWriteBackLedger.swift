@@ -117,6 +117,20 @@ struct LedgerFingerprint {
 /// The keys and fingerprints each section writes. Pure, so tests pin them.
 enum HealthWriteBackLedgerKeys {
 
+    /// How far behind the newest banked heart-rate second a minute must be to count as settled, seconds. Live HR reaches the
+    /// store in flushes of ~30 rows and an offload chunk can end mid-minute, so a minute close behind the newest row can
+    /// still change; writing it early means deleting and rewriting its whole hour on the next pass.
+    static let settleMargin = 120
+
+    /// Minutes whose end is at or before this are written. While the store is still receiving (its newest row within
+    /// `margin` of now) it trails that row by `margin`; once the stream has stopped nothing more is arriving, so it is `nowTs`
+    /// as before and the last minutes of a session are not held back for good.
+    static func settledFrontier(nowTs: Int, newestBankedTs: Int?, margin: Int = settleMargin) -> Int {
+        guard let newest = newestBankedTs, newest > 0 else { return nowTs }
+        guard nowTs - newest < margin else { return nowTs }
+        return min(nowTs, newest) - margin
+    }
+
     static func vital(value: Double, at: Date) -> UInt64 {
         var f = LedgerFingerprint(); f.add("v"); f.add(value); f.add(at.timeIntervalSince1970); return f.value
     }
@@ -262,6 +276,8 @@ final class HealthWriteBackLedgerStore: @unchecked Sendable {
     let build: String
     private var ledger = HealthWriteBackLedger()
     private var loaded = false
+    /// What the file holds, so a save of an equal ledger writes nothing (a pass that commits an unchanged section is the norm).
+    private var persisted: HealthWriteBackLedger?
     private var failures: [HealthWriteBackLedger.Section: Int] = [:]
 
     init(fileURL: URL?, build: String = HealthWriteBackLedgerStore.currentBuild()) {
@@ -340,11 +356,18 @@ final class HealthWriteBackLedgerStore: @unchecked Sendable {
         guard let fileURL, let data = try? Data(contentsOf: fileURL),
               let decoded = try? JSONDecoder().decode(HealthWriteBackLedger.self, from: data) else { return }
         ledger = decoded
+        persisted = decoded
     }
 
     private func save() {
-        guard let fileURL, let data = try? JSONEncoder().encode(ledger) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        guard let fileURL else { return }
+        guard ledger != persisted else {
+            ForkEnergyCounters.shared.note(.ledgerSaveSkipped) // fork-perf: TEMP
+            return
+        }
+        guard let data = try? JSONEncoder().encode(ledger) else { return }
+        if (try? data.write(to: fileURL, options: .atomic)) != nil { persisted = ledger }
+        ForkEnergyCounters.shared.note(.ledgerSaved) // fork-perf: TEMP
     }
 }
 
