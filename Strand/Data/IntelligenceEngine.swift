@@ -2955,6 +2955,13 @@ final class IntelligenceEngine: ObservableObject {
             _ = try? await store.persistSessionSleepState(deviceId: computedId, sessionStart: start, states: states)
         }
         markPostLoopPhase("sleepWrite")
+        // fork: the sessions are in the store now, but the daily rows were written earlier and the cache (`repo.today`) still
+        // predates both. Refresh here, not only at the end, so the Night card does not sit empty for the rest of the pass
+        // (or for good, if the pass is suspended before its final refresh). Coalescing and diffing keep it cheap.
+        if !dailies.isEmpty {
+            ForkEnergyCounters.shared.note(.rescoreEarlyRefresh) // fork-perf: TEMP
+            await repo.refresh()
+        }
         // ── Overlap-aware banked-sleep heal (#899) ────────────────────────────────────────────────────
         // An unstable strap clock re-banks the SAME night under a shifted timebase, so successive passes
         // detect it at shifted bounds and the upsert above lands a SECOND row beside the stale one (the
