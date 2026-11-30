@@ -135,5 +135,8 @@ enum RescoreBackgroundPolicy {
     /// at most the spacing plus one offload interval. The work is moved, not dropped: the deferral records
     /// the debt, which the first offload past the spacing, the processing task or the next foreground
     /// settles, and a foregrounded pass is never spaced.
-    static let backgroundSpacingSeconds: Double = 30 * 60
+    ///
+    /// Raised to 60 minutes after a day's counters showed ~2 background passes an hour at ~22 s CPU each (about 830 s a day
+    /// in total); the next foreground still settles the debt at once, so only the trailing background score is later.
+    static let backgroundSpacingSeconds: Double = 60 * 60
 }

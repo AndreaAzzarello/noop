@@ -59,7 +59,7 @@ final class RescoreBackgroundPolicyTests: XCTestCase {
         guard case .deferToBackgroundTask(let reason) = decide(attemptedSecondsAgo: 9 * 60) else {
             return XCTFail("expected an offload 9 min after the last pass to defer")
         }
-        XCTAssertEqual(reason, "the last pass started 9 min ago; a backgrounded offload re-scores at most every 30 min")
+        XCTAssertEqual(reason, "the last pass started 9 min ago; a backgrounded offload re-scores at most every 60 min")
         XCTAssertTrue(isDeferred(decide(attemptedSecondsAgo: 0)))
         XCTAssertTrue(isDeferred(decide(attemptedSecondsAgo: spacing - 1)))
         XCTAssertEqual(decide(attemptedSecondsAgo: spacing), .run)
@@ -84,7 +84,7 @@ final class RescoreBackgroundPolicyTests: XCTestCase {
 
     /// The shipped spacing; pinned so a change is deliberate.
     func testTheShippedSpacing() {
-        XCTAssertEqual(RescoreBackgroundPolicy.backgroundSpacingSeconds, 30 * 60)
+        XCTAssertEqual(RescoreBackgroundPolicy.backgroundSpacingSeconds, 60 * 60)
     }
 
     // MARK: - The livelock
@@ -98,7 +98,9 @@ final class RescoreBackgroundPolicyTests: XCTestCase {
     /// ...but only for a while. A suspended app is routinely terminated for memory, so an unfinished pass
     /// is ordinary; deferring on it forever left a night unscored for 19 hours on one phone.
     func testAnInterruptedAttemptIsRetriedOnceTheCooldownHasPassed() {
-        let cooldown = RescoreBackgroundPolicy.interruptedRetryCooldownSeconds
+        // The spacing applies to a retry too, so the wait is the longer of the two.
+        let cooldown = max(RescoreBackgroundPolicy.interruptedRetryCooldownSeconds,
+                           RescoreBackgroundPolicy.backgroundSpacingSeconds)
         XCTAssertTrue(isDeferred(decide(unfinished: true, attemptedSecondsAgo: cooldown - 1)))
         XCTAssertEqual(decide(unfinished: true, attemptedSecondsAgo: cooldown), .run)
         // No recorded attempt (an install from before the attempt time existed) is not a recent one.
