@@ -535,7 +535,7 @@ final class AppModel: ObservableObject {
                 }
                 // v5: recompute the skin-temp suite snapshots (cycle phase + body clock) from the
                 // freshly-scored history so the Health hub cards read a ready result.
-                await self.refreshV5Signals()
+                await self.refreshV5SignalsIfDue()
                 // #836 battery: 30-min BACKSTOP cadence (twin of Android ANALYZE_INTERVAL_MS). The
                 // `force: false` gate above can't skip while the strap streams live HR — the fingerprint
                 // advances every second — so this re-scored the whole 21-day window every 15 min even though
@@ -788,7 +788,7 @@ final class AppModel: ObservableObject {
             await intelligence.analyzeRecent(skipIfUnchanged: true)
         }
         forkLap(.offRescoreMs) // fork-perf: TEMP
-        await refreshV5Signals()
+        await refreshV5SignalsIfDue()
         forkLap(.offV5Ms) // fork-perf: TEMP
         #if os(iOS)
         // #980: a strap backfill routinely completes while the app is BACKGROUNDED (it runs as a
@@ -2237,6 +2237,42 @@ final class AppModel: ObservableObject {
     func refreshV5Signals() async {
         await computeCyclePhase()
         await computeCircadianPhase()
+        lastV5SignalsAt = Date()
+        v5SignalsOwed = false
+    }
+
+    /// Minimum spacing between the automatic (offload / backstop) recomputes of the v5 signals while the app is in the
+    /// foreground. The body clock moves meaningfully about once a day, and its 14-day HR read is the costliest query here.
+    static let v5SignalsMinInterval: TimeInterval = 3_600
+    private var lastV5SignalsAt = Date.distantPast
+    /// An automatic recompute was skipped in the background; the next foreground entry runs it.
+    private var v5SignalsOwed = false
+
+    /// Pure decision for the automatic caller: run now, or skip (and owe a recompute when the skip was for the background).
+    nonisolated static func v5SignalsDecision(isActive: Bool, sinceLast: TimeInterval) -> (run: Bool, owe: Bool) {
+        guard isActive else { return (false, true) }
+        return (sinceLast >= v5SignalsMinInterval, false)
+    }
+
+    /// The automatic callers' entry point: skipped in the background (nothing shows the result there; the foreground
+    /// entry recomputes), and spaced by `v5SignalsMinInterval` in the foreground. User-initiated refreshes (a toggle,
+    /// a pull in Health) keep calling `refreshV5Signals` directly.
+    func refreshV5SignalsIfDue() async {
+        #if os(iOS)
+        let active = UIApplication.shared.applicationState == .active
+        #else
+        let active = true
+        #endif
+        let decision = Self.v5SignalsDecision(isActive: active, sinceLast: Date().timeIntervalSince(lastV5SignalsAt))
+        if decision.owe { v5SignalsOwed = true }
+        guard decision.run else { return }
+        await refreshV5Signals()
+    }
+
+    /// Foreground entry: run the recompute a background offload or backstop skipped. A no-op when none is owed.
+    func refreshV5SignalsIfOwed() async {
+        guard v5SignalsOwed else { return }
+        await refreshV5Signals()
     }
 
     /// Cycle-phase awareness from the nightly skin-temperature shift (+ luteal RHR rise / HRV drop). Each

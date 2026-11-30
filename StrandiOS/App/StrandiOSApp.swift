@@ -382,6 +382,8 @@ struct StrandiOSApp: App {
                 // fork: a night banked while the app was away may not be in the in-memory cache; refresh now, not at the
                 // next offload, so Today's Night card matches Sleep.
                 Task { await model.repo.refreshIfSleepCacheStale() }
+                // fork-perf: the body clock / cycle recompute skipped while backgrounded runs now, so the dial is ready when the app opens.
+                Task { await model.refreshV5SignalsIfOwed() }
                 Task {
                     health.refreshAuthIfPreviouslyGranted()
                     HealthWritebackBackgroundScheduler.updateSchedule(
