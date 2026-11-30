@@ -137,7 +137,7 @@ final class RescoreBackgroundSchedulerTests: XCTestCase {
         XCTAssertTrue(RescoreBackgroundScheduler.isRescoreOwed, "the spaced offload's data must still be scored")
         XCTAssertEqual(logged.count, 1)
         let line = logged.first ?? ""
-        XCTAssertTrue(line.contains("at most every 30 min"), line)
+        XCTAssertTrue(line.contains("at most every 60 min"), line)
     }
 
     /// fork-perf: a spaced offload that banked nothing new records no debt, so the resume is not forced over
@@ -384,7 +384,8 @@ final class RescoreBackgroundSchedulerTests: XCTestCase {
     /// would look recent forever and every offload would keep deferring.
     func testADeferralDoesNotMakeAnOldAttemptLookRecent() async {
         RescoreBackgroundScheduler.markRescoreOwed(passStarting: true)
-        let old = Date().timeIntervalSince1970 - RescoreBackgroundPolicy.interruptedRetryCooldownSeconds - 60
+        let old = Date().timeIntervalSince1970 - max(RescoreBackgroundPolicy.interruptedRetryCooldownSeconds,
+                                                     RescoreBackgroundPolicy.backgroundSpacingSeconds) - 60
         UserDefaults.standard.set(old, forKey: RescoreBackgroundScheduler.lastAttemptStartedAtKey)
         RescoreBackgroundScheduler.markRescoreOwed()
         var ran = false
