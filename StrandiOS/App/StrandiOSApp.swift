@@ -379,6 +379,9 @@ struct StrandiOSApp: App {
                 // opened, which is a worse regression than the bug being fixed. `analyzeRecent`
                 // serialises itself, so overlapping with the sync this foreground also kicks off is safe.
                 Task { await model.runDeferredRescoreIfOwed() }
+                // fork: a night banked while the app was away may not be in the in-memory cache; refresh now, not at the
+                // next offload, so Today's Night card matches Sleep.
+                Task { await model.repo.refreshIfSleepCacheStale() }
                 Task {
                     health.refreshAuthIfPreviouslyGranted()
                     HealthWritebackBackgroundScheduler.updateSchedule(

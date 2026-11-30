@@ -959,6 +959,24 @@ final class Repository: ObservableObject {
     /// fork-perf: overlapping calls share passes instead of each re-reading the store (see `RefreshCoalescer`).
     private let refreshCoalescer = RefreshCoalescer()
 
+    /// fork: true when the store holds a sleep session that ends after everything the in-memory cache knows of, i.e. a
+    /// night banked (by a pass that was suspended, or by a write the cache never saw) that `sleeps`/`days` do not yet show.
+    nonisolated static func sleepCacheIsStale(storeNewestEnd: Int?, cacheNewestEnd: Int?) -> Bool {
+        guard let store = storeNewestEnd else { return false }
+        guard let cache = cacheNewestEnd else { return true }
+        return store > cache
+    }
+
+    /// fork: on a return to the foreground, refresh at once when the store's newest sleep is newer than the cache's.
+    /// One narrow store read; nothing else runs when the cache is current. Skipped before the first load.
+    func refreshIfSleepCacheStale() async {
+        guard loaded else { return }
+        let storeNewest = await allSleepSessions(days: 2).map(\.endTs).max()
+        guard Self.sleepCacheIsStale(storeNewestEnd: storeNewest, cacheNewestEnd: sleeps.map(\.endTs).max()) else { return }
+        ForkEnergyCounters.shared.note(.fgStaleSleepRefresh) // fork-perf: TEMP
+        await refresh(days: 120)
+    }
+
     func refresh(days nDays: Int = 4000) async {
         let forkCPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
         defer { ForkEnergyCounters.shared.noteCPU(.cpuRefreshMs, since: forkCPU) } // fork-perf: TEMP
