@@ -76,6 +76,8 @@ public actor WhoopStore {
     var v18AuxRowsSincePrune: [String: Int] = [:]
     var stepDataRevision = StepDataRevisionIndex()
     let revisionInstanceToken = UUID().uuidString
+    /// fork-perf: counts the committed UPDATE / DELETE statements on the scored raw streams; see `ScoringMutationObserver`.
+    let scoringMutations = ScoringMutationObserver()
     let dbWriter: any DatabaseWriter
 
     /// Read-only handle to the underlying GRDB writer for the synchronous `DeviceRegistryStore`.
@@ -86,6 +88,7 @@ public actor WhoopStore {
 
     private init(dbWriter: any DatabaseWriter) throws {
         self.dbWriter = dbWriter
+        dbWriter.add(transactionObserver: scoringMutations)
         try WhoopStore.makeMigrator().migrate(dbWriter)
     }
 
@@ -95,6 +98,7 @@ public actor WhoopStore {
     /// (#261)
     private init(preMigrated dbWriter: any DatabaseWriter) {
         self.dbWriter = dbWriter
+        dbWriter.add(transactionObserver: scoringMutations)
     }
 
     /// Open (creating if needed) a database at `path` and run migrations.

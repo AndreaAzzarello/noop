@@ -82,4 +82,27 @@ public enum AnalyzeRecentDayCache {
         let anchor = skinAnchorRaw.map { String($0.bitPattern) } ?? "nil"
         return "\(owner)|\(hrCount):\(hrMaxTs):\(anchor):\(hrvWindowDetail ? "d" : "s")|\(streams)"
     }
+
+    /// fork-perf: what a cached night was verified against: the owner and read window its fingerprints were taken over, plus
+    /// every key input that does NOT come from rows inside that window (the owner's R-R tagging, the registry label, the
+    /// strict-R-R flag, the skin anchor, the R-R alias flag and the HRV-detail flag), folded into one string.
+    public struct ReuseWitness: Equatable, Sendable {
+        public let owner: String
+        public let from: Int
+        public let to: Int
+        public let statics: String
+        public init(owner: String, from: Int, to: Int, statics: String) {
+            self.owner = owner; self.from = from; self.to = to; self.statics = statics
+        }
+    }
+
+    /// fork-perf: whether a night's per-day fingerprints (HR and every other stream) can be skipped and its cached scan
+    /// reused. Only when the store proved that no row was inserted anywhere at or before the night's window end since the
+    /// last completed pass (`lowWater`, the oldest timestamp inserted since; `Int.max` for none; nil when it cannot be
+    /// proven because of an UPDATE or DELETE, another store, or a first pass), and the night was verified against the
+    /// SAME owner, window and non-row inputs. Anything else takes the full path, which is the key comparison as before.
+    public static func fingerprintsCanBeSkipped(lowWater: Int?, cached: ReuseWitness?, fresh: ReuseWitness?) -> Bool {
+        guard let lowWater, let cached, let fresh, cached == fresh else { return false }
+        return fresh.to < lowWater
+    }
 }

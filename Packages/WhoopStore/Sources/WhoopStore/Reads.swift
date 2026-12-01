@@ -1029,3 +1029,105 @@ extension WhoopStore {
         }
     }
 }
+
+// MARK: - Session low-water mark for the per-day re-score reuse (fork-perf)
+
+/// fork-perf: counts the committed UPDATE and DELETE statements on the raw streams the re-score reads.
+///
+/// An insert is witnessed by the row marks below, but an UPDATE (promoting R-R channels, flagging `tsSuspect`) or a DELETE
+/// (retention sweeps, timestamp heal, device removal, a restore) can change a night's scored input without adding a row.
+/// Observing those two kinds only, per statement and not per row (the observer stops after the first change of a
+/// transaction), keeps the cost to nothing on the insert-heavy paths. Any such statement moves `epoch`, and a caller that
+/// remembers an earlier epoch then falls back to the full per-day fingerprints.
+final class ScoringMutationObserver: TransactionObserver, @unchecked Sendable {
+    static let tables: Set<String> = ["hrSample", "ppgHrSample", "rrInterval", "sleepStateSample", "respSample",
+                                      "spo2Sample", "gravitySample", "stepSample", "skinTempSample", "event"]
+    private let lock = NSLock()
+    private var committed = 0
+    private var pending = false
+
+    var epoch: Int { lock.lock(); defer { lock.unlock() }; return committed }
+
+    func observes(eventsOfKind eventKind: DatabaseEventKind) -> Bool {
+        switch eventKind {
+        case .insert: return false
+        case .update(let table, _): return Self.tables.contains(table)
+        case .delete(let table): return Self.tables.contains(table)
+        }
+    }
+
+    func databaseDidChange(with event: DatabaseEvent) {
+        lock.lock(); pending = true; lock.unlock()
+        stopObservingDatabaseChangesUntilNextTransaction()
+    }
+
+    func databaseDidCommit(_ db: Database) {
+        lock.lock(); defer { lock.unlock() }
+        if pending { committed += 1; pending = false }
+    }
+
+    func databaseDidRollback(_ db: Database) {
+        lock.lock(); pending = false; lock.unlock()
+    }
+}
+
+/// What a completed re-score pass remembers so the next one can tell which nights cannot have changed: the highest rowid of
+/// each scored raw-stream table, the mutation epoch, and this store instance (a restore opens another one).
+public struct ScoringReuseSnapshot: Sendable, Equatable {
+    public let instance: String
+    public let epoch: Int
+    public let maxRowid: [String: Int64]
+}
+
+extension WhoopStore {
+    /// The tables whose rows `dayStreamFingerprint` / `hrFingerprint` witness, in a fixed order.
+    static let scoringStreamTables = ["hrSample", "ppgHrSample", "rrInterval", "sleepStateSample", "respSample",
+                                      "spo2Sample", "gravitySample", "stepSample", "skinTempSample", "event"]
+
+    /// Marks the current end of every scored raw-stream table. The epoch is read BEFORE the marks, so a mutation that
+    /// lands in between shows up as a later epoch, never as a mutation the snapshot silently includes.
+    public func scoringReuseSnapshot() async throws -> ScoringReuseSnapshot {
+        let epoch = scoringMutations.epoch
+        let marks: [String: Int64] = try syncRead { db in
+            var out: [String: Int64] = [:]
+            for table in Self.scoringStreamTables {
+                out[table] = try Int64.fetchOne(db, sql: "SELECT COALESCE(MAX(rowid), 0) FROM \(table)") ?? 0
+            }
+            return out
+        }
+        return ScoringReuseSnapshot(instance: revisionInstanceToken, epoch: epoch, maxRowid: marks)
+    }
+
+    /// The oldest timestamp among rows inserted into any scored raw stream since `base`, or `Int.max` when none were.
+    /// A night whose read window ends before this value cannot have gained a row. nil means that cannot be proven
+    /// (no base, another store instance, or an UPDATE / DELETE since) and the caller must fingerprint every night.
+    public func scoringLowWater(since base: ScoringReuseSnapshot?) async throws -> Int? {
+        guard let base, base.instance == revisionInstanceToken, base.epoch == scoringMutations.epoch else { return nil }
+        return try syncRead { db in
+            var low = Int.max
+            for table in Self.scoringStreamTables {
+                let mark = base.maxRowid[table] ?? 0
+                if let ts = try Int.fetchOne(db, sql: "SELECT MIN(ts) FROM \(table) WHERE rowid > ?", arguments: [mark]) {
+                    low = min(low, ts)
+                }
+            }
+            return low
+        }
+    }
+
+    /// The part of `dayStreamFingerprint` that does not come from rows inside a night's window: which strap family
+    /// tags the owner's R-R, the registry label and the strict-R-R flag. Cheap, so it is read for every night that reuses
+    /// its fingerprints instead of being skipped with them.
+    public func dayStreamStaticFingerprint(deviceId: String) async throws -> String {
+        try syncRead { db in
+            let tagged = try Int.fetchOne(db, sql: """
+                SELECT EXISTS(SELECT 1 FROM rrInterval WHERE deviceId = ? AND srcChannel IN (5, 6, 7))
+                """, arguments: [deviceId]) ?? 0
+            let registry = try String.fetchOne(db, sql: """
+                SELECT QUOTE(brand) || ':' || QUOTE(model) FROM pairedDevice WHERE id = ?
+                """, arguments: [deviceId]) ?? "absent"
+            let strictRR = try Self.isWhoop5RRSource(db: db, deviceId: deviceId)
+            return "ownerTagged\(tagged)|registry\(registry)|rr5=\(strictRR)"
+        }
+    }
+}

@@ -105,3 +105,32 @@ final class AnalyzeRecentDayCacheTests: XCTestCase {
         XCTAssertEqual(a, b)
     }
 }
+
+// MARK: - fork-perf: skipping the per-day fingerprints below the session low-water mark
+
+final class AnalyzeRecentDayCacheLowWaterTests: XCTestCase {
+    private typealias W = AnalyzeRecentDayCache.ReuseWitness
+    private let witness = W(owner: "d", from: 100, to: 1_000, statics: "s")
+
+    func testSkipsOnlyWhenNothingLandedAtOrBeforeTheWindowEnd() {
+        XCTAssertTrue(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: 1_001, cached: witness, fresh: witness))
+        XCTAssertTrue(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: Int.max, cached: witness, fresh: witness))
+        XCTAssertFalse(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: 1_000, cached: witness, fresh: witness))
+        XCTAssertFalse(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: 500, cached: witness, fresh: witness))
+    }
+
+    func testAnUnprovenLowWaterOrMissingWitnessNeverSkips() {
+        XCTAssertFalse(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: nil, cached: witness, fresh: witness))
+        XCTAssertFalse(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: Int.max, cached: nil, fresh: witness))
+        XCTAssertFalse(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: Int.max, cached: witness, fresh: nil))
+    }
+
+    func testAnyChangeOfOwnerWindowOrNonRowInputInvalidates() {
+        for fresh in [W(owner: "e", from: 100, to: 1_000, statics: "s"),
+                      W(owner: "d", from: 99, to: 1_000, statics: "s"),
+                      W(owner: "d", from: 100, to: 1_086_400, statics: "s"),
+                      W(owner: "d", from: 100, to: 1_000, statics: "s2")] {
+            XCTAssertFalse(AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: Int.max, cached: witness, fresh: fresh))
+        }
+    }
+}

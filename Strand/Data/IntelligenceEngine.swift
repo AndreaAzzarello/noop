@@ -75,7 +75,11 @@ final class IntelligenceEngine: ObservableObject {
     /// unaffected and there is no banking / data-loss surface. In-memory + per-device; never persisted,
     /// never crosses `.noopbak`. The engine is a single long-lived instance (AppModel), so this survives the
     /// storm's back-to-back passes the drain is made of. See `AnalyzeRecentDayCache` (StrandAnalytics).
-    private var dayScanCache: [String: (key: String, scan: DayScan)] = [:]
+    private var dayScanCache: [String: (key: String, scan: DayScan, witness: AnalyzeRecentDayCache.ReuseWitness?)] = [:]
+    /// fork-perf: where the last COMPLETED pass left the scored raw-stream tables (row marks, mutation epoch, store instance).
+    /// The next pass asks the store what was inserted since: a night whose read window ends before the oldest such row
+    /// cannot have changed, so it reuses its scan without the per-night fingerprints. Dropped with `dayScanCache`.
+    private var scoringReuseBase: ScoringReuseSnapshot?
     /// fork-perf: day → the cache key under which that day's sleep sessions (with motion and band state) were last written
     /// to the store by a COMPLETED persist. A night reused from `dayScanCache` under the same key is not written again.
     /// In memory like the cache, and dropped with it, so a relaunch writes everything once.
@@ -1156,15 +1160,21 @@ final class IntelligenceEngine: ObservableObject {
             dayCacheConfigMoved = Self.changedConfigField(previous: dayScanCacheConfigSig,
                                                           current: dayCacheConfigSig)
             dayScanCache.removeAll()
+            scoringReuseBase = nil
             sleepPersistedKeyByDay.removeAll()
             dayScanCacheConfigSig = dayCacheConfigSig
             dayCacheConfigDropped = true
         }
         let inDayScanCache = dayScanCache
+        // fork-perf: the session low-water mark. Snapshot FIRST, then ask what changed since the last completed pass: a row
+        // landing in between is counted by both this pass and the next, never by neither. nil proves nothing (first
+        // pass, an UPDATE or DELETE on a scored stream, another store) and every night is fingerprinted as before.
+        let reuseSnapshotNow = try? await store.scoringReuseSnapshot()
+        let reuseLowWater: Int? = (try? await store.scoringLowWater(since: scoringReuseBase)) ?? nil
 
         let forkPreMs = max(0, ForkEnergyCounters.cpuNowMillis() - forkPre0) // fork-perf: TEMP
         let (scanned, skippedDayLines, updatedDayScanCache):
-            ([DayScan], [String], [String: (key: String, scan: DayScan)]) = await Task.detached(priority: .utility) {
+            ([DayScan], [String], [String: (key: String, scan: DayScan, witness: AnalyzeRecentDayCache.ReuseWitness?)]) = await Task.detached(priority: .utility) {
             var out: [DayScan] = []
             // Days skipped below (too few HR samples) never get a DayScan, so this diagnostic can't ride
             // along on one; carried out alongside `out` and replayed through `diagnosticSink` on the main
@@ -1188,6 +1198,8 @@ final class IntelligenceEngine: ObservableObject {
             // diagnostic carried on `skippedDayLines`.
             var dayScanCacheLocal = inDayScanCache
             var dayCacheReused = 0
+            var dayCacheLowWaterSkipped = 0 // fork-perf: nights that reused their scan without any fingerprint
+            var staticFpByOwner: [String: String] = [:] // fork-perf: the non-window part of the stream fingerprint, once per owner
             // #2073: WHY a night missed, tallied by cause. The reuse count alone cannot separate "today's
             // heart rate grew" from "something shared by all 21 keys moved", and those need different fixes.
             var dayCacheMissBy: [String: Int] = [:]
@@ -1276,6 +1288,7 @@ final class IntelligenceEngine: ObservableObject {
                 // baselines1/toggles) already dropped the whole cache above on change. A miss falls straight
                 // through to the identical full path.
                 var dayCacheKey: String? = nil
+                var dayCacheWitness: AnalyzeRecentDayCache.ReuseWitness? = nil // fork-perf
                 if dayCacheEligible,
                    let ownerFamily = DeviceFamily.forRegistryDevice(
                         model: regDevices.first(where: { $0.id == owner })?.model,
@@ -1293,6 +1306,32 @@ final class IntelligenceEngine: ObservableObject {
                             skinAnchorByOwner[owner] = anchor
                         }
                         skinAnchorResolvedOwners.insert(owner)
+                    }
+                    // fork-perf: what this night's key depends on that is NOT a row inside its window, read once per owner.
+                    if staticFpByOwner[owner] == nil,
+                       let fresh = try? await store.dayStreamStaticFingerprint(deviceId: owner) {
+                        staticFpByOwner[owner] = fresh
+                    }
+                    if let staticFp = staticFpByOwner[owner] {
+                        dayCacheWitness = AnalyzeRecentDayCache.ReuseWitness(
+                            owner: owner, from: from, to: to,
+                            statics: [staticFp, skinAnchorByOwner[owner].map { String($0.bitPattern) } ?? "nil",
+                                      "\(activeWhoop5RR && owner == Repository.whoopSource)",
+                                      "\(hrvTraceActive && dayStart == nowLocalMidnight)"].joined(separator: "|"))
+                    }
+                    // fork-perf: nothing landed at or before this night's window end since the last completed pass, and it was
+                    // verified against the same owner, window and non-row inputs: reuse the scan with no fingerprint read.
+                    if let cached = dayScanCacheLocal[day],
+                       AnalyzeRecentDayCache.fingerprintsCanBeSkipped(lowWater: reuseLowWater, cached: cached.witness,
+                                                                      fresh: dayCacheWitness) {
+                        var reusedScan = cached.scan
+                        reusedScan.reused = true
+                        out.append(reusedScan)
+                        dayCacheReused += 1
+                        dayCacheLowWaterSkipped += 1
+                        forkTally.keyMs += forkTally.lap() // fork-perf: TEMP
+                        forkTally.keyMainUs += forkTally.lastMainUs // fork-perf: TEMP
+                        continue
                     }
                     if let fp = try? await store.hrFingerprint(deviceId: owner, from: from, to: to),
                        let streamFp = try? await store.dayStreamFingerprint(deviceId: owner, from: from, to: to) {
@@ -1321,6 +1360,8 @@ final class IntelligenceEngine: ObservableObject {
                         }
                         if let cached = dayScanCacheLocal[day] {
                             if cached.key == key {
+                                // fork-perf: the key just proved this entry current for the fresh window; remember that.
+                                dayScanCacheLocal[day] = (key: cached.key, scan: cached.scan, witness: dayCacheWitness)
                                 var reusedScan = cached.scan
                                 reusedScan.reused = true
                                 out.append(reusedScan)
@@ -1900,8 +1941,12 @@ final class IntelligenceEngine: ObservableObject {
                 // days `continue`d above and never reach here, so the cache only ever holds fresh scans.
                 scan.cacheKey = dayCacheKey
                 if let key = dayCacheKey {
-                    dayScanCacheLocal[day] = (key: key, scan: scan)
+                    dayScanCacheLocal[day] = (key: key, scan: scan, witness: dayCacheWitness)
                     dayCacheCacheable += 1
+                } else {
+                    // fork-perf: scored without a key (a fingerprint read failed): an older entry for this day is stale now
+                    // and must not be matched by a later pass.
+                    dayScanCacheLocal[day] = nil
                 }
                 out.append(scan)
             }
@@ -1932,7 +1977,9 @@ final class IntelligenceEngine: ObservableObject {
             ForkEnergyCounters.shared.note(.rescoreDaysScored, by: max(0, out.count - dayCacheReused)) // fork-perf: TEMP
             skippedDayLines.append("analyzeRecent dayCache reused=\(dayCacheReused)/"
                                    + "\(dayCacheReused + dayCacheCacheable) "
-                                   + "size=\(dayScanCacheLocal.count) days=\(maxDays)\(missBy)")
+                                   + "size=\(dayScanCacheLocal.count) days=\(maxDays)\(missBy)"
+                                   + (dayCacheLowWaterSkipped > 0 ? " lowWaterSkipped=\(dayCacheLowWaterSkipped)" : ""))
+            ForkEnergyCounters.shared.note(.rescoreLowWaterSkipped, by: dayCacheLowWaterSkipped) // fork-perf: TEMP
             // #1538: where the pass actually goes. `prep` is the nine windowed store reads plus the
             // session matching between them; `score` is `analyzeDay`. The two do not sum to the pass
             // total — pass 2, the baseline folds and the reconciliation are outside this loop — so read
@@ -1957,6 +2004,8 @@ final class IntelligenceEngine: ObservableObject {
         // #1005: write the loop's updated reuse cache back to the (main-actor) stored property. The pass ran
         // to completion above (`.value` awaited), so there is no concurrent access.
         dayScanCache = updatedDayScanCache
+        // fork-perf: the pass completed, so the snapshot taken at its start becomes the base the next pass measures from.
+        scoringReuseBase = reuseSnapshotNow
         forkPost0 = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
         forkPostMain0 = ForkEnergyCounters.mainThreadCPUMicros() // fork-perf: TEMP
         // #1538: the pass after the day loop was never measured. The cost line above brackets the loop and
