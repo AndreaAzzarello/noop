@@ -23,9 +23,14 @@ final class NightCardRuleTests: XCTestCase {
         CachedSleepSession(startTs: start, endTs: end, efficiency: 0.9, restingHr: 50, avgHrv: 60, stagesJSON: nil)
     }
 
+    private func wakeDayKey(_ endTs: Int) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: TimeInterval(endTs)))
+        return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
+    }
+
     /// The card's summary for sessions `sessions` and a figures row on `figuresDay`, through the same two steps the card takes.
     private func summary(_ sessions: [CachedSleepSession], figuresDay: String? = "2026-11-28", total: Double? = 513) -> NightSummary {
-        let span = SleepView.mainNightSpan(sessions, habitualMidsleepSec: nil)
+        let span = SleepView.mainNightSpan(NightSummary.newestWakeDaySessions(sessions, now: now, wakeDay: wakeDayKey), habitualMidsleepSec: nil)
         let wakeDay = span.map { Repository.dayString(Date(timeIntervalSince1970: Double($0.end))) }
         var inputs = NightSummary.Inputs(totalSleepMin: total, efficiency: 0.96, deepMin: 90, remMin: 110, lightMin: 313,
                                          bedTs: span?.start, wakeTs: span?.end, earlyWakeAt: nil, smartWake: nil, strapAlarm: nil,
@@ -104,5 +109,30 @@ final class NightCardRuleTests: XCTestCase {
         XCTAssertNil(s.sleepMinutes)
         XCTAssertNotNil(s.nextAlarm)
         XCTAssertNotNil(s.bedtime)
+    }
+
+    func testALongerNightOfAnEarlierDayDoesNotOutscoreTheLatestOne() {
+        // The older night (10 h, woke on the 27th) is longer than the latest (6 h, woke on the 28th): the latest wins.
+        let older = session(ts(26, 22, 0), ts(27, 8, 0))
+        let newer = session(ts(28, 0, 30), ts(28, 6, 30))
+        let s = summary([older, newer], total: 360)
+        XCTAssertEqual(s.wakeTs, ts(28, 6, 30))
+        XCTAssertEqual(s.sleepMinutes, 360)
+    }
+
+    func testOnlyANapTodayKeepsTheNapAsTheMainSleep() {
+        let older = session(ts(27, 0, 0), ts(27, 8, 0))
+        let nap = session(ts(28, 13, 0), ts(28, 13, 40))
+        let kept = NightSummary.newestWakeDaySessions([older, nap], now: now, wakeDay: wakeDayKey)
+        XCTAssertEqual(kept, [nap])
+    }
+
+    func testNoSessionTodayKeepsTheNewestEarlierDayAndNothingAfterNow() {
+        let a = session(ts(26, 0, 0), ts(26, 8, 0))
+        let b = session(ts(27, 0, 0), ts(27, 8, 0))
+        let future = session(ts(28, 20, 0), ts(29, 4, 0))
+        XCTAssertEqual(NightSummary.newestWakeDaySessions([a, b, future], now: now, wakeDay: wakeDayKey), [b])
+        XCTAssertTrue(NightSummary.newestWakeDaySessions([future], now: now, wakeDay: wakeDayKey).isEmpty)
+        XCTAssertTrue(NightSummary.newestWakeDaySessions([], now: now, wakeDay: wakeDayKey).isEmpty)
     }
 }

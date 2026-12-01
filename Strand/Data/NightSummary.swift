@@ -1,4 +1,5 @@
 import Foundation
+import WhoopStore
 
 /// fork: everything the Today "Night" card states, resolved from app data by pure functions.
 ///
@@ -126,6 +127,20 @@ struct NightSummary: Equatable {
     static func endedToday(wakeTs: Int, now: Date, calendar: Calendar = .current) -> Bool {
         let wake = Date(timeIntervalSince1970: TimeInterval(wakeTs))
         return wake >= calendar.startOfDay(for: now) && wake <= now
+    }
+
+    /// fork: the sessions of the most recent wake day, among those that ended by `now`. The Night card picks its main sleep
+    /// from these only: the Sleep screen groups by wake day, and a longer night that ended on an earlier day must not
+    /// outscore the latest one just because both fall inside the same 36 h window. `wakeDay` maps an end timestamp to its
+    /// day key (`Repository.dayString` in the app).
+    static func newestWakeDaySessions(_ sessions: [CachedSleepSession], now: Date,
+                                      wakeDay: (Int) -> String)
+        -> [CachedSleepSession] {
+        let nowTs = Int(now.timeIntervalSince1970)
+        let ended = sessions.filter { $0.endTs <= nowTs }
+        guard let newest = ended.map(\.endTs).max() else { return [] }
+        let day = wakeDay(newest)
+        return ended.filter { wakeDay($0.endTs) == day }
     }
 
     /// The one rule for "does the Night card show a sleep block": the latest main sleep (the Sleep screen's pick) ended

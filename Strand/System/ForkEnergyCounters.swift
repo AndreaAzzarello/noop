@@ -59,6 +59,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // The Night card resolved a span that ends today while the cached day (`repo.today`) has no sleep total: the store
         // holds the night, the in-memory copy does not. Should read ~0 once the early refresh and the foreground check land.
         case nightCardSpanWithoutFigures
+        // fork-perf: TEMP: the card had a span and figures, but the span does not count as today's (sleepIsToday false).
+        case nightCardNoTodaySpan
         // Repository refreshes started to close that window: right after the re-score banks the sessions
         // (`rescoreEarlyRefresh`), and on return to the foreground when the store's newest sleep outran the cache
         // (`fgStaleSleepRefresh`).

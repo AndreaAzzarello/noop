@@ -410,7 +410,7 @@ struct NightSummaryCard: View {
     /// fork: the card and the day its figures belong to, from the sessions given.
     private func resolve(recent: [CachedSleepSession], habitualMidsleepSec: Int?, now: Date) -> (summary: NightSummary, nightDay: String?) {
         let today = repo.today
-        let span = SleepView.mainNightSpan(recent, habitualMidsleepSec: habitualMidsleepSec)
+        let span = SleepView.mainNightSpan(NightSummary.newestWakeDaySessions(recent, now: now) { Repository.dayString(Date(timeIntervalSince1970: Double($0))) }, habitualMidsleepSec: habitualMidsleepSec)
         let alarms = NightAlarmResolver.resolve(behavior: behavior, now: now)
         let wakeDay = span.map { Repository.dayString(Date(timeIntervalSince1970: Double($0.end))) }
         var inputs = NightSummary.Inputs(
@@ -430,6 +430,10 @@ struct NightSummaryCard: View {
             ForkEnergyCounters.shared.note(.nightCardSpanWithoutFigures)
             let pass = IntelligenceEngine.passDiagnostic
             NSLog("NightSummaryCard: span ends today but repo.today has no total (day=\(today?.day ?? "nil"), phase=\(pass.phase), computing=\(pass.computing))")
+        }
+        // fork-perf: TEMP: a span exists, yet it does not count as today's while `repo.today` holds a total.
+        if span != nil, !inputs.sleepIsToday, today?.totalSleepMin != nil {
+            ForkEnergyCounters.shared.note(.nightCardNoTodaySpan)
         }
         return (NightSummary.make(inputs), wakeDay)
     }
