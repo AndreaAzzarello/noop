@@ -71,10 +71,10 @@ struct TrendsView: View {
     @State private var weekOffset = 0
 
     // Effort display scale (#268) — routes the Effort small-multiple's numbers + unit. Display-only.
-    @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
+    @ScopedAppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     // Trend chart style (line vs bar) — display-only; flips every trend card between the gradient line
     // and value-ramp bars. Read here at the screen root so a Settings change re-renders on return.
-    @AppStorage(UnitPrefs.trendChartStyleKey) private var trendChartStyleRaw = TrendChartStyle.line.rawValue
+    @ScopedAppStorage(UnitPrefs.trendChartStyleKey) private var trendChartStyleRaw = TrendChartStyle.line.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
 
     // yyyy-MM-dd → Date (en_US_POSIX, UTC), per task spec.
