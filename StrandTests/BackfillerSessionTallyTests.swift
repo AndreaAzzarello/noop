@@ -387,4 +387,63 @@ final class BackfillerSessionTallyTests: XCTestCase {
         XCTAssertFalse(Backfiller.noFlashCursorBanner.contains("\u{2014}"))
         XCTAssertFalse(Backfiller.noSensorRecordsBanner.contains("\u{2014}"))
     }
+
+    // MARK: - fork-perf: the strap_trim cursor rides the chunk's transaction
+
+    /// Records the order of store calls so the test can say which form of the cursor write a chunk used.
+    private final class CallLogStore: BackfillStoreWriting {
+        var calls: [String] = []
+        @discardableResult
+        func insert(_ streams: Streams, deviceId: String) async throws
+            -> (hr: Int, rr: Int, events: Int, battery: Int,
+                spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
+            calls.append("insert")
+            return (streams.hr.count, streams.rr.count, 0, 0, streams.spo2.count, streams.skinTemp.count,
+                    streams.resp.count, streams.gravity.count)
+        }
+        @discardableResult
+        func insert(_ streams: Streams, deviceId: String, cursorName: String, cursorValue: Int) async throws
+            -> (hr: Int, rr: Int, events: Int, battery: Int,
+                spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
+            calls.append("insert+\(cursorName)=\(cursorValue)")
+            return (streams.hr.count, streams.rr.count, 0, 0, streams.spo2.count, streams.skinTemp.count,
+                    streams.resp.count, streams.gravity.count)
+        }
+        func enqueueRawBatch(_ meta: RawBatchMeta, frames: [[UInt8]]) async throws { calls.append("raw") }
+        func setCursor(_ name: String, _ value: Int) async throws { calls.append("cursor=\(value)") }
+        func cursor(_ name: String) async throws -> Int? { nil }
+    }
+
+    @MainActor func testARecordsBearingChunkCommitsItsCursorWithTheRowsAndAcksAfter() async {
+        let store = CallLogStore()
+        var acked: [UInt32] = []
+        let backfiller = Backfiller(store: store, deviceId: "test", ackTrim: { trim, _ in
+            acked.append(trim)
+            XCTAssertEqual(store.calls, ["insert+strap_trim=1234"], "the ack follows the single commit")
+        })
+        backfiller.begin(family: .whoop4)
+        for f in v25RecordFrames { await backfiller.ingest(f) }
+        await backfiller.ingest(historyEndFrame(trim: 1234))
+        XCTAssertEqual(store.calls, ["insert+strap_trim=1234"])
+        XCTAssertEqual(acked, [1234])
+    }
+
+    @MainActor func testAnEndWithoutRecordsWritesTheCursorAlone() async {
+        let store = CallLogStore()
+        var acked: [UInt32] = []
+        let backfiller = Backfiller(store: store, deviceId: "test", ackTrim: { trim, _ in acked.append(trim) })
+        backfiller.begin(family: .whoop4)
+        await backfiller.ingest(historyEndFrame(trim: 77))
+        XCTAssertEqual(store.calls, ["cursor=77"])
+        XCTAssertEqual(acked, [77])
+    }
+
+    @MainActor func testRawCaptureKeepsTheCursorAfterTheRawBatch() async {
+        let store = CallLogStore()
+        let backfiller = Backfiller(store: store, deviceId: "test", ackTrim: { _, _ in }, enableRawCapture: true)
+        backfiller.begin(family: .whoop4)
+        for f in v25RecordFrames { await backfiller.ingest(f) }
+        await backfiller.ingest(historyEndFrame(trim: 9))
+        XCTAssertEqual(store.calls, ["insert", "raw", "cursor=9"], "with raw capture the cursor must not run ahead of the raw batch")
+    }
 }

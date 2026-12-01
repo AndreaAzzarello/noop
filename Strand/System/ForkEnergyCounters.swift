@@ -87,6 +87,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rescoreDaysCached, rescoreDaysScored
         // fork-perf: TEMP: nights that reused their scan below the session low-water mark, with no fingerprint read.
         case rescoreLowWaterSkipped
+        // fork-perf: TEMP: offload chunks whose `strap_trim` cursor was committed in the chunk's own transaction.
+        case cursorBankedInChunk
         // Where a re-score pass that worked spent its time. Process CPU ms, so concurrent work of other threads is in each
         // figure: before the day loop; per day, the owner and cache-key reads, the stream reads (prep) and `analyzeDay`
         // (score); the loop's remainder and the CPU spent while it paced itself in the background (all other threads); after

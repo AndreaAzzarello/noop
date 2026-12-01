@@ -15,6 +15,23 @@ protocol BackfillStoreWriting: AnyObject {
     func enqueueRawBatch(_ meta: RawBatchMeta, frames: [[UInt8]]) async throws
     func setCursor(_ name: String, _ value: Int) async throws
     func cursor(_ name: String) async throws -> Int?
+    /// fork-perf: `insert` plus the cursor write in ONE transaction (see `WhoopStore.insert(_:deviceId:cursorName:cursorValue:)`).
+    @discardableResult
+    func insert(_ streams: Streams, deviceId: String, cursorName: String, cursorValue: Int) async throws
+        -> (hr: Int, rr: Int, events: Int, battery: Int,
+            spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
+}
+
+extension BackfillStoreWriting {
+    /// fork-perf: the two-step order for a store that has no single-transaction form (test doubles).
+    @discardableResult
+    func insert(_ streams: Streams, deviceId: String, cursorName: String, cursorValue: Int) async throws
+        -> (hr: Int, rr: Int, events: Int, battery: Int,
+            spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
+        let counts = try await insert(streams, deviceId: deviceId)
+        try await setCursor(cursorName, cursorValue)
+        return counts
+    }
 }
 
 extension WhoopStore: BackfillStoreWriting {}
@@ -619,6 +636,8 @@ final class Backfiller {
 
         let frames = chunk
         chunk.removeAll(keepingCapacity: true)   // next records accumulate into the next chunk
+        // fork-perf: set when the `strap_trim` cursor was committed with this chunk's rows (see below).
+        var cursorBankedWithChunk = false
 
         if !frames.isEmpty {
             // type-47 HISTORICAL_DATA carries its OWN real-unix timestamp — extractHistoricalStreams
@@ -892,7 +911,18 @@ final class Backfiller {
             ForkMainCPU.end(forkChunk) // fork-perf: TEMP
             do {
                 let forkDiskW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
-                counts = try await store.insert(decoded, deviceId: deviceId)
+                // fork-perf: with nothing left that can still fail before the ack (no reject archive, no raw batch, no
+                // earlier stall), the `strap_trim` cursor is committed WITH the rows: one transaction, not two. The ack
+                // still goes out only after this returns. Otherwise the cursor stays a separate write after those
+                // steps, as before, so it never runs ahead of an archive or raw batch that has not landed.
+                if !enableRawCapture, rejected.isEmpty, !persistStalled {
+                    counts = try await store.insert(decoded, deviceId: deviceId,
+                                                    cursorName: "strap_trim", cursorValue: Int(trim))
+                    cursorBankedWithChunk = true
+                    ForkEnergyCounters.shared.note(.cursorBankedInChunk) // fork-perf: TEMP
+                } else {
+                    counts = try await store.insert(decoded, deviceId: deviceId)
+                }
                 ForkEnergyCounters.shared.noteDiskW(.diskWChunkBytes, commits: .diskWChunkCommits, since: forkDiskW) // fork-perf: TEMP
                 let forkBanked = ForkMainCPU.begin(.chunkBanked) // fork-perf: TEMP
                 onBankedOffload(counts)
@@ -1004,8 +1034,8 @@ final class Backfiller {
 
         let forkCursorW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
         do {
-            try await store.setCursor("strap_trim", Int(trim))
-            ForkEnergyCounters.shared.noteDiskW(.diskWCursorBytes, commits: .diskWCursorCommits, since: forkCursorW) // fork-perf: TEMP
+            if !cursorBankedWithChunk { try await store.setCursor("strap_trim", Int(trim)) }
+            if !cursorBankedWithChunk { ForkEnergyCounters.shared.noteDiskW(.diskWCursorBytes, commits: .diskWCursorCommits, since: forkCursorW) } // fork-perf: TEMP
         } catch {
             // Diag (#601): decoded (and raw, if on) are durable but the strap_trim cursor write failed. We
             // return WITHOUT acking — acking now would let the strap trim past records the cursor hasn't

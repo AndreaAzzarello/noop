@@ -209,6 +209,22 @@ extension WhoopStore {
                          ppgWaveformPruneEveryRows: WhoopStore.ppgWaveformPruneEveryRows)
     }
 
+    /// fork-perf: `insert(_:deviceId:)` that also upserts the cursor `cursorName` = `cursorValue` in the SAME transaction.
+    /// The offload used to commit a chunk and then the `strap_trim` cursor as a second transaction (~12 KB of pages for
+    /// one integer, once per chunk). One commit makes both durable together; a chunk whose insert throws leaves the cursor
+    /// where it was, exactly as the two-step order did. The caller still acknowledges the strap only after this returns.
+    @discardableResult
+    public func insert(_ streams: Streams, deviceId: String, cursorName: String, cursorValue: Int) async throws
+        -> (hr: Int, rr: Int, events: Int, battery: Int,
+            spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
+        try await insert(streams, deviceId: deviceId,
+                         v18AuxRetentionRows: WhoopStore.v18AuxRetentionRows,
+                         v18AuxPruneEveryRows: WhoopStore.v18AuxPruneEveryRows,
+                         ppgWaveformRetentionRows: WhoopStore.ppgWaveformRetentionRows,
+                         ppgWaveformPruneEveryRows: WhoopStore.ppgWaveformPruneEveryRows,
+                         cursor: (name: cursorName, value: cursorValue))
+    }
+
     /// `insert(_:deviceId:)` with the v31 aux-table cap made explicit. Internal and a SEPARATE overload
     /// rather than a defaulted parameter on the public entry point: `StoreWriting` / `BackfillStoreWriting`
     /// require `insert(_:deviceId:)` exactly, and a Swift witness must match the requirement's parameter
@@ -225,7 +241,8 @@ extension WhoopStore {
                 ppgWaveformRetentionRows: Int = WhoopStore.ppgWaveformRetentionRows,
                 ppgWaveformPruneEveryRows: Int = WhoopStore.ppgWaveformPruneEveryRows,
                 ecgWaveformRetentionRows: Int = WhoopStore.ecgWaveformRetentionRows,
-                ecgWaveformPruneEveryRows: Int = WhoopStore.ecgWaveformPruneEveryRows) async throws
+                ecgWaveformPruneEveryRows: Int = WhoopStore.ecgWaveformPruneEveryRows,
+                cursor: (name: String, value: Int)? = nil) async throws
         -> (hr: Int, rr: Int, events: Int, battery: Int,
             spo2: Int, skinTemp: Int, resp: Int, gravity: Int) {
         // Banked rows, accumulated across batches so the sweep does not run on every one.
@@ -497,6 +514,13 @@ extension WhoopStore {
                     try stmt.execute(arguments: [deviceId, s.ts, blob])
                     v18Written += 1
                 }
+            }
+            // fork-perf: the cursor rides this transaction (see `insert(_:deviceId:cursorName:cursorValue:)`).
+            if let cursor {
+                try db.execute(sql: """
+                    INSERT INTO cursors (name, value) VALUES (?, ?)
+                    ON CONFLICT(name) DO UPDATE SET value = excluded.value
+                    """, arguments: [cursor.name, cursor.value])
             }
             return (hr, rr, ev, bat, spo2, skin, resp, grav)
         }
