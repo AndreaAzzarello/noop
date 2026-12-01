@@ -118,18 +118,23 @@ struct LedgerFingerprint {
 enum HealthWriteBackLedgerKeys {
 
     /// How far behind the newest banked heart-rate second a minute must be to count as settled, seconds. Live HR reaches the
-    /// store in flushes of ~30 rows and an offload chunk can end mid-minute, so a minute close behind the newest row can
-    /// still change; writing it early means deleting and rewriting its whole hour on the next pass.
-    static let settleMargin = 120
+    /// store in flushes and an offload chunk can end mid-minute, and an offload that lands ~8-10 minutes late fills seconds
+    /// the live stream skipped, which moves the mean of minutes already written and cost a delete-and-rewrite of their
+    /// whole hour (a day's counters: ~20% of the heart-rate samples written were deleted again). Ten minutes covers that
+    /// delay, so a minute is written once and stays.
+    static let settleMargin = 600
 
-    /// Minutes whose end is at or before this are written. While the store is still receiving (its newest row within
-    /// `margin` of now) it trails that row by `margin`; once the stream has stopped nothing more is arriving, so it is `nowTs`
-    /// as before and the last minutes of a session are not held back for good.
+    /// Minutes whose end is at or before this are written: always the newest banked row (or `nowTs`, if earlier) minus
+    /// `margin`. The margin is no longer dropped once the stream stops, so the last `margin` seconds of a session reach
+    /// Health when newer data arrives rather than at once; with no banked data the frontier is `nowTs`.
     static func settledFrontier(nowTs: Int, newestBankedTs: Int?, margin: Int = settleMargin) -> Int {
         guard let newest = newestBankedTs, newest > 0 else { return nowTs }
-        guard nowTs - newest < margin else { return nowTs }
         return min(nowTs, newest) - margin
     }
+
+    /// The value a heart-rate minute is written and fingerprinted with: a whole bpm. A fractional mean moved by a late
+    /// second looked like a change and rewrote an hour; the stored value and the fingerprint now agree on integers.
+    static func wholeBpm(_ bpm: Double) -> Double { bpm.rounded() }
 
     static func vital(value: Double, at: Date) -> UInt64 {
         var f = LedgerFingerprint(); f.add("v"); f.add(value); f.add(at.timeIntervalSince1970); return f.value
@@ -158,7 +163,7 @@ enum HealthWriteBackLedgerKeys {
         for b in buckets.sorted(by: { $0.ts < $1.ts }) {
             let hour = b.ts / hourSeconds
             var f = fps[hour] ?? LedgerFingerprint()
-            f.add(b.ts); f.add(b.bpm)
+            f.add(b.ts); f.add(wholeBpm(b.bpm))
             fps[hour] = f
         }
         return fps.mapValues(\.value)

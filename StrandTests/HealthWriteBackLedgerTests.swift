@@ -257,20 +257,21 @@ final class HealthWriteBackLedgerTests: XCTestCase {
     /// a minute never exists twice, that Health ends up holding exactly the minutes it should, and how much is deleted.
     // MARK: settled frontier
 
-    func testFrontierTrailsTheNewestRowWhileTheStoreIsReceiving() {
-        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_990), 9_990 - 120)
-        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_881), 9_881 - 120)
+    func testFrontierTrailsTheNewestRowByTenMinutes() {
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settleMargin, 600)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_990), 9_990 - 600)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_401), 9_401 - 600)
     }
 
-    func testFrontierIsNowOnceTheStreamHasStopped() {
-        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_880), 10_000)
-        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 100), 10_000)
+    func testFrontierKeepsTheMarginOnceTheStreamHasStopped() {
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 9_000), 9_000 - 600)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 1_000), 1_000 - 600)
     }
 
     func testFrontierWithoutDataOrWithAFutureRowNeverRunsAhead() {
         XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: nil), 10_000)
         XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 0), 10_000)
-        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 10_500), 10_000 - 120)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.settledFrontier(nowTs: 10_000, newestBankedTs: 10_500), 10_000 - 600)
     }
 
     func testUnchangedLedgerIsNotWrittenAgain() throws {
@@ -421,6 +422,17 @@ final class HealthWriteBackLedgerTests: XCTestCase {
         let edited = HealthWriteBackLedgerKeys.hourBlocks(buckets)
         XCTAssertEqual(edited[500], before[500])
         XCTAssertNotEqual(edited[501], before[501])
+    }
+
+    func testFingerprintAndSavedValueAreWholeBpm() {
+        XCTAssertEqual(HealthWriteBackLedgerKeys.wholeBpm(61.4), 61)
+        XCTAssertEqual(HealthWriteBackLedgerKeys.wholeBpm(61.5), 62)
+        // A late second that moves a minute's mean within the same whole bpm leaves the hour untouched.
+        let a: [(ts: Int, bpm: Double)] = [(3600, 61.2), (3660, 70.0)]
+        let b: [(ts: Int, bpm: Double)] = [(3600, 60.8), (3660, 70.3)]
+        XCTAssertEqual(HealthWriteBackLedgerKeys.hourBlocks(a), HealthWriteBackLedgerKeys.hourBlocks(b))
+        let c: [(ts: Int, bpm: Double)] = [(3600, 62.2), (3660, 70.0)]
+        XCTAssertNotEqual(HealthWriteBackLedgerKeys.hourBlocks(a), HealthWriteBackLedgerKeys.hourBlocks(c))
     }
 
     func testHourBlockFingerprintIsOrderIndependent() {

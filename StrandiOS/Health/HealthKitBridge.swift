@@ -1256,7 +1256,9 @@ final class HealthKitBridge: ObservableObject {
         let allBuckets = await repo.hrBuckets(from: windowStart, to: nowTs, bucketSeconds: 60)
         let frontier = HealthWriteBackLedgerKeys.settledFrontier(
             nowTs: nowTs, newestBankedTs: allBuckets.map(\.ts).max().map { $0 + 59 })
+        // fork-perf: whole bpm, in the fingerprint and in the saved value alike.
         let buckets = allBuckets.filter { $0.ts + 60 <= frontier }
+            .map { (ts: $0.ts, bpm: HealthWriteBackLedgerKeys.wholeBpm($0.bpm)) }
         guard !buckets.isEmpty else { return }
         // fork-perf: ledger. Hour blocks: only hours whose minutes changed (normally the current one) are touched, and an
         // hour that only gained minutes after the last one written is extended instead of deleted and rewritten whole.
