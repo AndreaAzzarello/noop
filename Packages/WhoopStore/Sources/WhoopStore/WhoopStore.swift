@@ -76,6 +76,8 @@ public actor WhoopStore {
     var v18AuxRowsSincePrune: [String: Int] = [:]
     var stepDataRevision = StepDataRevisionIndex()
     let revisionInstanceToken = UUID().uuidString
+    /// fork-perf: pages of WAL after which SQLite checkpoints on its own; see `init(path:)`.
+    static let walAutoCheckpointPages = 4000
     /// fork-perf: counts the committed UPDATE / DELETE statements on the scored raw streams; see `ScoringMutationObserver`.
     let scoringMutations = ScoringMutationObserver()
     let dbWriter: any DatabaseWriter
@@ -119,6 +121,11 @@ public actor WhoopStore {
             try db.execute(sql: "PRAGMA cache_size = -16000")     // ~16 MB page cache
             try db.execute(sql: "PRAGMA mmap_size = 268435456")   // 256 MB memory-mapped I/O
             try db.execute(sql: "PRAGMA temp_store = MEMORY")
+            // fork-perf: checkpoint the WAL every ~16 MB (4,000 pages) instead of SQLite's default 1,000 (~4 MB). Each
+            // checkpoint copies the pages dirtied since the last one back into the database file, and the hot pages of
+            // the stream tables were being copied again every ~4 MB of log. The cost is a WAL that can sit near 16 MB
+            // between checkpoints; no stored data changes.
+            try db.execute(sql: "PRAGMA wal_autocheckpoint = \(WhoopStore.walAutoCheckpointPages)")
         }
         config.busyMode = .timeout(5)
         let pool = try await StoreOpenGate.shared.openAndMigrate(path: path, configuration: config)
