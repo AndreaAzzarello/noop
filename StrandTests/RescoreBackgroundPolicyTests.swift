@@ -166,4 +166,42 @@ final class RescoreBackgroundPolicyTests: XCTestCase {
         XCTAssertEqual(RescoreBackgroundPolicy.backgroundRestPerWorkSecond, 1.0)
         XCTAssertEqual(RescoreBackgroundPolicy.maxBackgroundRestSeconds, 30)
     }
+
+    // MARK: - resume spacing (fork-perf)
+
+    func testABackgroundResumeWaitsOutTheSpacing() {
+        XCTAssertTrue(RescoreBackgroundPolicy.shouldDeferResume(isBackground: true, passInProgress: false,
+                                                                secondsSinceLastAttempt: 30 * 60, debtUnproven: false))
+        XCTAssertFalse(RescoreBackgroundPolicy.shouldDeferResume(isBackground: true, passInProgress: false,
+                                                                 secondsSinceLastAttempt: 60 * 60, debtUnproven: false))
+    }
+
+    func testAnUnprovenDebtRetriesAfterTheCooldown() {
+        XCTAssertTrue(RescoreBackgroundPolicy.shouldDeferResume(isBackground: true, passInProgress: false,
+                                                                secondsSinceLastAttempt: 29 * 60, debtUnproven: true))
+        XCTAssertFalse(RescoreBackgroundPolicy.shouldDeferResume(isBackground: true, passInProgress: false,
+                                                                 secondsSinceLastAttempt: 30 * 60, debtUnproven: true))
+    }
+
+    func testTheForegroundAnUnknownAttemptAndARunningPassAreNeverSpaced() {
+        XCTAssertFalse(RescoreBackgroundPolicy.shouldDeferResume(isBackground: false, passInProgress: false,
+                                                                 secondsSinceLastAttempt: 10, debtUnproven: false))
+        XCTAssertFalse(RescoreBackgroundPolicy.shouldDeferResume(isBackground: true, passInProgress: false,
+                                                                 secondsSinceLastAttempt: nil, debtUnproven: false))
+        XCTAssertFalse(RescoreBackgroundPolicy.shouldDeferResume(isBackground: true, passInProgress: true,
+                                                                 secondsSinceLastAttempt: 10, debtUnproven: false))
+    }
+
+    func testTheNextTaskBeginsAtTheEndOfTheSpacing() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let started = now.timeIntervalSince1970 - 20 * 60
+        XCTAssertEqual(RescoreBackgroundPolicy.earliestBeginDate(lastAttemptStartedAt: started, debtUnproven: false, now: now),
+                       Date(timeIntervalSince1970: started + 3600))
+        XCTAssertEqual(RescoreBackgroundPolicy.earliestBeginDate(lastAttemptStartedAt: started, debtUnproven: true, now: now),
+                       Date(timeIntervalSince1970: started + 1800))
+        XCTAssertNil(RescoreBackgroundPolicy.earliestBeginDate(lastAttemptStartedAt: now.timeIntervalSince1970 - 2 * 3600,
+                                                               debtUnproven: false, now: now))
+        XCTAssertNil(RescoreBackgroundPolicy.earliestBeginDate(lastAttemptStartedAt: nil, debtUnproven: false, now: now))
+        XCTAssertNil(RescoreBackgroundPolicy.earliestBeginDate(lastAttemptStartedAt: 0, debtUnproven: false, now: now))
+    }
 }

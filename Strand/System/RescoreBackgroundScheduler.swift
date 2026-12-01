@@ -77,6 +77,9 @@ enum RescoreBackgroundScheduler {
     /// the deferral path, so repeated deferrals cannot keep a stale debt looking fresh.
     static let lastAttemptStartedAtKey = "noop.rescoreLastAttemptStartedAt"
 
+    /// fork-perf: true while the outstanding debt is unproven (an interrupted pass), not one a completed pass left.
+    static var isDebtUnproven: Bool { isRescoreOwed && !isOwedAfterCompletedPass }
+
     /// Seconds since the last pass started, nil if none was ever recorded.
     static var secondsSinceLastAttempt: Double? {
         let started = UserDefaults.standard.double(forKey: lastAttemptStartedAtKey)
@@ -339,6 +342,11 @@ enum RescoreBackgroundScheduler {
         // likely to be wearing the strap continuously.
         request.requiresNetworkConnectivity = false
         request.requiresExternalPower = false
+        // fork-perf: without a begin date iOS launched the task about every 30 min overnight on power, and each wake
+        // re-ran the owed pass. Not before the last attempt plus the same spacing a post-offload pass keeps.
+        request.earliestBeginDate = RescoreBackgroundPolicy.earliestBeginDate(
+            lastAttemptStartedAt: UserDefaults.standard.double(forKey: lastAttemptStartedAtKey),
+            debtUnproven: isDebtUnproven, now: Date())
         try? BGTaskScheduler.shared.submit(request)
     }
 

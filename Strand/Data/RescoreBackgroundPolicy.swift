@@ -139,4 +139,28 @@ enum RescoreBackgroundPolicy {
     /// Raised to 60 minutes after a day's counters showed ~2 background passes an hour at ~22 s CPU each (about 830 s a day
     /// in total); the next foreground still settles the debt at once, so only the trailing background score is later.
     static let backgroundSpacingSeconds: Double = 60 * 60
+
+    /// fork-perf: the least time between the starts of two background passes that RESUME a debt, the same spacing
+    /// `decide` applies to a post-offload pass. An unproven debt (a pass that was killed) retries after the shorter
+    /// cooldown; a debt left by a completed pass waits the full spacing.
+    static func resumeSpacingSeconds(debtUnproven: Bool) -> Double {
+        debtUnproven ? interruptedRetryCooldownSeconds : backgroundSpacingSeconds
+    }
+
+    /// fork-perf: whether a resume running in the background must wait. Before this, the processing task re-ran the
+    /// owed pass at every wake (about every 30 min overnight) because only the post-offload path consulted the policy.
+    /// Foreground and a pass already running are never spaced, and an unknown last attempt runs.
+    static func shouldDeferResume(isBackground: Bool, passInProgress: Bool,
+                                  secondsSinceLastAttempt: Double?, debtUnproven: Bool) -> Bool {
+        guard isBackground, !passInProgress, let since = secondsSinceLastAttempt, since >= 0 else { return false }
+        return since < resumeSpacingSeconds(debtUnproven: debtUnproven)
+    }
+
+    /// fork-perf: when the next processing task may begin: the last attempt's start plus the resume spacing, or nil when
+    /// that moment has passed (or no attempt is known) and the task may run at once.
+    static func earliestBeginDate(lastAttemptStartedAt: Double?, debtUnproven: Bool, now: Date) -> Date? {
+        guard let started = lastAttemptStartedAt, started > 0 else { return nil }
+        let date = Date(timeIntervalSince1970: started + resumeSpacingSeconds(debtUnproven: debtUnproven))
+        return date > now ? date : nil
+    }
 }

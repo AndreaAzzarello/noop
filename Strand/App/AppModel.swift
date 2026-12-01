@@ -723,6 +723,19 @@ final class AppModel: ObservableObject {
         // A pass already running here holds the owed mark itself and settles it when it finishes; forcing
         // another would only queue a second full pass behind it.
         guard RescoreBackgroundScheduler.isRescoreOwed, !intelligence.passInProgress else { return }
+        // fork-perf: in the background the resume keeps the spacing a post-offload pass keeps. The debt stays owed and the
+        // processing task is re-armed for the end of the spacing; the foreground never waits.
+        if RescoreBackgroundPolicy.shouldDeferResume(
+            isBackground: RescoreBackgroundScheduler.isBackgrounded, passInProgress: intelligence.passInProgress,
+            secondsSinceLastAttempt: RescoreBackgroundScheduler.secondsSinceLastAttempt,
+            debtUnproven: RescoreBackgroundScheduler.isDebtUnproven) {
+            ForkEnergyCounters.shared.note(.rescoreResumeSpaced) // fork-perf: TEMP
+            live.append(log: "re-score: resume deferred, the last pass started too recently for a background resume")
+            #if os(iOS)
+            RescoreBackgroundScheduler.schedule()
+            #endif
+            return
+        }
         // #2238: force only when the debt is UNPROVEN — an interrupted pass, whose watermark was
         // deliberately never advanced. A pass that COMPLETED and was merely outvoted by a token recorded
         // mid-pass did advance it, so asking the fingerprint is a real question with a real answer, and a

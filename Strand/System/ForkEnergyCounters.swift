@@ -54,6 +54,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rlCpuMs, rlCpuBleMs, rlCpuBgMs, rlWillChange
         // Re-score passes that returned at a gate (nothing new since the last run); their CPU is not in cpuRescoreMs.
         case rescoreGateSkipped
+        // fork-perf: TEMP: a background resume that waited out the spacing instead of running.
+        case rescoreResumeSpaced
         // The Night card: its load task started, its load finished, its content appeared on screen.
         case nightCardTask, nightCardLoaded, nightCardShown, nightCardSeeded
         // The Night card resolved a span that ends today while the cached day (`repo.today`) has no sleep total: the store
