@@ -36,7 +36,7 @@ final class CollectorStandardHRContactTests: XCTestCase {
         let collector = Collector(store: store, deviceId: "whoop-5")
 
         var contact = StandardHRContact.supportedNotDetected
-        for ts in 1_750_000_000..<1_750_000_030 {
+        for ts in 1_750_000_000..<(1_750_000_000 + StandardHRFlushPolicy.maxRows) {
             collector.ingestStandardHR(hr: 0, rr: [], contact: contact, at: ts)
             contact = contact == .supportedNotDetected ? .supportedDetected : .supportedNotDetected
         }
@@ -46,7 +46,7 @@ final class CollectorStandardHRContactTests: XCTestCase {
         guard let inserted = store.inserted.first else { return }
         XCTAssertTrue(inserted.hr.isEmpty)
         XCTAssertTrue(inserted.rr.isEmpty)
-        XCTAssertEqual(inserted.events.count, 30)
+        XCTAssertEqual(inserted.events.count, StandardHRFlushPolicy.maxRows)
     }
 
     /// The other half of the same rule, and the one that made the repin necessary: a run of identical
@@ -59,7 +59,7 @@ final class CollectorStandardHRContactTests: XCTestCase {
         for ts in 1_750_000_000..<1_750_000_030 {
             collector.ingestStandardHR(hr: 0, rr: [], contact: .supportedNotDetected, at: ts)
         }
-        // One event never reaches the 30-item auto-flush threshold, so nothing has been written yet.
+        // One event never reaches the auto-flush threshold, so nothing has been written yet.
         XCTAssertTrue(store.inserted.isEmpty)
 
         await collector.flushStandardHR()
@@ -124,5 +124,48 @@ final class CollectorStandardHRContactTests: XCTestCase {
         XCTAssertEqual(store.inserted.flatMap(\.rr).map(\.srcChannel),
                        [.whoop5Standard, .whoop4Standard, nil])
         XCTAssertEqual(store.inserted.flatMap(\.rr).map(\.rrMs), [1000, 1001, 1002])
+    }
+
+    // MARK: - time-based cadence (fork-perf)
+
+    func testThirtyRowsNoLongerFlushButTheWindowEndsAtOneTwentySeconds() async {
+        let store = CaptureStore()
+        var clock: TimeInterval = 1_000
+        let collector = Collector(store: store, deviceId: "whoop-5", monotonic: { clock })
+        for ts in 1_750_000_000..<1_750_000_030 {
+            collector.ingestStandardHR(hr: 60, rr: [800], at: ts)
+            clock += 1
+        }
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertTrue(store.inserted.isEmpty, "60 buffered rows after 30 s must wait")
+
+        clock = 1_000 + StandardHRFlushPolicy.maxSeconds
+        collector.ingestStandardHR(hr: 61, rr: [], at: 1_750_000_031)
+        for _ in 0..<10 where store.inserted.isEmpty { await Task.yield() }
+        XCTAssertEqual(store.inserted.count, 1)
+        XCTAssertEqual(store.inserted.first?.hr.count, 31)
+    }
+
+    func testAFlushStartsANewWindow() async {
+        let store = CaptureStore()
+        var clock: TimeInterval = 1_000
+        let collector = Collector(store: store, deviceId: "whoop-5", monotonic: { clock })
+        collector.ingestStandardHR(hr: 60, rr: [], at: 1_750_000_000)
+        await collector.flushStandardHR()
+        XCTAssertEqual(store.inserted.count, 1)
+
+        clock += 500 // a long quiet gap must not make the next single row look overdue
+        collector.ingestStandardHR(hr: 60, rr: [], at: 1_750_000_500)
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertEqual(store.inserted.count, 1)
+    }
+
+    func testPolicyFlushesOnRowsOrTimeAndNeverOnAnEmptyBuffer() {
+        XCTAssertFalse(StandardHRFlushPolicy.shouldFlush(pendingRows: 0, secondsSinceWindowStart: 999))
+        XCTAssertFalse(StandardHRFlushPolicy.shouldFlush(pendingRows: 29, secondsSinceWindowStart: 119.9))
+        XCTAssertTrue(StandardHRFlushPolicy.shouldFlush(pendingRows: 1, secondsSinceWindowStart: 120))
+        XCTAssertTrue(StandardHRFlushPolicy.shouldFlush(pendingRows: 300, secondsSinceWindowStart: 0))
+        XCTAssertFalse(StandardHRFlushPolicy.shouldFlush(pendingRows: 299, secondsSinceWindowStart: nil))
+        XCTAssertFalse(StandardHRFlushPolicy.shouldFlush(pendingRows: 5, secondsSinceWindowStart: -30), "a clock step back never flushes by time")
     }
 }

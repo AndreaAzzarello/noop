@@ -33,7 +33,7 @@ final class StandardHRLifecyclePersistenceTests: XCTestCase {
         )
         let manager = BLEManager(state: LiveState(), collector: collector)
 
-        // Three accepted rows are intentionally below the 30-row cadence threshold. The invalid values
+        // Three accepted rows are intentionally below the cadence threshold. The invalid values
         // prove that the host-receipt line reports Collector's accepted/rejected split, not input totals.
         collector.ingestStandardHR(hr: 72, rr: [800, 100, 900], at: 1_750_000_000)
         XCTAssertEqual(store.offeredHRRows + store.offeredRRRows, 0)

@@ -33,6 +33,25 @@ struct CollectorPolicy {
     static let `default` = CollectorPolicy(maxFrames: 64, maxInterval: 30, maxPreClockFrames: 4096)
 }
 
+/// fork-perf: when the buffered standard 0x2A37 HR/RR/contact rows are written. They used to be written every ~30 rows
+/// (about every 23 s: ~157 commits an hour, each dirtying ~15 pages). Now at the first of 120 s since the buffer started
+/// filling or 300 rows. The flushes on disconnect, on leaving the foreground and on termination are unchanged. The most a
+/// killed process can lose is therefore ~120 s of live HR/RR: the strap keeps every second and the offload inserts what
+/// is missing, and the live UI and Smart Wake read the in-memory buffer, not the store.
+enum StandardHRFlushPolicy {
+    static let maxRows = 300
+    static let maxSeconds: TimeInterval = 120
+
+    /// `secondsSinceWindowStart` is nil while nothing is buffered. A clock that stepped backwards (negative) never flushes
+    /// by time, only by rows.
+    static func shouldFlush(pendingRows: Int, secondsSinceWindowStart: TimeInterval?) -> Bool {
+        guard pendingRows > 0 else { return false }
+        if pendingRows >= maxRows { return true }
+        guard let seconds = secondsSinceWindowStart, seconds >= 0 else { return false }
+        return seconds >= maxSeconds
+    }
+}
+
 /// Buffers complete (reassembled) frames and periodically persists them:
 /// parse → extractStreams(clockRef) → store.insert (DECODED FIRST, durable) →
 /// store.enqueueRawBatch (raw, transient outbox) → clear buffer.
@@ -110,6 +129,8 @@ final class Collector {
     /// Standard 0x2A37 HR/RR/contact buffer — the reliable, always-on stream, recorded continuously
     /// (independent of the custom realtime stream or which screen is open).
     private var stdHR: [HRSample] = []
+    /// fork-perf: when the standard-HR buffer started filling (nil while empty); see `StandardHRFlushPolicy`.
+    private var stdWindowStartedAt: TimeInterval?
     private var stdRR: [RRInterval] = []
     private var stdContact: [WhoopEvent] = []
     /// Last contact state buffered, so only transitions are recorded. See `shouldRecordContact`.
@@ -287,7 +308,7 @@ final class Collector {
     // MARK: - Standard 0x2A37 HR/RR (continuous recording)
 
     /// Buffer one standard Heart-Rate-Measurement reading. No clock correlation needed —
-    /// these carry a wall-clock `ts` directly. Auto-flushes ~every 30 readings (~30s).
+    /// these carry a wall-clock `ts` directly. Auto-flushes by `StandardHRFlushPolicy` (120 s or 300 rows).
     func ingestStandardHR(hr: Int, rr: [Int], contact: StandardHRContact? = nil,
                           family: DeviceFamily? = nil, at ts: Int) {
         let acceptedHR = (30...220).contains(hr) ? 1 : 0
@@ -314,7 +335,10 @@ final class Collector {
             detailed: hostReceivedDetail()) {
             log?(line)
         }
-        if stdHR.count + stdRR.count + stdContact.count >= 30 {
+        let pendingStd = stdHR.count + stdRR.count + stdContact.count
+        if pendingStd > 0, stdWindowStartedAt == nil { stdWindowStartedAt = monotonic() }
+        if StandardHRFlushPolicy.shouldFlush(pendingRows: pendingStd,
+                                             secondsSinceWindowStart: stdWindowStartedAt.map { monotonic() - $0 }) {
             Task { @MainActor in await self.flushStandardHR(reason: .cadence) }
         }
     }
@@ -328,6 +352,7 @@ final class Collector {
         }
         guard !stdHR.isEmpty || !stdRR.isEmpty || !stdContact.isEmpty else { return }
         let hr = stdHR, rr = stdRR, contact = stdContact
+        stdWindowStartedAt = nil // fork-perf: the next buffered row starts a new window
         stdHR.removeAll(keepingCapacity: true)
         stdRR.removeAll(keepingCapacity: true)
         stdContact.removeAll(keepingCapacity: true)
@@ -362,6 +387,7 @@ final class Collector {
             stdRR.insert(contentsOf: rr, at: 0)
             stdContact.insert(contentsOf: contact, at: 0)
             stdInsertFailures += 1
+            stdWindowStartedAt = monotonic() // fork-perf: back off a full window before the retry, not on the next row
             log?(LivePersistTrace.standardHRRebufferedForRetryLine(
                 reason: reason, attemptedHRRows: hr.count, attemptedRRRows: rr.count,
                 pendingHRRows: stdHR.count, pendingRRRows: stdRR.count,
