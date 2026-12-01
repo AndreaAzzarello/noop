@@ -383,3 +383,23 @@ struct HealthWriteBackDeleteError: LocalizedError {
                table: "Fork")
     }
 }
+
+/// fork-perf: when the app last wrote (saved or deleted) each Health type. Our own write wakes the `HKObserverQuery` of that
+/// type, and the anchored query filters our samples out, so the wake finds nothing; a wake that lands within `window` of
+/// our own write to the same type is skipped without the query and without moving the anchor. Pure, so tests pin it.
+struct HealthOwnWriteGate {
+    /// Long enough for the observer to be delivered after the write that caused it.
+    static let window: TimeInterval = 15
+
+    private var last: [String: Date] = [:]
+
+    mutating func note(_ identifier: String, at date: Date) { last[identifier] = date }
+
+    /// True when a wake for `identifier` at `date` follows our own write to it by less than `window`. A clock that moved
+    /// backwards (negative age) never matches, so a wake is never skipped for good.
+    func isSelfWake(_ identifier: String, at date: Date) -> Bool {
+        guard let written = last[identifier] else { return false }
+        let age = date.timeIntervalSince(written)
+        return age >= 0 && age < Self.window
+    }
+}

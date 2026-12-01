@@ -464,3 +464,30 @@ final class HealthWriteBackLedgerTests: XCTestCase {
         XCTAssertNotEqual(fp(), fp(end: 2100))
     }
 }
+
+// MARK: own-write gate (fork-perf)
+
+final class HealthOwnWriteGateTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_000_000)
+
+    func testAWakeRightAfterOurWriteToTheSameTypeIsSkipped() {
+        var g = HealthOwnWriteGate()
+        g.note("hr", at: t0)
+        XCTAssertTrue(g.isSelfWake("hr", at: t0.addingTimeInterval(2)))
+        XCTAssertTrue(g.isSelfWake("hr", at: t0.addingTimeInterval(14.9)))
+    }
+
+    func testALaterWakeAnotherTypeOrNoWriteIsNotSkipped() {
+        var g = HealthOwnWriteGate()
+        XCTAssertFalse(g.isSelfWake("hr", at: t0))
+        g.note("hr", at: t0)
+        XCTAssertFalse(g.isSelfWake("hr", at: t0.addingTimeInterval(15)))
+        XCTAssertFalse(g.isSelfWake("sleep", at: t0.addingTimeInterval(1)))
+    }
+
+    func testAClockMovedBackwardsNeverSkips() {
+        var g = HealthOwnWriteGate()
+        g.note("hr", at: t0)
+        XCTAssertFalse(g.isSelfWake("hr", at: t0.addingTimeInterval(-5)))
+    }
+}

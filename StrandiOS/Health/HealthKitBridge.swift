@@ -322,6 +322,9 @@ final class HealthKitBridge: ObservableObject {
     /// Long-lived observer queries, retained so HealthKit doesn't tear them down. Keyed by the sample
     /// type's identifier so a second `enableLiveDelivery()` call replaces rather than duplicates.
     private var observerQueries: [String: HKObserverQuery] = [:]
+    /// fork-perf: when we last wrote each type; see `HealthOwnWriteGate`.
+    private var ownWrites = HealthOwnWriteGate()
+    private func noteOwnWrite(_ type: HKObjectType) { ownWrites.note(type.identifier, at: Date()) }
 
     /// Register one `HKObserverQuery` per scored read type and turn on hourly background delivery, so
     /// new Apple Watch data is ingested continuously. Each observer's update handler runs an anchored
@@ -396,6 +399,12 @@ final class HealthKitBridge: ObservableObject {
         // cuts the work per wake, not the wakes — this is what shows whether the wake itself is the cost.
         HealthSyncStats.recordWake()
         ForkEnergyCounters.shared.note(.hkObserverWake) // fork-perf: TEMP
+        // fork-perf: our own write to this type woke the observer; the anchored query would filter our samples out and
+        // find nothing. Skip it, and leave the anchor where it is (a later real wake reads from it as before).
+        if ownWrites.isSelfWake(type.identifier, at: Date()) {
+            ForkEnergyCounters.shared.note(.hkObserverSelfWakeSkipped) // fork-perf: TEMP
+            return
+        }
         let (touched, newAnchor) = await fetchTouchedDayWindow(type: type)
         // No new samples since the last anchor (a spurious wake): nothing to ingest, so advancing the
         // anchor now loses nothing and skips a redundant re-query next wake.
@@ -1120,6 +1129,7 @@ final class HealthKitBridge: ObservableObject {
             // fork-perf: a locked store defers the pass; it is not a refusal and must not invalidate the ledger.
             try deferIfLocked(outcome, ledger: ledger, section: .vitals, deletedSoFar: vitalsDeletedSoFar)
             var deleted: Int?
+            noteOwnWrite(type)
             if case .deleted(let n) = outcome { deleted = n; vitalsDeletedSoFar += n }
             if deleted == nil { ledgerDeleteFailed = true; failedDeleteTypes.insert(type) }
             ForkEnergyCounters.shared.note(.hkVitalsDeleted, by: deleted ?? 0) // fork-perf: TEMP
@@ -1134,6 +1144,7 @@ final class HealthKitBridge: ObservableObject {
                 ForkEnergyCounters.shared.note(.hkSaveFailed) // fork-perf: TEMP
                 throw error
             }
+            for type in Set(savable.map(\.type)) { noteOwnWrite(type) }
             ForkEnergyCounters.shared.note(.hkVitalsWritten, by: savable.count) // fork-perf: TEMP
         }
         try ledger.settleOrFail(ledgerPlan, deleteFailed: ledgerDeleteFailed)
@@ -1207,6 +1218,7 @@ final class HealthKitBridge: ObservableObject {
             HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: keys),
         ])
         let outcome = await HealthWriteBackLedgerHK.delete(store, of: type, predicate: pred) // fork-perf: ledger (was try?)
+        noteOwnWrite(type)
         try deferIfLocked(outcome, ledger: ledger, section: .sleep, deletedSoFar: 0) // fork-perf: locked store defers the pass
         var deleted: Int?
         if case .deleted(let n) = outcome { deleted = n }
@@ -1219,6 +1231,7 @@ final class HealthKitBridge: ObservableObject {
             ForkEnergyCounters.shared.note(.hkSaveFailed) // fork-perf: TEMP
             throw error
         }
+        noteOwnWrite(type)
         ForkEnergyCounters.shared.note(.hkSleepWritten, by: samples.count) // fork-perf: TEMP
         try ledger.settleOrFail(ledgerPlan, deleteFailed: false)
     }
@@ -1287,6 +1300,7 @@ final class HealthKitBridge: ObservableObject {
             let tails = await HealthWriteBackLedgerHK.deleteHeartRateTails(store, type: type, append: hrPass.append)
             hrDelete = (hrDelete.deleted + tails.deleted, tails.outcome == .deleted(tails.deleted) ? hrDelete.outcome : tails.outcome)
         }
+        noteOwnWrite(type) // fork-perf: the delete wakes the observer too
         try deferIfLocked(hrDelete.outcome, ledger: ledger, section: .heartRate, deletedSoFar: hrDelete.deleted) // fork-perf: locked store defers the pass
         let hrDeleteFailed = hrDelete.outcome == .failed
         ForkEnergyCounters.shared.note(.hkHeartRateDeleted, by: hrDelete.deleted) // fork-perf: TEMP
@@ -1322,6 +1336,7 @@ final class HealthKitBridge: ObservableObject {
                 ForkEnergyCounters.shared.note(.hkSaveFailed) // fork-perf: TEMP
                 throw error
             }
+            noteOwnWrite(type)
             lastSaved = max(lastSaved, chunkTs.last ?? lastSaved)
             // Per chunk on purpose: a first run writes ~20k samples in 5000-sample chunks and each chunk must
             // bank its progress, or a pass killed in the background restarts from day one every time. Only the
@@ -1498,6 +1513,8 @@ final class HealthKitBridge: ObservableObject {
                 if !extras.isEmpty { try await builder.addSamples(extras) }
                 try await builder.endCollection(at: end)
                 let workout = try await builder.finishWorkout()
+                noteOwnWrite(HKObjectType.workoutType())
+                for sample in extras { noteOwnWrite(sample.sampleType) }
 
                 // #2340: workout route write-back. Load the encoded polyline and its original point
                 // measurements from the Apple-only side-store and attach them to the finished workout.

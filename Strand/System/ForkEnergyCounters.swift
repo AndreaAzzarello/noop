@@ -16,6 +16,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
     enum Counter: String, CaseIterable, Codable {
         case offloadCompleted, bleReconnect
         case hkObserverWake, hkObserverEmptyWake, hkObserverCoalesced
+        // fork-perf: TEMP: observer wakes skipped because they followed our own write to the same type.
+        case hkObserverSelfWakeSkipped
         case hkSync, hkSyncMs
         case writeBack, writeBackMs
         case hkVitalsWritten, hkVitalsDeleted
