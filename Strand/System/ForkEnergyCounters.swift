@@ -67,6 +67,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case nightCardSpanWithoutFigures
         // fork-perf: TEMP: the card had a span and figures, but the span does not count as today's (sleepIsToday false).
         case nightCardNoTodaySpan
+        // fork-perf: TEMP: the span ended today but `repo.today` holds another day's figures (the residual case; expected 0).
+        case nightCardFiguresDayMismatch
         // Repository refreshes started to close that window: right after the re-score banks the sessions
         // (`rescoreEarlyRefresh`), and on return to the foreground when the store's newest sleep outran the cache
         // (`fgStaleSleepRefresh`).

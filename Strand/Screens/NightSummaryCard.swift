@@ -431,9 +431,17 @@ struct NightSummaryCard: View {
             let pass = IntelligenceEngine.passDiagnostic
             NSLog("NightSummaryCard: span ends today but repo.today has no total (day=\(today?.day ?? "nil"), phase=\(pass.phase), computing=\(pass.computing))")
         }
-        // fork-perf: TEMP: a span exists, yet it does not count as today's while `repo.today` holds a total.
-        if span != nil, !inputs.sleepIsToday, today?.totalSleepMin != nil {
-            ForkEnergyCounters.shared.note(.nightCardNoTodaySpan)
+        // fork-perf: TEMP: a span exists, yet it does not count as today's while `repo.today` holds a total. Split by cause:
+        // a span that ended before today is the expected case (the card hides yesterday's night); a span that ended today
+        // against figures of another day would hide a real night, so it is logged always-on (rare event).
+        if let end = span?.end, !inputs.sleepIsToday, today?.totalSleepMin != nil {
+            if Calendar.current.isDate(Date(timeIntervalSince1970: Double(end)), inSameDayAs: now) {
+                ForkEnergyCounters.shared.note(.nightCardFiguresDayMismatch)
+                let pass = IntelligenceEngine.passDiagnostic
+                NSLog("NightSummaryCard: span ends today but figures belong to another day (figures=\(today?.day ?? "nil"), wake=\(wakeDay ?? "nil"), phase=\(pass.phase), computing=\(pass.computing))")
+            } else {
+                ForkEnergyCounters.shared.note(.nightCardNoTodaySpan)
+            }
         }
         return (NightSummary.make(inputs), wakeDay)
     }
