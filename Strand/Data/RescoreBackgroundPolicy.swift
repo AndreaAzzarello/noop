@@ -140,6 +140,14 @@ enum RescoreBackgroundPolicy {
     /// in total); the next foreground still settles the debt at once, so only the trailing background score is later.
     static let backgroundSpacingSeconds: Double = 60 * 60
 
+    /// fork-perf: whether the outstanding debt comes from a pass that started and never finished (killed), as opposed to a
+    /// debt a deferral recorded without any pass running. Only the first deserves the short retry cooldown: a deferral
+    /// means a pass completed recently and new rows merely arrived inside its spacing. A missing completion time counts
+    /// as "never completed", the conservative direction (the shorter cooldown, as before).
+    static func isPassInterrupted(owed: Bool, lastAttemptStartedAt: Double, lastPassCompletedAt: Double) -> Bool {
+        owed && lastAttemptStartedAt > 0 && lastAttemptStartedAt > lastPassCompletedAt
+    }
+
     /// fork-perf: the least time between the starts of two background passes that RESUME a debt, the same spacing
     /// `decide` applies to a post-offload pass. An unproven debt (a pass that was killed) retries after the shorter
     /// cooldown; a debt left by a completed pass waits the full spacing.

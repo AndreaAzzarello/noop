@@ -192,6 +192,24 @@ final class RescoreBackgroundPolicyTests: XCTestCase {
                                                                  secondsSinceLastAttempt: 10, debtUnproven: false))
     }
 
+    func testOnlyAPassThatStartedAndNeverFinishedIsInterrupted() {
+        // started after the last completion: killed mid-run
+        XCTAssertTrue(RescoreBackgroundPolicy.isPassInterrupted(owed: true, lastAttemptStartedAt: 2_000, lastPassCompletedAt: 1_000))
+        // no completion ever recorded: conservative, treated as interrupted
+        XCTAssertTrue(RescoreBackgroundPolicy.isPassInterrupted(owed: true, lastAttemptStartedAt: 2_000, lastPassCompletedAt: 0))
+        // the last pass finished; the debt is a deferral's
+        XCTAssertFalse(RescoreBackgroundPolicy.isPassInterrupted(owed: true, lastAttemptStartedAt: 1_000, lastPassCompletedAt: 2_000))
+        XCTAssertFalse(RescoreBackgroundPolicy.isPassInterrupted(owed: false, lastAttemptStartedAt: 2_000, lastPassCompletedAt: 1_000))
+        XCTAssertFalse(RescoreBackgroundPolicy.isPassInterrupted(owed: true, lastAttemptStartedAt: 0, lastPassCompletedAt: 0))
+    }
+
+    func testADeferredDebtWaitsTheFullSpacingButAKilledPassRetriesSooner() {
+        let deferral = RescoreBackgroundPolicy.isPassInterrupted(owed: true, lastAttemptStartedAt: 1_000, lastPassCompletedAt: 2_000)
+        XCTAssertEqual(RescoreBackgroundPolicy.resumeSpacingSeconds(debtUnproven: deferral), 3600)
+        let killed = RescoreBackgroundPolicy.isPassInterrupted(owed: true, lastAttemptStartedAt: 2_000, lastPassCompletedAt: 1_000)
+        XCTAssertEqual(RescoreBackgroundPolicy.resumeSpacingSeconds(debtUnproven: killed), 1800)
+    }
+
     func testTheNextTaskBeginsAtTheEndOfTheSpacing() {
         let now = Date(timeIntervalSince1970: 1_000_000)
         let started = now.timeIntervalSince1970 - 20 * 60

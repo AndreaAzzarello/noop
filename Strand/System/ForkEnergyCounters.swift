@@ -58,6 +58,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rescoreGateSkipped
         // fork-perf: TEMP: a background resume that waited out the spacing instead of running.
         case rescoreResumeSpaced
+        // fork-perf: TEMP: of those, the ones whose debt a deferral recorded (no pass was killed), which now wait the full 60 min.
+        case rescoreResumeSpacedDeferral
         // The Night card: its load task started, its load finished, its content appeared on screen.
         case nightCardTask, nightCardLoaded, nightCardShown, nightCardSeeded
         // The Night card resolved a span that ends today while the cached day (`repo.today`) has no sleep total: the store

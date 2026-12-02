@@ -77,8 +77,20 @@ enum RescoreBackgroundScheduler {
     /// the deferral path, so repeated deferrals cannot keep a stale debt looking fresh.
     static let lastAttemptStartedAtKey = "noop.rescoreLastAttemptStartedAt"
 
+    /// fork-perf: when the last pass reached its end (unix seconds), settled or not.
+    static let lastPassCompletedAtKey = "noop.rescoreLastPassCompletedAt"
+
     /// fork-perf: true while the outstanding debt is unproven (an interrupted pass), not one a completed pass left.
     static var isDebtUnproven: Bool { isRescoreOwed && !isOwedAfterCompletedPass }
+
+    /// fork-perf: a pass started and never finished. Drives the resume SPACING only (30 min for a killed pass, 60 min for
+    /// a debt a deferral recorded); `isDebtUnproven` still decides forced versus fingerprint-gated.
+    static var isPassInterrupted: Bool {
+        RescoreBackgroundPolicy.isPassInterrupted(
+            owed: isRescoreOwed,
+            lastAttemptStartedAt: UserDefaults.standard.double(forKey: lastAttemptStartedAtKey),
+            lastPassCompletedAt: UserDefaults.standard.double(forKey: lastPassCompletedAtKey))
+    }
 
     /// Seconds since the last pass started, nil if none was ever recorded.
     static var secondsSinceLastAttempt: Double? {
@@ -146,6 +158,7 @@ enum RescoreBackgroundScheduler {
             // byte-identical to the one that just ran.
             UserDefaults.standard.setIfChanged(true, forKey: owedAfterCompletedPassKey)
         }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastPassCompletedAtKey)
         if seconds.isFinite, seconds > 0 {
             UserDefaults.standard.set(seconds, forKey: lastPassSecondsKey)
         }
@@ -346,7 +359,7 @@ enum RescoreBackgroundScheduler {
         // re-ran the owed pass. Not before the last attempt plus the same spacing a post-offload pass keeps.
         request.earliestBeginDate = RescoreBackgroundPolicy.earliestBeginDate(
             lastAttemptStartedAt: UserDefaults.standard.double(forKey: lastAttemptStartedAtKey),
-            debtUnproven: isDebtUnproven, now: Date())
+            debtUnproven: isPassInterrupted, now: Date())
         try? BGTaskScheduler.shared.submit(request)
     }
 

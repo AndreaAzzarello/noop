@@ -728,8 +728,9 @@ final class AppModel: ObservableObject {
         if RescoreBackgroundPolicy.shouldDeferResume(
             isBackground: RescoreBackgroundScheduler.isBackgrounded, passInProgress: intelligence.passInProgress,
             secondsSinceLastAttempt: RescoreBackgroundScheduler.secondsSinceLastAttempt,
-            debtUnproven: RescoreBackgroundScheduler.isDebtUnproven) {
+            debtUnproven: RescoreBackgroundScheduler.isPassInterrupted) {
             ForkEnergyCounters.shared.note(.rescoreResumeSpaced) // fork-perf: TEMP
+            if RescoreBackgroundScheduler.isDebtUnproven { ForkEnergyCounters.shared.note(.rescoreResumeSpacedDeferral) } // fork-perf: TEMP
             live.append(log: "re-score: resume deferred, the last pass started too recently for a background resume")
             #if os(iOS)
             RescoreBackgroundScheduler.schedule()
