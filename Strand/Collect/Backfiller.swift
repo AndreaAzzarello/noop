@@ -14,6 +14,8 @@ protocol BackfillStoreWriting: AnyObject {
             spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
     func enqueueRawBatch(_ meta: RawBatchMeta, frames: [[UInt8]]) async throws
     func setCursor(_ name: String, _ value: Int) async throws
+    /// fork-perf: TEMP measurement; test doubles answer 0 through the extension below.
+    func walPagesWrittenTotal() async -> Int
     func cursor(_ name: String) async throws -> Int?
     /// fork-perf: `insert` plus the cursor write in ONE transaction (see `WhoopStore.insert(_:deviceId:cursorName:cursorValue:)`).
     @discardableResult
@@ -23,6 +25,8 @@ protocol BackfillStoreWriting: AnyObject {
 }
 
 extension BackfillStoreWriting {
+    func walPagesWrittenTotal() async -> Int { 0 }
+
     /// fork-perf: the two-step order for a store that has no single-transaction form (test doubles).
     @discardableResult
     func insert(_ streams: Streams, deviceId: String, cursorName: String, cursorValue: Int) async throws
@@ -911,6 +915,7 @@ final class Backfiller {
             ForkMainCPU.end(forkChunk) // fork-perf: TEMP
             do {
                 let forkDiskW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
+                let forkWalPages0 = await store.walPagesWrittenTotal() // fork-perf: TEMP
                 // fork-perf: with nothing left that can still fail before the ack (no reject archive, no raw batch, no
                 // earlier stall), the `strap_trim` cursor is committed WITH the rows: one transaction, not two. The ack
                 // still goes out only after this returns. Otherwise the cursor stays a separate write after those
@@ -924,6 +929,7 @@ final class Backfiller {
                     counts = try await store.insert(decoded, deviceId: deviceId)
                 }
                 ForkEnergyCounters.shared.noteDiskW(.diskWChunkBytes, commits: .diskWChunkCommits, since: forkDiskW) // fork-perf: TEMP
+                ForkEnergyCounters.shared.note(.diskWChunkWalPages, by: max(0, await store.walPagesWrittenTotal() - forkWalPages0)) // fork-perf: TEMP
                 let forkBanked = ForkMainCPU.begin(.chunkBanked) // fork-perf: TEMP
                 onBankedOffload(counts)
                 ForkMainCPU.end(forkBanked) // fork-perf: TEMP

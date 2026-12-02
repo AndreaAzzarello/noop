@@ -13,6 +13,11 @@ protocol StoreWriting: AnyObject {
         -> (hr: Int, rr: Int, events: Int, battery: Int,
             spo2: Int, skinTemp: Int, resp: Int, gravity: Int)
     func enqueueRawBatch(_ meta: RawBatchMeta, frames: [[UInt8]]) async throws
+    /// fork-perf: TEMP measurement; test doubles answer 0 through the extension below.
+    func walPagesWrittenTotal() async -> Int
+}
+extension StoreWriting {
+    func walPagesWrittenTotal() async -> Int { 0 }
 }
 extension WhoopStore: StoreWriting {}
 
@@ -375,8 +380,10 @@ final class Collector {
         }
         do {
             let forkDiskW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
+            let forkWalPages0 = await store.walPagesWrittenTotal() // fork-perf: TEMP
             let inserted = try await store.insert(Streams(hr: hr, rr: rr, events: contact), deviceId: deviceId)
             ForkEnergyCounters.shared.noteDiskW(.diskWStdHRBytes, commits: .diskWStdHRCommits, since: forkDiskW) // fork-perf: TEMP
+            ForkEnergyCounters.shared.note(.diskWStdHRWalPages, by: max(0, await store.walPagesWrittenTotal() - forkWalPages0)) // fork-perf: TEMP
             stdInsertFailures = 0
             onBanked?(inserted)
             log?(LivePersistTrace.standardHRFlushSucceededLine(

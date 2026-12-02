@@ -165,6 +165,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case diskWProcessBytes
         case diskWChunkBytes, diskWChunkCommits, diskWCursorBytes, diskWCursorCommits
         case diskWStdHRBytes, diskWStdHRCommits, diskWRealtimeBytes, diskWRealtimeCommits
+        // fork-perf: TEMP: pages the offload chunk / standard-HR commits appended (`WhoopStore.walPagesWrittenTotal`), to read against the bytes above.
+        case diskWChunkWalPages, diskWStdHRWalPages
         case diskWRescoreBytes, diskWRescoreCommits
         // Nights whose sleep rows a re-score pass wrote, and nights it left alone because they were reused from the cache.
         case rescoreNightsPersisted, rescoreNightsPersistSkipped

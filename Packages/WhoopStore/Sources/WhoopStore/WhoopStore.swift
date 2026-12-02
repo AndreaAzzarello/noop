@@ -1,5 +1,8 @@
 import Foundation
 import GRDB
+#if canImport(SQLite3)
+import SQLite3
+#endif
 import WhoopProtocol
 
 /// OpenWhoop persistence library — decoded streams are durable; raw frames are a
@@ -212,6 +215,23 @@ public actor WhoopStore {
 
     /// Non-async so GRDB's synchronous `writeWithoutTransaction` overload is chosen (mirrors the
     /// syncRead/syncWrite pattern). Runs on the actor's executor, off the main thread.
+    /// fork-perf: pages the writer connection has written to the database or its WAL since it opened
+    /// (`SQLITE_DBSTATUS_CACHE_WRITE`), cumulative. Read before and after a commit, the difference is the pages that commit
+    /// appended, which separates "pages per commit" from checkpoint copies in the process-wide write counters.
+    /// 0 where the SQLite C API is not importable (Linux builds of this package).
+    public func walPagesWrittenTotal() async -> Int {
+        #if canImport(SQLite3)
+        return (try? await dbWriter.writeWithoutTransaction { db -> Int in
+            var current: Int32 = 0, highwater: Int32 = 0
+            guard sqlite3_db_status(db.sqliteConnection, SQLITE_DBSTATUS_CACHE_WRITE, &current, &highwater, 0) == SQLITE_OK
+            else { return 0 }
+            return Int(current)
+        }) ?? 0
+        #else
+        return 0
+        #endif
+    }
+
     private func checkpointWALImpl() throws {
         try dbWriter.writeWithoutTransaction { db in
             try db.execute(sql: "PRAGMA wal_checkpoint(TRUNCATE)")
