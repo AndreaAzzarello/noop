@@ -310,7 +310,10 @@ enum FolderBackup {
         // #1807: an oversize write still WROTE the file, so it is a success here. The folder sync has
         // nowhere to surface a warning and must not report failure for a backup that exists — the
         // interactive export is where the user is told, because that is where they can act on it.
-        switch await DataBackup.writeBackup(checkpoint: checkpoint, to: dest) {
+        let forkBackupW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
+        let result = await DataBackup.writeBackup(checkpoint: checkpoint, to: dest)
+        ForkEnergyCounters.shared.noteDiskW(.diskWBackupBytes, commits: .backupRuns, since: forkBackupW) // fork-perf: TEMP
+        switch result {
         case .exported, .exportedOversize: break
         default:
             // Remove whatever this run left behind, and note that this is the OPPOSITE of what the

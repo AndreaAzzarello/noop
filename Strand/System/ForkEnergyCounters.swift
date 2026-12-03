@@ -181,6 +181,24 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // rewritten whole (rewrite), and passes that rewrote the whole window (full). Plus ledger file writes and the saves
         // skipped because the ledger was unchanged.
         case hkHrPassAppend, hkHrPassRewrite, hkHrFullRewrite, ledgerSaved, ledgerSaveSkipped
+        // fork-perf: TEMP: the writes the sources above leave unattributed. Same process-wide window as the other diskW
+        // counters, so a concurrent write or a checkpoint lands in whichever window was open: the analysis saves of a
+        // re-score pass (daily rows, metric series, provenance, weekly rows, steps estimate), the folder backup, the
+        // scheduled debug export, each with its runs.
+        case diskWAnalysisBytes, diskWAnalysisCommits, diskWBackupBytes, backupRuns // fork-perf: TEMP
+        case diskWDebugExportBytes, debugExportRuns // fork-perf: TEMP
+        // fork-perf: TEMP: bytes handed to the file system by the Health write-back ledger, the widget snapshot (App Group
+        // defaults, written by cfprefsd) and the strap-log archive, with the archive's writes and the segment files it began.
+        case ledgerSavedBytes, widgetSnapshotBytes, logArchiveBytes, logArchiveWrites, logArchiveSegments // fork-perf: TEMP
+        // fork-perf: TEMP: pages every registered writer connection appended (`walPagesWrittenTotal`, sampled with the CPU),
+        // the store-wide figure the chunk and standard-HR pages are part of; and full WAL checkpoints asked for by the app.
+        case diskWSqliteWalPagesTotal, walCheckpointTruncate // fork-perf: TEMP
+        // fork-perf: TEMP: background resumes that asked whether to wait out the spacing (`rescoreResumeSpaced` is the yes).
+        case rescoreResumeSpacedChecked // fork-perf: TEMP
+        // fork-perf: TEMP: why a ledger section was planned as a full rewrite (first match in this order: switch off, no
+        // entry, another build, another scope, TTL or a negative age), and ledger files that did not decode.
+        case ledgerFullDisabled, ledgerFullNoEntry, ledgerFullBuild, ledgerFullScope, ledgerFullTtl // fork-perf: TEMP
+        case ledgerDecodeFailed // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -198,6 +216,30 @@ final class ForkEnergyCounters: @unchecked Sendable {
     func noteDiskW(_ bytes: Counter, commits: Counter, since startBytes: Int, at now: Date = Date()) {
         note(bytes, by: max(0, Self.logicalWriteBytesNow() - startBytes), at: now)
         note(commits, at: now)
+    }
+
+    // fork-perf: TEMP
+    /// Register a writer connection whose appended WAL pages `diskWSqliteWalPagesTotal` reads with every CPU sample. A
+    /// later registration under the same `name` (a rebuilt store) replaces the reader and starts a new baseline. `read`
+    /// returns the connection's cumulative total, or 0 when there is nothing to read (no store open), which books nothing.
+    func registerWalPagesSource(_ name: String, _ read: @escaping @Sendable () async -> Int) {
+        lock.lock(); defer { lock.unlock() }
+        walPagesSources[name] = read
+        walPagesLast[name] = nil
+    }
+
+    // fork-perf: TEMP
+    /// Book the pages a source appended since its previous read. The first read is the baseline; a total that went down
+    /// (the connection was reopened) is a new baseline too, so a reopen never books a negative or a whole history.
+    func bookWalPages(source name: String, total: Int, at now: Date = Date()) {
+        guard total > 0 else { return }
+        lock.lock(); defer { lock.unlock() }
+        guard walPagesSources[name] != nil else { return }
+        defer { walPagesLast[name] = total }
+        guard let last = walPagesLast[name], total > last else { return }
+        let key = Self.bucket(for: now, timeZone: timeZone)
+        hours[key, default: [:]][Counter.diskWSqliteWalPagesTotal.rawValue, default: 0] += total - last
+        dirtyHours.insert(key)
     }
 
     /// Process CPU time so far, milliseconds (user + system), 0 when the system call fails.
@@ -441,6 +483,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
     private var lastCPUMillis = 0
     private var lastLogicalWrites = 0
     private var lastThreadCPU: [UInt64: Int] = [:]
+    // fork-perf: TEMP: writer connections whose appended WAL pages are read with the CPU sample (pull: the store never
+    // calls in), keyed by a fixed name so a rebuilt store replaces its predecessor, and the last total read from each.
+    private var walPagesSources: [String: @Sendable () async -> Int] = [:] // fork-perf: TEMP
+    private var walPagesLast: [String: Int] = [:] // fork-perf: TEMP
     // The counters' own cost, booked into the current hour after each disk write (lock held).
     private var noteMainPending = 0
     private var flushRemainderUs = 0, flushMainRemainderUs = 0
@@ -506,6 +552,19 @@ final class ForkEnergyCounters: @unchecked Sendable {
                 hours[key, default: [:]][Counter.diskWProcessBytes.rawValue, default: 0] += written - lastLogicalWrites
             }
             lastLogicalWrites = written
+            if self === Self.shared { // fork-perf: TEMP: pull the strap-log archive's write tallies (BLE never calls in)
+                let log = StrapLogArchive.drainWriteTallies() // fork-perf: TEMP
+                for (counter, n) in [(Counter.logArchiveBytes, log.bytes), (.logArchiveWrites, log.writes),
+                                     (.logArchiveSegments, log.segments)] where n > 0 { // fork-perf: TEMP
+                    hours[key, default: [:]][counter.rawValue, default: 0] += n // fork-perf: TEMP
+                }
+            } // fork-perf: TEMP
+            let walSources = walPagesSources // fork-perf: TEMP
+            if !walSources.isEmpty { // fork-perf: TEMP: read off the lock; booked by `bookWalPages`
+                Task.detached(priority: .utility) { [weak self] in // fork-perf: TEMP
+                    for (name, read) in walSources { self?.bookWalPages(source: name, total: await read()) } // fork-perf: TEMP
+                } // fork-perf: TEMP
+            } // fork-perf: TEMP
             lastThreadCPU = Dictionary(slices.map { ($0.id, $0.cpuMs) }, uniquingKeysWith: { _, last in last })
             lastCPUMillis = cpu
             lastCPUSample = now

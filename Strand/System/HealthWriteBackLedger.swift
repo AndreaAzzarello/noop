@@ -93,6 +93,19 @@ struct HealthWriteBackLedger: Codable, Equatable {
     mutating func invalidate(_ section: Section) { sections[section.rawValue] = nil }
     mutating func invalidateAll() { sections = [:] }
 
+    // fork-perf: TEMP
+    /// Why `plan` would rewrite `section` whole, checked in the same order `plan` checks; nil when it would not.
+    func fullRewriteReason(_ section: Section, scope: String, build: String, now: Date,
+                           enabled: Bool) -> ForkEnergyCounters.Counter? {
+        guard enabled else { return .ledgerFullDisabled }
+        guard let state = sections[section.rawValue] else { return .ledgerFullNoEntry }
+        guard state.build == build else { return .ledgerFullBuild }
+        guard state.scope == scope else { return .ledgerFullScope }
+        let age = now.timeIntervalSince1970 - state.fullRewriteAt
+        guard age >= 0, age < Self.ttl else { return .ledgerFullTtl }
+        return nil
+    }
+
     static func hex(_ value: UInt64) -> String { String(value, radix: 16) }
 }
 
@@ -303,6 +316,9 @@ final class HealthWriteBackLedgerStore: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         load()
         if !enabled, !ledger.sections.isEmpty { ledger.invalidateAll(); save() }
+        if let reason = ledger.fullRewriteReason(section, scope: scope, build: build, now: now, enabled: enabled) { // fork-perf: TEMP
+            ForkEnergyCounters.shared.note(reason) // fork-perf: TEMP
+        } // fork-perf: TEMP
         return ledger.plan(section, desired: desired, scope: scope, build: build, now: now, enabled: enabled)
     }
 
@@ -358,8 +374,11 @@ final class HealthWriteBackLedgerStore: @unchecked Sendable {
     private func load() {
         guard !loaded else { return }
         loaded = true
-        guard let fileURL, let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode(HealthWriteBackLedger.self, from: data) else { return }
+        guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return }
+        guard let decoded = try? JSONDecoder().decode(HealthWriteBackLedger.self, from: data) else {
+            ForkEnergyCounters.shared.note(.ledgerDecodeFailed) // fork-perf: TEMP
+            return
+        }
         ledger = decoded
         persisted = decoded
     }
@@ -373,6 +392,7 @@ final class HealthWriteBackLedgerStore: @unchecked Sendable {
         guard let data = try? JSONEncoder().encode(ledger) else { return }
         if (try? data.write(to: fileURL, options: .atomic)) != nil { persisted = ledger }
         ForkEnergyCounters.shared.note(.ledgerSaved) // fork-perf: TEMP
+        ForkEnergyCounters.shared.note(.ledgerSavedBytes, by: data.count) // fork-perf: TEMP
     }
 }
 

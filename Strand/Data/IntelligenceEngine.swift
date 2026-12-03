@@ -2680,6 +2680,7 @@ final class IntelligenceEngine: ObservableObject {
             }
             markerSources = sourceIds
         }
+        let forkAnalysisW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
         do {
             // Repair only the days actually recomputed. A full-history repair must not erase
             // older cached scores/provenance whose raw inputs are no longer retained.
@@ -2785,6 +2786,7 @@ final class IntelligenceEngine: ObservableObject {
             ], deviceId: computedId)
         }
 
+        ForkEnergyCounters.shared.noteDiskW(.diskWAnalysisBytes, commits: .diskWAnalysisCommits, since: forkAnalysisW) // fork-perf: TEMP
         markPostLoopPhase("weekly")
         // ── Steps ESTIMATE (WHOOP 4.0) , DAILY, keyed to each strap-only day ────────────────────────
         // A WHOOP 4.0 sends no step count over BLE, so for days the phone DIDN'T also count steps we
@@ -2944,7 +2946,11 @@ final class IntelligenceEngine: ObservableObject {
                       let est = StepsEstimateEngine.estimate(motion: motion, calibration: cal) else { continue }
                 estPts.append(MetricPoint(day: dm.day, key: "steps_est", value: Double(est)))
             }
-            if !estPts.isEmpty { _ = try? await store.upsertMetricSeries(estPts, deviceId: computedId) }
+            if !estPts.isEmpty {
+                let forkStepsW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
+                _ = try? await store.upsertMetricSeries(estPts, deviceId: computedId)
+                ForkEnergyCounters.shared.noteDiskW(.diskWAnalysisBytes, commits: .diskWAnalysisCommits, since: forkStepsW) // fork-perf: TEMP
+            }
             // Mirror the fit into ProfileStore so the Settings/Steps screen can show + adjust it.
             profile.stepsCalibrationCoefficient = cal.coefficient
             profile.stepsCalibrationSampleDays = cal.sampleDays

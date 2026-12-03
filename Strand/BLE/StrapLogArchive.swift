@@ -63,6 +63,19 @@ final class StrapLogArchive: @unchecked Sendable {
     /// Everything before the open segment, rendered: the earlier runs under their headers, and this run's
     /// closed segments. Nil until an export needs it, and again when pruning deletes a file.
     private var rendered: (previous: String, closed: String)?
+    // fork-perf: TEMP: bytes and writes that reached a segment file and segment files begun, since the last drain. Added
+    // while `lock` is held, under their own lock (nothing else is taken inside it), and pulled by the energy counters
+    // with `drainWriteTallies`: this class never calls them, so no lock of theirs is ever taken inside `lock`.
+    private static let talliesLock = NSLock() // fork-perf: TEMP
+    private static var tallies = (bytes: 0, writes: 0, segments: 0) // fork-perf: TEMP
+
+    // fork-perf: TEMP
+    /// The write tallies since the previous call, reset to zero.
+    static func drainWriteTallies() -> (bytes: Int, writes: Int, segments: Int) {
+        talliesLock.lock(); defer { talliesLock.unlock() }
+        defer { tallies = (0, 0, 0) }
+        return tallies
+    }
 
     init(directory: URL, budgetBytes: Int = StrapLogArchive.budgetBytes,
          segmentBytes: Int = StrapLogArchive.segmentBytes, now: Date = Date()) {
@@ -98,7 +111,14 @@ final class StrapLogArchive: @unchecked Sendable {
             guard handle != nil else { openAttemptIn = 63; return }
         }
         var written = 0
+        var writtenBytes = 0 // fork-perf: TEMP
         defer { unwritten.removeFirst(written) }
+        defer { // fork-perf: TEMP
+            if written > 0 { // fork-perf: TEMP
+                Self.talliesLock.lock(); Self.tallies.bytes += writtenBytes; Self.tallies.writes += written // fork-perf: TEMP
+                Self.talliesLock.unlock() // fork-perf: TEMP
+            } // fork-perf: TEMP
+        } // fork-perf: TEMP
         for line in unwritten {
             let data = Data((line + "\n").utf8)
             if !openLines.isEmpty, segmentSize + data.count > segmentLimit {
@@ -113,6 +133,7 @@ final class StrapLogArchive: @unchecked Sendable {
                 return
             }
             segmentSize += data.count
+            writtenBytes += data.count // fork-perf: TEMP
             unwrittenBytes -= data.count
             openLines.append(line)
             written += 1
@@ -173,6 +194,7 @@ final class StrapLogArchive: @unchecked Sendable {
         let url = directory.appendingPathComponent(Self.fileName(run: runStart, segment: segment))
         if !FileManager.default.fileExists(atPath: url.path) {
             FileManager.default.createFile(atPath: url.path, contents: nil)
+            Self.talliesLock.lock(); Self.tallies.segments += 1; Self.talliesLock.unlock() // fork-perf: TEMP
         }
         handle = try? FileHandle(forWritingTo: url)
         _ = try? handle?.seekToEnd()

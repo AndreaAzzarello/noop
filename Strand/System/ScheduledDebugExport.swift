@@ -266,6 +266,8 @@ enum ScheduledDebugExport {
         }
         let stamp = FileExport.timestamp()
         let logURL = docs.appendingPathComponent("noop-strap-log-\(stamp).txt")
+        let forkExportW = ForkEnergyCounters.logicalWriteBytesNow() // fork-perf: TEMP
+        defer { ForkEnergyCounters.shared.noteDiskW(.diskWDebugExportBytes, commits: .debugExportRuns, since: forkExportW) } // fork-perf: TEMP
         do {
             try LiveState.scheduledExportText(extraHeaderLines: DebugDataDiagnostics.strapStateLines())
                 .write(to: logURL, atomically: true, encoding: .utf8)

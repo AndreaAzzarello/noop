@@ -161,6 +161,11 @@ final class Collector {
         self.now = now; self.monotonic = monotonic
         self.batchStartedAt = monotonic()
         self.concreteStore = store as? WhoopStore
+        if let concrete = concreteStore { // fork-perf: TEMP: the strap writer's pages, pulled with the CPU sample
+            ForkEnergyCounters.shared.registerWalPagesSource("strap") { [weak concrete] in // fork-perf: TEMP
+                await concrete?.walPagesWrittenTotal() ?? 0 // fork-perf: TEMP
+            } // fork-perf: TEMP
+        } // fork-perf: TEMP
     }
 
     /// Light storage summary for the UI. nil if there's no concrete store or the read throws.

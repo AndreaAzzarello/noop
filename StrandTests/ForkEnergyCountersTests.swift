@@ -436,6 +436,44 @@ final class ForkEnergyCountersTests: XCTestCase {
         wait(for: [done], timeout: 5)
     }
 
+    // MARK: Unattributed writes (fork-perf: TEMP)
+
+    func testWalPagesBookTheDeltaAfterABaselineAndRestartOnAReopen() {
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        let now = date("2026-12-03T10:00:00Z")
+        c.bookWalPages(source: "strap", total: 100, at: now)               // not registered: ignored
+        c.registerWalPagesSource("strap") { 0 }
+        c.bookWalPages(source: "strap", total: 100, at: now)               // baseline
+        c.bookWalPages(source: "strap", total: 140, at: now)
+        c.bookWalPages(source: "strap", total: 30, at: now)                // reopened: new baseline, nothing booked
+        c.bookWalPages(source: "strap", total: 35, at: now)
+        c.bookWalPages(source: "strap", total: 0, at: now)                 // nothing to read
+        XCTAssertEqual(c.snapshot()["2026-12-03 10"]?["diskWSqliteWalPagesTotal"], 45)
+        c.registerWalPagesSource("strap") { 0 }                            // a rebuilt store: baseline again
+        c.bookWalPages(source: "strap", total: 500, at: now)
+        XCTAssertEqual(c.snapshot()["2026-12-03 10"]?["diskWSqliteWalPagesTotal"], 45)
+    }
+
+    func testLedgerFullRewriteReasonFollowsThePlanOrderAndAgreesWithIt() {
+        typealias L = HealthWriteBackLedger
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        var ledger = L()
+        let desired: [String: UInt64] = ["a": 1]
+        func reason(scope: String = "s", build: String = "b", at: Date = now, enabled: Bool = true) -> ForkEnergyCounters.Counter? {
+            let r = ledger.fullRewriteReason(.vitals, scope: scope, build: build, now: at, enabled: enabled)
+            XCTAssertEqual(r != nil, ledger.plan(.vitals, desired: desired, scope: scope, build: build, now: at, enabled: enabled).fullRewrite)
+            return r
+        }
+        XCTAssertEqual(reason(enabled: false), .ledgerFullDisabled)
+        XCTAssertEqual(reason(), .ledgerFullNoEntry)
+        ledger.commit(ledger.plan(.vitals, desired: desired, scope: "s", build: "b", now: now, enabled: true), now: now)
+        XCTAssertNil(reason())
+        XCTAssertEqual(reason(build: "c"), .ledgerFullBuild)
+        XCTAssertEqual(reason(scope: "t"), .ledgerFullScope)
+        XCTAssertEqual(reason(at: now.addingTimeInterval(L.ttl)), .ledgerFullTtl)
+        XCTAssertEqual(reason(at: now.addingTimeInterval(-1)), .ledgerFullTtl)
+    }
+
     // MARK: Per-hour files
 
     func testAFlushWritesOnlyTheHoursThatChanged() throws {

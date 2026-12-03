@@ -276,6 +276,7 @@ final class AppModel: ObservableObject {
         // next reconcile reads `strainProfile`). Display-only; the score itself is unchanged.
         self.repo.strainProfile = Repository.StrainProfile(hrMax: Double(profile.hrMax), sex: profile.sex)
         live.objectWillChange.sink { ForkEnergyCounters.shared.note(.liveWillChange) }.store(in: &hrCancellables) // fork-perf: TEMP
+        ForkEnergyCounters.shared.registerWalPagesSource("repo") { [weak repo = self.repo] in await repo?.forkWalPagesTotal() ?? 0 } // fork-perf: TEMP
         ForkBgPublishes.observe(live).forEach { $0.store(in: &hrCancellables) } // fork-perf: TEMP (which @Published still emit in the background)
         profile.objectWillChange.sink { [weak self] in
             guard let self else { return }
@@ -723,6 +724,7 @@ final class AppModel: ObservableObject {
         // A pass already running here holds the owed mark itself and settles it when it finishes; forcing
         // another would only queue a second full pass behind it.
         guard RescoreBackgroundScheduler.isRescoreOwed, !intelligence.passInProgress else { return }
+        ForkEnergyCounters.shared.note(.rescoreResumeSpacedChecked) // fork-perf: TEMP
         // fork-perf: in the background the resume keeps the spacing a post-offload pass keeps. The debt stays owed and the
         // processing task is re-armed for the end of the spacing; the foreground never waits.
         if RescoreBackgroundPolicy.shouldDeferResume(
@@ -2560,6 +2562,7 @@ final class AppModel: ObservableObject {
                 emitImportFileMeta(kind: .whoopExport, url: local.url)
                 let summary = try await WhoopImporter.importExport(url: local.url, into: store,
                                                                    deviceId: deviceId, trace: importTraceSink())
+                ForkEnergyCounters.shared.note(.walCheckpointTruncate) // fork-perf: TEMP
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
                 let span: String
@@ -2591,6 +2594,7 @@ final class AppModel: ObservableObject {
                 emitImportFileMeta(kind: .xiaomiBand, url: local.url)
                 let summary = try await XiaomiImporter.importExport(url: local.url, into: store,
                                                                     trace: importTraceSink())
+                ForkEnergyCounters.shared.note(.walCheckpointTruncate) // fork-perf: TEMP
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
                 let span: String
@@ -2625,6 +2629,7 @@ final class AppModel: ObservableObject {
                 emitImportFileMeta(kind: .appleHealth, url: local.url)
                 let summary = try await AppleHealthImport.importExport(url: local.url, into: store,
                                                                        deviceId: appleDeviceId, trace: importTraceSink())
+                ForkEnergyCounters.shared.note(.walCheckpointTruncate) // fork-perf: TEMP
                 try? await store.checkpointWAL()   // reclaim the WAL a bulk import grew (#590)
                 await repo.refresh()
                 // #833/v7.7.2: an Apple Health import may write ONLY body-composition series (weight/body_fat/
@@ -2705,7 +2710,10 @@ final class AppModel: ObservableObject {
     func cleanUpStorage() async -> StorageReport {
         Self.purgeImportInbox()
         Self.purgeImportTemp()
-        if let store = await repo.storeHandle() { try? await store.checkpointWAL() }
+        if let store = await repo.storeHandle() {
+            ForkEnergyCounters.shared.note(.walCheckpointTruncate) // fork-perf: TEMP
+            try? await store.checkpointWAL()
+        }
         return await storageReport()
     }
 

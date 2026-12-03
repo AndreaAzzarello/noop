@@ -859,7 +859,15 @@ final class Repository: ObservableObject {
     /// then copies the on-disk files as-is, which still includes the -wal sidecar.
     func checkpointForBackup() async -> Bool {
         guard let store else { return false }
+        ForkEnergyCounters.shared.note(.walCheckpointTruncate) // fork-perf: TEMP
         do { try await store.checkpointWAL(); return true } catch { return false }
+    }
+
+    // fork-perf: TEMP
+    /// WAL pages this read model's writer connection appended since it opened; 0 while no store is open (never opens one).
+    func forkWalPagesTotal() async -> Int {
+        guard let store else { return 0 }
+        return await store.walPagesWrittenTotal()
     }
 
     /// One refresh's fully-merged dashboard caches, computed OFF the main actor (FIX 3) and applied to the

@@ -308,6 +308,7 @@ enum ShortcutHealthImport {
             if !parsed.workouts.isEmpty {
                 try await store.upsertWorkouts(workoutRows(parsed.workouts), deviceId: source)
             }
+            ForkEnergyCounters.shared.note(.walCheckpointTruncate) // fork-perf: TEMP
             try? await store.checkpointWAL()   // a Shortcut import can still be sizeable (#590)
             return .imported(days: parsed.days.count, workouts: parsed.workouts.count)
         } catch {

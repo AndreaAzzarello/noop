@@ -207,6 +207,7 @@ extension WidgetSnapshot {
         let owed = !background && reloadOwed
         if renderedContentChanged(from: previous, to: snap) || owed {
             snap.save(previousSeries: previous?.hrSeries ?? [])
+            forkNoteSnapshotBytes() // fork-perf: TEMP
             // fork: a change confined to the heart rate and the battery reloads at most every 30 minutes (a low-battery
             // crossing at once); the snapshot above is saved either way, so the next timeline reads fresh values.
             var liveOnly = false
@@ -257,12 +258,14 @@ extension WidgetSnapshot {
             // (#1957). Persist without a reload: the point is for the next timeline WidgetKit builds,
             // and spending a reload a minute is exactly what the dedup above exists to avoid.
             snap.save(previousSeries: previous?.hrSeries ?? [])
+            forkNoteSnapshotBytes() // fork-perf: TEMP
             WidgetTelemetry.noteDeclined()
             ForkEnergyCounters.shared.note(.widgetSavedNoReload) // fork-perf: TEMP
         } else if liveUpdateRequiresFullBuild(previous: previous, now: snap.updated) {
             // The rollover's visible values can legitimately match yesterday's. Persist the fresh day
             // stamp once without spending a redundant WidgetKit reload, so later live ticks stay fast.
             snap.save(previousSeries: previous?.hrSeries ?? [])
+            forkNoteSnapshotBytes() // fork-perf: TEMP
             WidgetTelemetry.noteDeclined()
             ForkEnergyCounters.shared.note(.widgetSavedNoReload) // fork-perf: TEMP
         } else {
@@ -271,6 +274,13 @@ extension WidgetSnapshot {
             // went anywhere as if they had.
             WidgetTelemetry.noteDeclined()
         }
+    }
+
+    // fork-perf: TEMP
+    /// Book the size of the snapshot just saved to the App Group defaults (read back, so the shared target is untouched).
+    private static func forkNoteSnapshotBytes() {
+        let bytes = UserDefaults(suiteName: suiteName)?.data(forKey: storageKey)?.count ?? 0
+        ForkEnergyCounters.shared.note(.widgetSnapshotBytes, by: bytes)
     }
 
     /// fork-perf: TEMP. The counter a reload is booked to: the first of low battery, connection, score, stress, else the
