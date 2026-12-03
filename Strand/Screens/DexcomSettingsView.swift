@@ -40,8 +40,7 @@ struct DexcomSettingsView: View {
         .onAppear {
             if username.isEmpty, let stored = store.storedUsername() { username = stored }
         }
-        .confirmationDialog(Text("Unlink the Dexcom account?", tableName: "Fork"),
-                            isPresented: $confirmUnlink, titleVisibility: .visible) {
+        .confirmationDialog(unlinkTitle, isPresented: $confirmUnlink, titleVisibility: .visible) {
             Button(role: .destructive) {
                 store.unlink()
                 username = ""
@@ -53,6 +52,8 @@ struct DexcomSettingsView: View {
             Text("NOOP forgets the credentials and the readings, and removes the glucose card from Today.", tableName: "Fork")
         }
     }
+
+    private var unlinkTitle: String { String(localized: "Unlink the Dexcom account?", table: "Fork") }
 
     // MARK: Notice
 
@@ -70,7 +71,7 @@ struct DexcomSettingsView: View {
                 }
                 caption("NOOP reads your glucose through Dexcom Share, the service behind the Dexcom Follow app. It is not a Dexcom product and is not for treatment decisions: always confirm in the Dexcom app.")
                 caption("Dexcom Share must be on with at least one active follower. Sign in with the Dexcom account of the person wearing the sensor (the publisher), not a follower's account.")
-                caption("This is the only NOOP feature that goes online: it talks to Dexcom's servers, and only while the Today card is on screen. Your username and password stay in this device's Keychain; readings are kept in memory only and are never written to Apple Health.")
+                caption("This feature goes online: it talks to Dexcom's servers, and only while the Today card is on screen. Your username and password stay in this device's Keychain; readings are kept in memory only and are never written to Apple Health.")
             }
         }
     }
@@ -233,14 +234,16 @@ struct DexcomSettingsView: View {
     // MARK: Pieces
 
     private func overline(_ key: String.LocalizationValue) -> some View {
-        Text(String(localized: key, table: "Fork"))
+        let title = String(localized: key, table: "Fork")
+        return Text(verbatim: title)
             .textCase(.uppercase)
             .font(StrandFont.overline).tracking(1.6)
             .foregroundStyle(StrandPalette.textTertiary)
     }
 
     private func caption(_ key: String.LocalizationValue) -> some View {
-        Text(String(localized: key, table: "Fork"))
+        let text = String(localized: key, table: "Fork")
+        return Text(verbatim: text)
             .font(StrandFont.caption)
             .foregroundStyle(StrandPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)

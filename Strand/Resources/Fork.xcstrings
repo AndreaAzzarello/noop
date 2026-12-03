@@ -2474,6 +2474,642 @@
           }
         }
       }
+    },
+    "rising quickly" : {
+      "comment" : "VoiceOver: glucose trend, double up arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aumenta rapidamente"
+          }
+        }
+      }
+    },
+    "rising" : {
+      "comment" : "VoiceOver: glucose trend, up arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in aumento"
+          }
+        }
+      }
+    },
+    "rising slowly" : {
+      "comment" : "VoiceOver: glucose trend, 45-degree up arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aumenta lentamente"
+          }
+        }
+      }
+    },
+    "steady" : {
+      "comment" : "VoiceOver: glucose trend, flat arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stabile"
+          }
+        }
+      }
+    },
+    "falling slowly" : {
+      "comment" : "VoiceOver: glucose trend, 45-degree down arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diminuisce lentamente"
+          }
+        }
+      }
+    },
+    "falling" : {
+      "comment" : "VoiceOver: glucose trend, down arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in diminuzione"
+          }
+        }
+      }
+    },
+    "falling quickly" : {
+      "comment" : "VoiceOver: glucose trend, double down arrow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diminuisce rapidamente"
+          }
+        }
+      }
+    },
+    "Low" : {
+      "comment" : "Glucose below the sensor's numeric range (G7 LOW).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basso"
+          }
+        }
+      }
+    },
+    "High" : {
+      "comment" : "Glucose above the sensor's numeric range (G7 HIGH).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alto"
+          }
+        }
+      }
+    },
+    "milligrams per deciliter" : {
+      "comment" : "VoiceOver: the mg/dL unit spoken in full.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "milligrammi per decilitro"
+          }
+        }
+      }
+    },
+    "millimoles per liter" : {
+      "comment" : "VoiceOver: the mmol/L unit spoken in full.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "millimoli per litro"
+          }
+        }
+      }
+    },
+    "Glucose %@" : {
+      "comment" : "VoiceOver: glucose value with its unit spoken in full. Example: Glucose 142 milligrams per deciliter.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia %@"
+          }
+        }
+      }
+    },
+    "Last %lld hours: no readings" : {
+      "comment" : "VoiceOver: glucose chart with no readings in the window.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultime %lld ore: nessuna lettura"
+          }
+        }
+      }
+    },
+    "Last %lld hours: minimum %@, maximum %@, %lld%% in range" : {
+      "comment" : "VoiceOver: glucose chart summary. Window hours, lowest value, highest value, share in the target range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultime %1$lld ore: minimo %2$@, massimo %3$@, %4$lld%% nell'intervallo"
+          }
+        }
+      }
+    },
+    "Glucose" : {
+      "comment" : "Glucose card overline on Today (shown uppercased).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia"
+          }
+        }
+      }
+    },
+    "Updated" : {
+      "comment" : "Glucose card status: the newest reading is current.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornato"
+          }
+        }
+      }
+    },
+    "Delayed" : {
+      "comment" : "Glucose card status: the newest reading is over 10 minutes old.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritardato"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "comment" : "Glucose card status: no current reading can be shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non disponibile"
+          }
+        }
+      }
+    },
+    "at %@ · %@" : {
+      "comment" : "Glucose card: reading time, then how long ago. Example: at 14:05 · 3 min ago.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%lld h" : {
+      "comment" : "Glucose chart window option, in hours. Example: 6 h.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h"
+          }
+        }
+      }
+    },
+    "Chart window" : {
+      "comment" : "Accessibility label of the glucose chart window picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervallo del grafico"
+          }
+        }
+      }
+    },
+    "Informational only: confirm in the Dexcom app before any treatment decision." : {
+      "comment" : "Fixed disclaimer under the glucose chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo informativo: conferma sull'app Dexcom prima di qualsiasi decisione terapeutica."
+          }
+        }
+      }
+    },
+    "Dexcom credentials are not valid. Link the account again in Settings." : {
+      "comment" : "Glucose card: Dexcom rejected the username or password.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenziali Dexcom non valide. Ricollega l'account nelle Impostazioni."
+          }
+        }
+      }
+    },
+    "Too many sign-in attempts. Try again later from Settings." : {
+      "comment" : "Glucose card and Dexcom settings: the account is temporarily locked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Troppi tentativi di accesso. Riprova più tardi dalle Impostazioni."
+          }
+        }
+      }
+    },
+    "Network unavailable." : {
+      "comment" : "Glucose card and Dexcom settings: no network connection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rete non disponibile."
+          }
+        }
+      }
+    },
+    "No recent readings: the sensor may be warming up, no follower may be active on Dexcom Share, or the phone may not be uploading." : {
+      "comment" : "Glucose card: Dexcom returned no readings. The three causes cannot be told apart, so all are named.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna lettura recente: il sensore potrebbe essere in riscaldamento, potrebbe non esserci un follower attivo su Dexcom Share o il telefono potrebbe non inviare i dati."
+          }
+        }
+      }
+    },
+    "Dexcom service unavailable." : {
+      "comment" : "Glucose card and Dexcom settings: the Dexcom Share service failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servizio Dexcom non disponibile."
+          }
+        }
+      }
+    },
+    "Dexcom refused the sign-in. Link the account again in Settings." : {
+      "comment" : "Glucose card after a relaunch: Dexcom refused the account earlier; the exact cause was not kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dexcom ha rifiutato l'accesso. Ricollega l'account nelle Impostazioni."
+          }
+        }
+      }
+    },
+    "Dexcom glucose" : {
+      "comment" : "Settings row and screen title for the Dexcom glucose feature.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia Dexcom"
+          }
+        }
+      }
+    },
+    "Live G7 readings on Today through Dexcom Share. Unofficial and informational only. Uses Dexcom's servers." : {
+      "comment" : "Caption of the Dexcom glucose row in Settings > Features.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letture del G7 in tempo reale in Oggi tramite Dexcom Share. Non ufficiale e solo informativo. Usa i server di Dexcom."
+          }
+        }
+      }
+    },
+    "Unlink the Dexcom account?" : {
+      "comment" : "Confirmation title before unlinking the Dexcom account.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scollegare l'account Dexcom?"
+          }
+        }
+      }
+    },
+    "Unlink" : {
+      "comment" : "Button: unlink the Dexcom account.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scollega"
+          }
+        }
+      }
+    },
+    "NOOP forgets the credentials and the readings, and removes the glucose card from Today." : {
+      "comment" : "Confirmation message before unlinking the Dexcom account.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP dimentica le credenziali e le letture e rimuove la scheda della glicemia da Oggi."
+          }
+        }
+      }
+    },
+    "Unofficial and informational only" : {
+      "comment" : "Dexcom settings notice title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ufficiale e solo informativo"
+          }
+        }
+      }
+    },
+    "NOOP reads your glucose through Dexcom Share, the service behind the Dexcom Follow app. It is not a Dexcom product and is not for treatment decisions: always confirm in the Dexcom app." : {
+      "comment" : "Dexcom settings notice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP legge la tua glicemia tramite Dexcom Share, il servizio usato dall'app Dexcom Follow. Non è un prodotto Dexcom e non serve per decisioni terapeutiche: conferma sempre sull'app Dexcom."
+          }
+        }
+      }
+    },
+    "Dexcom Share must be on with at least one active follower. Sign in with the Dexcom account of the person wearing the sensor (the publisher), not a follower's account." : {
+      "comment" : "Dexcom settings notice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dexcom Share deve essere attivo con almeno un follower. Accedi con l'account Dexcom di chi indossa il sensore (il publisher), non con quello di un follower."
+          }
+        }
+      }
+    },
+    "This feature goes online: it talks to Dexcom's servers, and only while the Today card is on screen. Your username and password stay in this device's Keychain; readings are kept in memory only and are never written to Apple Health." : {
+      "comment" : "Dexcom settings notice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa funzione va online: comunica con i server di Dexcom, e solo mentre la scheda di Oggi è sullo schermo. Nome utente e password restano nel Portachiavi di questo dispositivo; le letture restano solo in memoria e non vengono mai scritte su Salute."
+          }
+        }
+      }
+    },
+    "Account" : {
+      "comment" : "Dexcom settings section overline (shown uppercased).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        }
+      }
+    },
+    "Linked" : {
+      "comment" : "Dexcom settings: the account is linked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegato"
+          }
+        }
+      }
+    },
+    "Username" : {
+      "comment" : "Dexcom settings: username field placeholder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome utente"
+          }
+        }
+      }
+    },
+    "Password" : {
+      "comment" : "Dexcom settings: password field placeholder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "Region" : {
+      "comment" : "Dexcom settings: Dexcom Share server region picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regione"
+          }
+        }
+      }
+    },
+    "Link" : {
+      "comment" : "Dexcom settings button: sign in and link the account.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega"
+          }
+        }
+      }
+    },
+    "Display" : {
+      "comment" : "Dexcom settings section overline (shown uppercased).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizzazione"
+          }
+        }
+      }
+    },
+    "Show on Today" : {
+      "comment" : "Dexcom settings toggle: show the glucose card on Today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra in Oggi"
+          }
+        }
+      }
+    },
+    "Unit" : {
+      "comment" : "Dexcom settings: glucose unit picker label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unità"
+          }
+        }
+      }
+    },
+    "Target low" : {
+      "comment" : "Dexcom settings: lower bound of the glucose target range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target minimo"
+          }
+        }
+      }
+    },
+    "Target high" : {
+      "comment" : "Dexcom settings: upper bound of the glucose target range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target massimo"
+          }
+        }
+      }
+    },
+    "The target range shades the chart and colours readings below it and above it." : {
+      "comment" : "Dexcom settings caption under the target steppers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'intervallo target colora la fascia del grafico e le letture sotto e sopra di esso."
+          }
+        }
+      }
+    },
+    "United States" : {
+      "comment" : "Dexcom Share region.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stati Uniti"
+          }
+        }
+      }
+    },
+    "Outside the US" : {
+      "comment" : "Dexcom Share region: every country except the US and Japan, Europe included.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuori dagli USA"
+          }
+        }
+      }
+    },
+    "Japan" : {
+      "comment" : "Dexcom Share region.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giappone"
+          }
+        }
+      }
+    },
+    "Dexcom did not accept these credentials. Check the username, the password and the region." : {
+      "comment" : "Dexcom settings: link failed with invalid credentials.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dexcom non ha accettato queste credenziali. Controlla nome utente, password e regione."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
