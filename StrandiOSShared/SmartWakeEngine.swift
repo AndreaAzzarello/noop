@@ -61,7 +61,8 @@ enum SmartWakeDecision: Equatable {
 
 struct SmartWakeEngine {
     private let configuration: SmartWakeConfiguration
-    private let baselineMedianBPM: Double?
+    /// Median of the valid pre-window baseline; nil with too few samples. Read-only for the wake check.
+    let baselineMedianBPM: Double?
     private var recentSamples: [(timestamp: Date, isElevated: Bool)] = []
     private var seriesStart: Date?
     private var lastSampleTimestamp: Date?

@@ -475,6 +475,12 @@ final class SmartWakeLiveController {
         engineNotStarted = false
     }
 
+    /// Median of the pre-window sleep baseline for the window ending at `maximumWakeTime`, computed by the
+    /// same engine rule (same samples, same validity filter). Read-only: nothing is stored or mutated.
+    func sleepBaselineMedian(for maximumWakeTime: Date) -> Double? {
+        makeEngine(maximumWakeTime: maximumWakeTime).baselineMedianBPM
+    }
+
     private func makeEngine(maximumWakeTime: Date) -> SmartWakeEngine {
         let windowStart = maximumWakeTime.addingTimeInterval(-windowDuration(for: maximumWakeTime))
         let baselineStart = windowStart.addingTimeInterval(-schedule.baselineLookback)
