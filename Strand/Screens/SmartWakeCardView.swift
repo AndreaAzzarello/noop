@@ -20,6 +20,7 @@ struct SmartWakeCardView: View, Equatable {
     @State private var smartWakeErrorMessage: String?
     @ObservedObject private var alarms = SmartWakeAlarmStore.shared
     @State private var showList = false
+    @AppStorage(SmartWakeStrapAlarm.confirmWakeKey) private var confirmWake = false
 
     static func == (lhs: SmartWakeCardView, rhs: SmartWakeCardView) -> Bool {
         lhs.model === rhs.model && lhs.overrides == rhs.overrides
@@ -68,6 +69,14 @@ struct SmartWakeCardView: View, Equatable {
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint(Text("Opens the list of Smart Wake alarms", tableName: "Fork"))
+                    Divider().overlay(StrandPalette.hairline)
+                    Toggle(isOn: $confirmWake) { Text("Wake confirmation", tableName: "Fork") }
+                        .toggleStyle(.switch)
+                        .tint(StrandPalette.accent)
+                    Text("After you double-tap the strap, NOOP checks your heart rate. If it does not show you are up, the iPhone rings once more about 7 minutes after the tap. Off: the double tap ends the morning at once.", tableName: "Fork")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if smartWakeAuthorizationFailed {
                     if #available(iOS 26.0, *) {

@@ -104,6 +104,20 @@ Every step is written to Smart Wake diagnostics: armed for HH:mm:ss (first or re
 
 Smart Wake card, Diagnostics, **Test strap alarm in 1 minute**: arms the firmware alarm for now + 60 s without touching the iPhone alarms. Check on the strap that it vibrates and that a double tap stops it. The normal alarm is restored when the test ends (double tap, or 5 minutes after the instant), and the log shows armed, event 57, double tap and "normal alarm restored". Do this in daylight before trusting a real night.
 
+## Wake confirmation
+
+Off by default (`smartWake.confirmWake.enabled`, the "Wake confirmation" switch on the Smart Wake card). With it off, a strap double tap behaves exactly as described above.
+
+With it on, the double tap no longer moves the maximum-time alarm at once. A morning where the user falls back asleep (early wake 06:55, double tap 06:56, asleep again until after the maximum time) would otherwise end with no alarm at all.
+
+1. The double tap stops what rings and calls `beginWakeCheck`: a one-shot AlarmKit alarm is scheduled for **tap + 7 minutes** in the early slot (`keepsFallback`, stop intent `SmartWakeRearmIntent(skip: true)`), and only then is the backup cancelled. The keys are written before the async call. The maximum-time alarm is **not** moved.
+2. No confirmation alarm is scheduled when `tap + 7 min` falls within 2 minutes of the maximum time: the maximum alarm is the confirmation.
+3. The pure rule `SmartWakeWakeCheck` watches the live heart rate until the deadline. It ignores the first 30 s after the tap and confirms "awake" only when, in a rolling 120 s window, at least 80% of the samples (at least 100) are at least 12 bpm above the pre-window sleep baseline, with no gap over 30 s. A gap restarts the series. Missing data, no baseline, a removed band or a killed app never confirm anything: the alarm rings.
+4. On proof of wakefulness `confirmEarlyWakeFromStrap` runs unchanged: the next week's alarm is scheduled first, then the confirmation alarm is cancelled. No alarm rings that morning.
+5. Otherwise the confirmation alarm rings once. Stopping it runs the existing re-arm path and ends the morning. At most one extra ring.
+
+The diagnostics log gets one line each for start, confirmation and deadline; no heart-rate values are written. The +12 bpm threshold is a physiological hypothesis (lying awake raises the rate by roughly 5-8 bpm, getting up by more) that is not yet validated: `Tools/SmartWakeReplay --tap <unix ts>` prints the post-tap heart rate and the rule's verdict for a recorded night, and the switch stays off until real nights and a device run confirm the threshold.
+
 ## WHOOP firmware alarm after an early wake
 
 After an early wake ends (a double tap, or the repeating vibration running out or expiring) the strap's firmware alarm would still vibrate at the maximum time. `SmartWakeFirmwareSkip` remembers the maximum time that was replaced, and `AppModel.applySmartAlarm()` searches for the next firmware occurrence after it instead of after "now" (one changed argument). `armStrapAlarm` and `disableStrapAlarm` are not modified. The skip lasts at most 24 hours and applies only while Smart Wake is on; with Smart Wake off, or nothing recorded, the firmware alarm behaves exactly as before.
