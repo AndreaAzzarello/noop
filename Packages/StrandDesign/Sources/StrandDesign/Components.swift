@@ -94,6 +94,13 @@ public enum NoopMetrics {
     /// Minimum desktop size for a navigation-based customization sheet.
     public static let editorSheetMinWidth: CGFloat = 440
     public static let editorSheetMinHeight: CGFloat = 600
+    /// Monthly calendar day cell: the cell's height, its single-metric ring, the stacked three-ring
+    /// mark, and the stroke both share (rings sit 1 pt apart, so three fit inside the stacked size).
+    public static let calendarCellHeight: CGFloat = 52
+    public static let calendarRingDiameter: CGFloat = 26
+    public static let calendarStackedRingDiameter: CGFloat = 30
+    public static let calendarRingStroke: CGFloat = 3
+    public static let calendarRingGap: CGFloat = 1
 }
 
 // MARK: - Screen padding
