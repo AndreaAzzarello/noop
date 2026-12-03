@@ -2,8 +2,14 @@
 // feeds it: heart rate at ~1 Hz with the RR of the same second, a 60 minute pre-window baseline, the same window.
 //
 //   swiftc -O StrandiOSShared/SmartWakeEngine.swift StrandiOSShared/SmartWakeLiveController.swift \
-//       Tools/SmartWakeReplay/main.swift -o /tmp/swr
+//       StrandiOSShared/SmartWakeWakeCheck.swift Tools/SmartWakeReplay/main.swift -o /tmp/swr
 //   /tmp/swr /tmp/smartwake-nights [--window 30] [--offsets 0,-60,-120] [--stages-dir DIR] [-v]
+//   /tmp/swr /tmp/smartwake-nights --tap <unix ts> [--max <unix ts>] [--window 30]
+//
+// `--tap` replaces the replay above: it finds the night whose heart rate covers that double tap, prints the heart
+// rate for every second from the tap to tap + 10 min with its difference from the pre-window sleep baseline, and
+// runs the post-tap wake check (`SmartWakeWakeCheck`) on it. `--max` is the maximum wake time of that morning
+// (default: the night's end); it fixes the baseline window and the "too close to the maximum" rule.
 //
 // `--stages-dir DIR` replaces the stored stages of every night that has a `night_<startTs>.csv` in DIR (only its
 // `S,` lines are read) with that file's. `sleepbench --stages-out` writes one such folder per recipe, so the same
@@ -198,6 +204,51 @@ func percentile(_ values: [Double], _ p: Double) -> Double {
     return sorted[min(sorted.count - 1, Int(Double(sorted.count) * p))]
 }
 
+/// `--tap`: print the heart rate after a double tap and the wake check's verdict. Exits when done.
+func runTapReplay(directory: String, tap: Int, maximum: Int?, windowMinutes: Int) -> Never {
+    let names = ((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? [])
+        .filter { $0.hasPrefix("night_") && $0.hasSuffix(".csv") }.sorted()
+    for name in names {
+        guard let night = load(URL(fileURLWithPath: directory).appendingPathComponent(name)),
+              night.hr.contains(where: { $0.ts >= tap && $0.ts < tap + 600 })
+        else { continue }
+        let maximumWake = maximum ?? night.end
+        let configuration = SmartWakeConfiguration.standard(
+            maximumWakeTime: Date(timeIntervalSince1970: TimeInterval(maximumWake)),
+            windowDuration: TimeInterval(windowMinutes * 60))
+        let baselineSamples = night.hr
+            .filter { $0.ts >= Int(configuration.windowStart.timeIntervalSince1970) - 3_600 }
+            .map { SmartWakeHeartRateSample(bpm: $0.bpm, timestamp: Date(timeIntervalSince1970: TimeInterval($0.ts))) }
+        let baseline = SmartWakeEngine(configuration: configuration, baselineSamples: baselineSamples).baselineMedianBPM
+        let tapDate = Date(timeIntervalSince1970: TimeInterval(tap))
+        var check = SmartWakeWakeCheck(
+            doubleTapAt: tapDate, maximumWakeTime: Date(timeIntervalSince1970: TimeInterval(maximumWake)),
+            sleepBaselineBPM: baseline)
+        print("night \(night.start) (\(name)): tap \(tap), maximum \(maximumWake) (\((maximumWake - tap) / 60) min after the tap)")
+        print("baseline: \(baseline.map { String(format: "%.1f bpm", $0) } ?? "unavailable (too few samples)")")
+        print("confirmation alarm scheduled: \(SmartWakeWakeCheck.shouldSchedule(doubleTapAt: tapDate, maximumWakeTime: Date(timeIntervalSince1970: TimeInterval(maximumWake))))")
+        print("t+s  bpm  delta")
+        var verdict = SmartWakeWakeCheck.Outcome.waiting
+        for sample in night.hr where sample.ts >= tap && sample.ts < tap + 600 {
+            let delta = baseline.map { String(format: "%+.1f", Double(sample.bpm) - $0) } ?? "n/a"
+            print(String(format: "%4d %4d  %@", sample.ts - tap, sample.bpm, delta))
+            if verdict == .waiting {
+                let at = Date(timeIntervalSince1970: TimeInterval(sample.ts))
+                verdict = check.ingest(bpm: sample.bpm, at: at, now: at)
+            }
+        }
+        if verdict == .waiting { verdict = check.evaluate(at: tapDate.addingTimeInterval(7 * 60)) }
+        switch verdict {
+        case let .confirmedAwake(at): print("check: confirmed awake at tap+\(Int(at.timeIntervalSince(tapDate))) s (the confirmation alarm would be cancelled)")
+        case .deadlinePassed: print("check: no proof before tap+7 min (the confirmation alarm rings)")
+        case .waiting: print("check: still waiting")
+        }
+        exit(0)
+    }
+    print("no night in \(directory) has heart rate after tap \(tap)")
+    exit(1)
+}
+
 // MARK: - Main
 
 var directory: String?
@@ -205,6 +256,8 @@ var windowMinutes = 30
 var offsets = [0, -60, -120]
 var verbose = false
 var stagesDirectory: String?
+var tapTimestamp: Int?
+var maximumTimestamp: Int?
 var arguments = Array(CommandLine.arguments.dropFirst())
 while !arguments.isEmpty {
     let argument = arguments.removeFirst()
@@ -212,13 +265,19 @@ while !arguments.isEmpty {
     case "--window": windowMinutes = Int(arguments.isEmpty ? "30" : arguments.removeFirst()) ?? 30
     case "--offsets": offsets = (arguments.isEmpty ? "0" : arguments.removeFirst()).split(separator: ",").compactMap { Int($0) }
     case "--stages-dir": stagesDirectory = arguments.isEmpty ? nil : arguments.removeFirst()
+    case "--tap": tapTimestamp = Int(arguments.isEmpty ? "" : arguments.removeFirst())
+    case "--max": maximumTimestamp = Int(arguments.isEmpty ? "" : arguments.removeFirst())
     case "-v": verbose = true
     default: directory = argument
     }
 }
 guard let inputDirectory = directory else {
-    print("usage: swr <dir of night_*.csv> [--window 30] [--offsets 0,-60,-120] [--stages-dir DIR] [-v]")
+    print("usage: swr <dir of night_*.csv> [--window 30] [--offsets 0,-60,-120] [--stages-dir DIR] [-v] | --tap <unix ts> [--max <unix ts>]")
     exit(2)
+}
+
+if let tapTimestamp {
+    runTapReplay(directory: inputDirectory, tap: tapTimestamp, maximum: maximumTimestamp, windowMinutes: windowMinutes)
 }
 
 let files = ((try? FileManager.default.contentsOfDirectory(atPath: inputDirectory)) ?? [])
