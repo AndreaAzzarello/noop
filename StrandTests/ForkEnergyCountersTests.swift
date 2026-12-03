@@ -474,6 +474,19 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertEqual(reason(at: now.addingTimeInterval(-1)), .ledgerFullTtl)
     }
 
+    func testEveryPostLoopPhaseHasItsOwnCounterAndUnknownNamesAreStillCounted() {
+        let names = ["dayReplay", "baselines", "score2", "watchFold", "persist", "weekly", "steps", "sleepWrite",
+                     "sleepHeal", "workouts", "tail"]
+        let counters = names.map(ForkEnergyCounters.postLoopPhaseCounter)
+        XCTAssertEqual(Set(counters).count, names.count)
+        XCTAssertFalse(counters.contains(.rescorePostOtherMs))
+        XCTAssertEqual(ForkEnergyCounters.postLoopPhaseCounter("later"), .rescorePostOtherMs)
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        let now = date("2026-12-04T09:00:00Z")
+        c.notePostLoopPhase("persist", cpuSince: ForkEnergyCounters.cpuNowMillis() - 25, at: now)
+        XCTAssertGreaterThanOrEqual(c.snapshot()["2026-12-04 09"]?["rescorePostPersistMs"] ?? 0, 25)
+    }
+
     // MARK: Per-hour files
 
     func testAFlushWritesOnlyTheHoursThatChanged() throws {

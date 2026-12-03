@@ -199,6 +199,12 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // entry, another build, another scope, TTL or a negative age), and ledger files that did not decode.
         case ledgerFullDisabled, ledgerFullNoEntry, ledgerFullBuild, ledgerFullScope, ledgerFullTtl // fork-perf: TEMP
         case ledgerDecodeFailed // fork-perf: TEMP
+        // fork-perf: TEMP: `rescorePostMs` split by the post-loop phase that just ended (`markPostLoopPhase`, the same names
+        // as the strap log's `postLoop` line). Process CPU, so concurrent work is in each figure; together they cover
+        // rescorePostMs up to the tail mark, less what an early return leaves unmarked.
+        case rescorePostDayReplayMs, rescorePostBaselinesMs, rescorePostScore2Ms, rescorePostWatchFoldMs // fork-perf: TEMP
+        case rescorePostPersistMs, rescorePostWeeklyMs, rescorePostStepsMs, rescorePostSleepWriteMs // fork-perf: TEMP
+        case rescorePostSleepHealMs, rescorePostWorkoutsMs, rescorePostTailMs, rescorePostOtherMs // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -411,6 +417,32 @@ final class ForkEnergyCounters: @unchecked Sendable {
         note(.rescoreScoreThrMs, by: tally.scoreThreadUs / 1000, at: now)
         note(.rescoreLoopRestMs, by: tally.restMs, at: now)
         note(.rescorePaceMs, by: tally.paceMs, at: now)
+    }
+
+    // fork-perf: TEMP
+    /// The counter a post-loop phase of a re-score pass books to, by its `markPostLoopPhase` name; a name not listed here
+    /// books to `rescorePostOtherMs`, so a phase added later is still counted.
+    static func postLoopPhaseCounter(_ name: String) -> Counter {
+        switch name {
+        case "dayReplay": return .rescorePostDayReplayMs
+        case "baselines": return .rescorePostBaselinesMs
+        case "score2": return .rescorePostScore2Ms
+        case "watchFold": return .rescorePostWatchFoldMs
+        case "persist": return .rescorePostPersistMs
+        case "weekly": return .rescorePostWeeklyMs
+        case "steps": return .rescorePostStepsMs
+        case "sleepWrite": return .rescorePostSleepWriteMs
+        case "sleepHeal": return .rescorePostSleepHealMs
+        case "workouts": return .rescorePostWorkoutsMs
+        case "tail": return .rescorePostTailMs
+        default: return .rescorePostOtherMs
+        }
+    }
+
+    // fork-perf: TEMP
+    /// Book the process CPU since `startMillis` to the post-loop phase `name` that has just ended.
+    func notePostLoopPhase(_ name: String, cpuSince startMillis: Int, at now: Date = Date()) {
+        noteCPU(Self.postLoopPhaseCounter(name), since: startMillis, at: now)
     }
 
     /// Add the CPU spent since `startMillis` to a phase counter.

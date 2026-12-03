@@ -2016,8 +2016,11 @@ final class IntelligenceEngine: ObservableObject {
         // uses, and the formatter floors a backwards clock step at zero.
         var postLoopPhases: [(name: String, seconds: Double)] = []
         var postLoopMark = Date()
+        var forkPhaseCPU = forkPost0 ?? ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
         func markPostLoopPhase(_ name: String) {
             let now = Date()
+            ForkEnergyCounters.shared.notePostLoopPhase(name, cpuSince: forkPhaseCPU) // fork-perf: TEMP
+            forkPhaseCPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
             postLoopPhases.append((name: name, seconds: now.timeIntervalSince(postLoopMark)))
             Self.passDiagnostic = (true, name)
             postLoopMark = now
