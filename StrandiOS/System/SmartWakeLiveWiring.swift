@@ -14,6 +14,33 @@ enum SmartWakeLiveWiring {
     private static var cachedSchedule: SmartWakeSchedule?
     /// `LiveState.rrSeq` of the last RR packet handed to the controller, so each packet is passed on once.
     private static var lastRRSequence = -1
+    /// The wake confirmation running after a double tap, if any (in memory only: when the app dies the
+    /// confirmation alarm simply rings).
+    private static var activeWakeCheck: SmartWakeWakeCheck?
+
+    /// Feeds one heart-rate sample to the running wake check and acts on its outcome.
+    private static func feedWakeCheck(bpm: Int, timestamp: Date) {
+        guard var check = activeWakeCheck else { return }
+        let outcome = check.ingest(bpm: bpm, at: timestamp, now: Date())
+        activeWakeCheck = outcome == .waiting ? check : nil
+        handleWakeCheck(outcome, maximumWakeTime: check.maximumWakeTime)
+    }
+
+    private static func handleWakeCheck(_ outcome: SmartWakeWakeCheck.Outcome, maximumWakeTime: Date) {
+        switch outcome {
+        case .waiting:
+            return
+        case .confirmedAwake:
+            SmartWakeDiagnostics.record("wake check: awake confirmed (sustained rise of at least +\(Int(SmartWakeWakeCheck.Configuration.standard.riseThresholdBPM)) bpm over the sleep baseline); confirmation alarm cancelled")
+            #if canImport(AlarmKit)
+            if #available(iOS 26.0, *) {
+                Task { await SmartWakeAlarmScheduler.shared.confirmEarlyWakeFromStrap(maximumWakeTime: maximumWakeTime) }
+            }
+            #endif
+        case .deadlinePassed:
+            SmartWakeDiagnostics.record("wake check: no proof of wakefulness before the deadline; the confirmation alarm rings")
+        }
+    }
 
     /// True while Smart Wake is on and the alarm list has no active alarm (nothing to arm). Read by the next commit to
     /// tell "first alarm switched on again" (needs the enable path) from an ordinary sync.
@@ -95,6 +122,22 @@ enum SmartWakeLiveWiring {
             model.applySmartAlarm()
         }
 
+        // After a double tap with "Wake confirmation" on, the pure check watches the heart rate until the confirmation
+        // alarm is due. The baseline is the engine's own pre-window median; without one nothing can be confirmed.
+        strapAlarm.onWakeCheckStarted = { [weak controller] tapAt, maximumWakeTime in
+            let baseline = controller?.sleepBaselineMedian(for: maximumWakeTime)
+            let check = SmartWakeWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, sleepBaselineBPM: baseline)
+            activeWakeCheck = check
+            SmartWakeDiagnostics.record("wake check: started, confirmation alarm in \(Int(check.configuration.delay / 60)) min, baseline \(baseline == nil ? "unavailable" : "known")")
+            // A silent strap sends no samples: report the deadline once even then (no action, the alarm rings by itself).
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64((check.configuration.delay + 1) * 1_000_000_000))
+                guard var pending = activeWakeCheck, pending.doubleTapAt == tapAt else { return }
+                let outcome = pending.evaluate(at: Date())
+                if outcome != .waiting { activeWakeCheck = nil; handleWakeCheck(outcome, maximumWakeTime: maximumWakeTime) }
+            }
+        }
+
         // Event 57 during a wake-up run belongs to the run: no "smart alarm" notification sound and no re-arm of
         // tomorrow's alarm until the run ends. Outside a run the handler AppModel installed runs as before.
         let existingFirmwareFired = model.live.onSmartAlarmFired
@@ -123,6 +166,7 @@ enum SmartWakeLiveWiring {
                 isForeground: UIApplication.shared.applicationState == .active
             ) ?? .waiting
             strapAlarm.tick(now: timestamp)
+            feedWakeCheck(bpm: bpm, timestamp: timestamp)
 
             guard case let .wake(reason) = decision, let maximumWakeTime = controller?.maximumWakeTime else { return }
             switch reason {
