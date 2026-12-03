@@ -36,6 +36,12 @@ struct CalendarView: View {
     @State private var metric: CalendarMetric = .all
     @State private var cache = CalendarMonthCache()
     @State private var calendar = CalendarMonthBuilder.calendar()
+    @State private var selectedCell: CalendarCell?
+    @State private var showsInfo = false
+    /// Metric chosen in the day sheet; pushed once the sheet has finished dismissing.
+    @State private var pendingMetricKey: String?
+    @State private var openMetricKey: String?
+    @State private var showsMetric = false
 
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
     private var range: ClosedRange<CalendarYearMonth> {
@@ -60,6 +66,24 @@ struct CalendarView: View {
             }
         }
         .task(id: repo.refreshSeq) { await loadIndex() }
+        .sheet(item: $selectedCell, onDismiss: openPendingMetric) { cell in
+            CalendarDaySheet(cell: cell, month: CalendarYearMonth(dayKey: cell.dayKey) ?? month,
+                             calendar: calendar, effortScale: effortScale) { key in
+                pendingMetricKey = key
+                selectedCell = nil
+            }
+        }
+        .sheet(isPresented: $showsInfo) { CalendarInfoSheet() }
+        .navigationDestination(isPresented: $showsMetric) {
+            if let key = openMetricKey { TabRouteMetricDestination(key: key) }
+        }
+    }
+
+    private func openPendingMetric() {
+        guard let key = pendingMetricKey else { return }
+        pendingMetricKey = nil
+        openMetricKey = key
+        showsMetric = true
     }
 
     // MARK: Loading
@@ -182,7 +206,18 @@ struct CalendarView: View {
         )
     }
 
+    @ViewBuilder
     private func dayCell(_ cell: CalendarCell, month: CalendarYearMonth) -> some View {
+        if cell.isFuture {
+            dayCellContent(cell, month: month)
+        } else {
+            Button { selectedCell = cell } label: { dayCellContent(cell, month: month) }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    private func dayCellContent(_ cell: CalendarCell, month: CalendarYearMonth) -> some View {
         VStack(spacing: NoopMetrics.spaceHalf) {
             Text("\(cell.dayNumber)")
                 .font(StrandFont.captionNumber)
@@ -194,6 +229,7 @@ struct CalendarView: View {
             CalendarCellMark(values: cell.values, metric: metric)
         }
         .frame(maxWidth: .infinity, minHeight: NoopMetrics.calendarCellHeight)
+        .contentShape(Rectangle())
         .opacity(cell.isFuture ? StrandPalette.disabledOpacity : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(CalendarMonthBuilder.accessibilityLabel(
@@ -212,6 +248,15 @@ struct CalendarView: View {
             .foregroundStyle(month == range.upperBound ? StrandPalette.textTertiary : StrandPalette.accent)
             .disabled(month == range.upperBound)
             Spacer()
+            Button { showsInfo = true } label: {
+                Image(systemName: "info.circle")
+                    .font(StrandFont.headline)
+                    .frame(width: NoopMetrics.compactControlSize, height: NoopMetrics.compactControlSize)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .accessibilityLabel(Text("About the calendar", tableName: "Fork"))
         }
     }
 
