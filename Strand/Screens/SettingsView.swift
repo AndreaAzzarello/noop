@@ -1749,9 +1749,41 @@ struct SettingsView: View {
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                #if os(iOS)
+                rowDivider
+                dexcomRow
+                #endif
             }
         }
     }
+
+    #if os(iOS)
+    /// fork: the door to the Dexcom glucose screen. Its caption says up front that this one goes online, since the
+    /// section blurb above promises everything stays on the device.
+    private var dexcomRow: some View {
+        NavigationLink(destination: DexcomSettingsView()) {
+            HStack(spacing: NoopMetrics.space2) {
+                VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
+                    Text("Dexcom glucose", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text("Live G7 readings on Today through Dexcom Share. Unofficial and informational only. Uses Dexcom's servers.", tableName: "Fork")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: NoopMetrics.space2)
+                Image(systemName: "chevron.right")
+                    .font(StrandFont.footnote.weight(.semibold))
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LiquidPressStyle())
+    }
+    #endif
 
     #if os(iOS)
     // MARK: - Sync (iOS)
