@@ -181,6 +181,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // rewritten whole (rewrite), and passes that rewrote the whole window (full). Plus ledger file writes and the saves
         // skipped because the ledger was unchanged.
         case hkHrPassAppend, hkHrPassRewrite, hkHrFullRewrite, ledgerSaved, ledgerSaveSkipped
+        // fork-perf: TEMP: Dexcom Share requests from the Today glucose card: readings requests and their ms, logins
+        // (manual and automatic), and failed requests. Counts and ms only, never a glucose value.
+        case dexcomFetch, dexcomFetchMs, dexcomLogin, dexcomError
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
