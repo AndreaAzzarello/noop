@@ -1666,13 +1666,23 @@ struct SettingsView: View {
 
     // MARK: - Features (opt-in trackers)
 
+    /// The Features blurb. iOS carries the Dexcom row, the one feature here that goes online, so its blurb names
+    /// that exception; macOS has no such row and keeps the plain promise.
+    private var featuresBlurb: LocalizedStringKey {
+        #if os(iOS)
+        "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase), except the optional Dexcom link, which uses Dexcom's servers."
+        #else
+        "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase)."
+        #endif
+    }
+
     /// Opt-in, manual-first feature toggles (default OFF). Hydration tracking gates the water-log card on
     /// the Today dashboard and its detail screen, plus Apple Health water imports on iOS.
     private var featuresCard: some View {
         SettingsSection(
             icon: "drop.fill",
             title: "Features",
-            blurb: "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase)."
+            blurb: featuresBlurb
         ) {
             VStack(alignment: .leading, spacing: NoopMetrics.space2 + 2) {
                 Toggle(isOn: $hydrationEnabled) {
