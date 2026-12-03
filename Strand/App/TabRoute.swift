@@ -35,6 +35,8 @@ enum TabRoute: Hashable {
     case health
     case hydration
     case coupled
+    /// The read-only monthly calendar of Charge, Effort and Rest (Trends' Calendar card).
+    case calendar
 }
 
 extension View {
@@ -71,6 +73,7 @@ extension View {
             case .health: HealthView()
             case .hydration: HydrationView()
             case .coupled: CoupledView()
+            case .calendar: CalendarView()
             }
         }
     }
