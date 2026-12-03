@@ -1,0 +1,125 @@
+import Foundation
+
+/// Pure "am I really awake?" check run after a Smart Wake double tap (confirmation alarm).
+///
+/// A confirmation alarm is armed at `doubleTapAt + delay`; this rule decides whether there is positive
+/// evidence of wakefulness in time to cancel it. It is a dead-man switch: missing, sparse or low data is
+/// never evidence, so the alarm rings by default. Foundation only, so the replay tool can compile it.
+struct SmartWakeWakeCheck {
+    enum Outcome: Equatable {
+        case waiting
+        /// Sustained elevated heart rate; `at` is the timestamp of the sample that completed the proof.
+        case confirmedAwake(at: Date)
+        /// No proof before the confirmation alarm is due. No action: the alarm rings by itself.
+        case deadlinePassed
+    }
+
+    struct Configuration: Equatable {
+        /// Samples this soon after the tap are the gesture's own artefact.
+        var ignoredAfterTap: TimeInterval = 30
+        var window: TimeInterval = 120
+        var riseThresholdBPM: Double = 12
+        var minimumElevatedFraction: Double = 0.8
+        var minimumSamples: Int = 100
+        var maximumSampleGap: TimeInterval = 30
+        /// Delay between the tap and the confirmation alarm (N).
+        var delay: TimeInterval = 7 * 60
+        /// The confirmation alarm is skipped when it would ring this close to the maximum alarm.
+        var maximumGuard: TimeInterval = 2 * 60
+
+        static let standard = Configuration()
+    }
+
+    let doubleTapAt: Date
+    let maximumWakeTime: Date
+    let sleepBaselineBPM: Double?
+    let configuration: Configuration
+
+    private var recent: [(timestamp: Date, isElevated: Bool)] = []
+    private var seriesStart: Date?
+    private var lastTimestamp: Date?
+    private var result: Outcome?
+
+    init(
+        doubleTapAt: Date,
+        maximumWakeTime: Date,
+        sleepBaselineBPM: Double?,
+        configuration: Configuration = .standard
+    ) {
+        self.doubleTapAt = doubleTapAt
+        self.maximumWakeTime = maximumWakeTime
+        self.sleepBaselineBPM = sleepBaselineBPM
+        self.configuration = configuration
+    }
+
+    /// When the confirmation alarm rings.
+    var deadline: Date { doubleTapAt.addingTimeInterval(configuration.delay) }
+
+    /// True when a confirmation alarm should be scheduled at all: if `tap + delay` falls within
+    /// `maximumGuard` of the maximum alarm, the maximum alarm itself is the confirmation.
+    static func shouldSchedule(
+        doubleTapAt: Date,
+        maximumWakeTime: Date,
+        configuration: Configuration = .standard
+    ) -> Bool {
+        let ring = doubleTapAt.addingTimeInterval(configuration.delay)
+        return ring <= maximumWakeTime.addingTimeInterval(-configuration.maximumGuard)
+    }
+
+    /// Feed one newly received sample at `now`. Once an outcome other than `.waiting` is reached it is
+    /// sticky.
+    mutating func ingest(bpm: Int, at timestamp: Date, now: Date) -> Outcome {
+        if let result { return result }
+        if now >= deadline {
+            result = .deadlinePassed
+            return .deadlinePassed
+        }
+
+        let first = doubleTapAt.addingTimeInterval(configuration.ignoredAfterTap)
+        let last = deadline.addingTimeInterval(-configuration.ignoredAfterTap)
+        guard let sleepBaselineBPM,
+              (30...220).contains(bpm),
+              timestamp >= first,
+              timestamp <= last,
+              timestamp <= now
+        else { return .waiting }
+
+        // Duplicate or out-of-order timestamps are dropped for every valid sample.
+        if let lastTimestamp, timestamp <= lastTimestamp { return .waiting }
+        lastTimestamp = timestamp
+
+        // A hole restarts the series: missing samples are never evidence.
+        if let previous = recent.last,
+           timestamp.timeIntervalSince(previous.timestamp) > configuration.maximumSampleGap {
+            recent.removeAll(keepingCapacity: true)
+            seriesStart = nil
+        }
+        if seriesStart == nil { seriesStart = timestamp }
+
+        recent.append((timestamp, Double(bpm) >= sleepBaselineBPM + configuration.riseThresholdBPM))
+        let cutoff = timestamp.addingTimeInterval(-configuration.window)
+        recent.removeAll { $0.timestamp < cutoff }
+
+        guard let seriesStart,
+              timestamp.timeIntervalSince(seriesStart) >= configuration.window,
+              recent.count >= configuration.minimumSamples
+        else { return .waiting }
+
+        let elevated = recent.filter(\.isElevated).count
+        if Double(elevated) / Double(recent.count) >= configuration.minimumElevatedFraction {
+            result = .confirmedAwake(at: timestamp)
+            return .confirmedAwake(at: timestamp)
+        }
+        return .waiting
+    }
+
+    /// Clock tick without a new sample (e.g. the band went silent): only the deadline can fire.
+    mutating func evaluate(at now: Date) -> Outcome {
+        if let result { return result }
+        if now >= deadline {
+            result = .deadlinePassed
+            return .deadlinePassed
+        }
+        return .waiting
+    }
+}
