@@ -584,6 +584,73 @@ final class SmartWakeAlarmScheduler {
         }
     }
 
+    /// Starts the wake confirmation after a strap double tap (`smartWake.confirmWake.enabled`): arms a one-shot
+    /// phone alarm `delay` after the tap in the early slot, then replaces the backup with it. Unlike
+    /// `confirmEarlyWakeFromStrap` it does NOT move the weekday's maximum-time alarm: everything stays armed
+    /// until `confirmEarlyWakeFromStrap` is called with proof of wakefulness. Returns true when the confirmation
+    /// alarm is armed; false leaves backup and maximum alarm exactly as they were (at worst they ring).
+    @discardableResult
+    func beginWakeCheck(doubleTapAt: Date, maximumWakeTime: Date,
+                        delay: TimeInterval = SmartWakeWakeCheck.Configuration.standard.delay) async -> Bool {
+        await serialized {
+            await self.performBeginWakeCheck(doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime, delay: delay)
+        }
+    }
+
+    private func performBeginWakeCheck(doubleTapAt: Date, maximumWakeTime: Date, delay: TimeInterval) async -> Bool {
+        guard defaults.bool(forKey: enabledKey), manager.authorizationState == .authorized else { return false }
+        var configuration = SmartWakeWakeCheck.Configuration.standard
+        configuration.delay = delay
+        let weekday = Calendar.current.component(.weekday, from: maximumWakeTime)
+        guard SmartWakeWakeCheck.shouldSchedule(doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime,
+                                                configuration: configuration) else {
+            log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
+            return false
+        }
+        guard activeFallbackID(for: weekday) != nil else { return false }
+
+        handoffInProgress = true
+        defer { handoffInProgress = false }
+        let confirmID = UUID()
+        let alertDate = max(doubleTapAt.addingTimeInterval(delay), Date().addingTimeInterval(8))
+        let alarmConfiguration = Self.alarmConfiguration(
+            schedule: .fixed(alertDate),
+            title: SmartWakeAlarmTitle.early(at: alertDate),
+            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: true)
+        )
+        let previousID = defaults.string(forKey: earlyAlarmIDKey)
+        let previousWeekday = defaults.object(forKey: earlyAlarmWeekdayKey)
+        let previousScheduled = defaults.object(forKey: earlyAlarmScheduledKey)
+        let previousKeeps = defaults.object(forKey: earlyKeepsFallbackKey)
+
+        // Persist the handoff before the first async system call. keepsFallback is set up front: if iOS
+        // kills the process after the alarm exists, reconciliation must never take it for a fallback replacement.
+        defaults.set(confirmID.uuidString, forKey: earlyAlarmIDKey)
+        defaults.set(weekday, forKey: earlyAlarmWeekdayKey)
+        defaults.set(false, forKey: earlyAlarmScheduledKey)
+        defaults.set(true, forKey: earlyKeepsFallbackKey)
+        do {
+            // Schedule first; the backup is only cancelled once the confirmation alarm exists.
+            try await manager.schedule(id: confirmID, configuration: alarmConfiguration)
+        } catch {
+            log("wake check: confirmation alarm could not be scheduled (\(error.localizedDescription)); backup and maximum alarm kept")
+            func restore(_ value: Any?, _ key: String) {
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+            restore(previousID, earlyAlarmIDKey)
+            restore(previousWeekday, earlyAlarmWeekdayKey)
+            restore(previousScheduled, earlyAlarmScheduledKey)
+            restore(previousKeeps, earlyKeepsFallbackKey)
+            return false
+        }
+        defaults.set(true, forKey: earlyAlarmScheduledKey)
+        if let previousID, let backupID = UUID(uuidString: previousID), backupID != confirmID {
+            try? manager.cancel(id: backupID)
+        }
+        log("wake check: confirmation alarm scheduled for \(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now; weekday \(weekday) maximum alarm kept")
+        return true
+    }
+
     /// Stops NOOP's own alarms that are ringing right now (the user double-tapped the strap). A one-shot early
     /// alarm is deleted, which the alarm observer treats as a dismissal and restores the weekday's fallback;
     /// a repeating fallback is rescheduled by the system for its next occurrence. Returns how many were stopped.
