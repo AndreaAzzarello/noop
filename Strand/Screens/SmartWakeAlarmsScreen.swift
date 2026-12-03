@@ -120,6 +120,9 @@ struct SmartWakeAlarmsScreen: View {
                     .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
                 Toggle(isOn: smartWakeBinding) { ForkCopy.text("Smart Wake") }
                     .tint(StrandPalette.accent)
+                ForkCopy.text("Your strap vibrates in your lightest sleep before the set time; double tap to stop it, or the iPhone rings.")
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if behavior.smartWakeEnabled {
                     Toggle(isOn: $confirmWake) { ForkCopy.text("Wake confirmation") }
                         .tint(StrandPalette.accent)

@@ -2456,6 +2456,24 @@
           }
         }
       }
+    },
+    "Your strap vibrates in your lightest sleep before the set time; double tap to stop it, or the iPhone rings." : {
+      "comment" : "Secondary line under the Smart Wake toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your strap vibrates in your lightest sleep before the set time; double tap to stop it, or the iPhone rings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fascia vibra nel sonno più leggero prima dell'orario impostato; fermala con un doppio tap, o suonerà l'iPhone."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
