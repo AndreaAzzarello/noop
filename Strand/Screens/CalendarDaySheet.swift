@@ -79,7 +79,7 @@ struct CalendarDaySheet: View {
         .accessibilityLabel(Text(CalendarMonthBuilder.valuePhrase(metric, cell: cell, effortScale: effortScale)
             ?? "\(CalendarView.title(metric)), \(String(localized: "No data", table: "Fork"))"))
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text(String(localized: "Opens the full \(CalendarView.title(metric)) metric.")))
+        .accessibilityHint(Text("Opens the \(CalendarView.title(metric)) details.", tableName: "Fork"))
     }
 
     private func valueText(_ metric: CalendarMetric, _ value: Double?) -> String {
