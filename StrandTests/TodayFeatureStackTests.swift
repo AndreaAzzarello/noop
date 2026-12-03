@@ -14,10 +14,11 @@ final class TodayFeatureStackTests: XCTestCase {
     }
 
     private func items(detect: Bool = false, include: Bool = true, workout: Bool = false, sleep: Bool = false,
-                       today: Bool = true,
+                       today: Bool = true, glucose: Bool = false,
                        hour: Int = 8, minute: Int = 0) -> [TodayFeatureStack.Item] {
         TodayFeatureStack.items(showsDetection: detect, includesDetection: include, hasWorkoutOnDay: workout, hasSleepOnDay: sleep,
-                                isViewingToday: today, now: date(hour: hour, minute: minute), calendar: calendar)
+                                isViewingToday: today, now: date(hour: hour, minute: minute), showsGlucose: glucose,
+                                calendar: calendar)
     }
 
     func testMorningWithoutWorkoutOpensWithTheFullNightCard() {
@@ -75,5 +76,25 @@ final class TodayFeatureStackTests: XCTestCase {
         XCTAssertFalse(TodayFeatureStack.showsDetection(enabled: false, handledThisSession: false, hasCandidate: true))
         XCTAssertFalse(TodayFeatureStack.showsDetection(enabled: true, handledThisSession: true, hasCandidate: true))
         XCTAssertFalse(TodayFeatureStack.showsDetection(enabled: true, handledThisSession: false, hasCandidate: false))
+    }
+
+    func testGlucoseGoesFirstWhileViewingToday() {
+        XCTAssertEqual(items(glucose: true), [.glucose, .night])
+        XCTAssertEqual(items(detect: true, workout: true, glucose: true), [.glucose, .detected, .workout, .night])
+        XCTAssertEqual(items(detect: true, include: false, workout: true, glucose: true, hour: 21), [.glucose, .workout, .night])
+    }
+
+    func testGlucoseNeverShowsOnAPastDay() {
+        XCTAssertEqual(items(workout: true, sleep: true, today: false, glucose: true), [.workout, .pastNight])
+        XCTAssertEqual(items(today: false, glucose: true), [])
+    }
+
+    func testWithoutGlucoseTodayIsUnchanged() {
+        // The default keeps every existing call site, and so the whole stack, exactly as before.
+        XCTAssertEqual(items(glucose: false), items())
+        XCTAssertEqual(
+            TodayFeatureStack.items(showsDetection: true, includesDetection: true, hasWorkoutOnDay: true, hasSleepOnDay: false,
+                                    isViewingToday: true, now: date(hour: 9), calendar: calendar),
+            [.detected, .workout, .night])
     }
 }

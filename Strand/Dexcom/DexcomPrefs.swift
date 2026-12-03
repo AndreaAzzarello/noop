@@ -44,8 +44,8 @@ enum DexcomPrefs {
     static let defaultChartHours = 6
 
     /// The one answer to "does the glucose card show": used by the Today feature stack AND by the card, so the
-    /// two cannot disagree.
-    static func showsCard(enabled: Bool, linked: Bool) -> Bool { enabled && linked }
+    /// two cannot disagree. `linked` is evaluated only when `enabled`, so the off state never reads the Keychain.
+    static func showsCard(enabled: Bool, linked: @autoclosure () -> Bool) -> Bool { enabled && linked() }
 
     static func enabled(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: enabledKey) }
 
