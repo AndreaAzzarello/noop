@@ -13,6 +13,10 @@ struct GlucoseChart: View {
     let targets: ClosedRange<Int>
     let unit: GlucoseUnit
 
+    /// Compact by default, grown with the axis labels' text size so a large Dynamic Type setting does not squeeze
+    /// the plot area, and capped at the full chart height.
+    @ScaledMetric(relativeTo: .caption) private var scaledHeight: CGFloat = NoopMetrics.compactChartHeight
+
     var body: some View {
         let start = now.addingTimeInterval(-Double(hours) * 3600)
         let domain = GlucoseChartModel.yDomain(points, targets: targets)
@@ -54,7 +58,7 @@ struct GlucoseChart: View {
                 }
             }
         }
-        .frame(height: NoopMetrics.chartHeight)
+        .frame(height: min(scaledHeight, NoopMetrics.chartHeight))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: GlucoseChartModel.chartAccessibilityLabel(points, hours: hours, targets: targets, unit: unit)))
     }

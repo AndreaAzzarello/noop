@@ -11,6 +11,7 @@ struct GlucoseTodayCard: View {
 
     @ObservedObject private var store = DexcomGlucoseStore.shared
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @AppStorage(DexcomPrefs.enabledKey) private var enabled = false
     @AppStorage(DexcomPrefs.chartHoursKey) private var chartHours = DexcomPrefs.defaultChartHours
@@ -82,25 +83,31 @@ struct GlucoseTodayCard: View {
 
     private func valueBlock(_ latest: GlucoseReading, now: Date, dimmed: Bool) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.space1) {
-            HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space2) {
-                Text(verbatim: GlucoseChartModel.displayValue(latest.mgdl, unit: unit))
-                    .font(StrandFont.number(valueSize))
-                    .foregroundStyle(valueColor(latest.mgdl))
-                if let symbol = latest.trend.symbolName {
-                    HStack(spacing: 0) {
-                        ForEach(0..<latest.trend.symbolCount, id: \.self) { _ in
-                            Image(systemName: symbol)
+            // At accessibility text sizes value, arrows and unit no longer fit one line: the unit drops below,
+            // value and arrow stay together.
+            let rowLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopMetrics.space1))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopMetrics.space2))
+            rowLayout {
+                HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space2) {
+                    Text(verbatim: GlucoseChartModel.displayValue(latest.mgdl, unit: unit))
+                        .font(StrandFont.number(valueSize))
+                        .foregroundStyle(valueColor(latest.mgdl))
+                    if let symbol = latest.trend.symbolName {
+                        HStack(spacing: 0) {
+                            ForEach(0..<latest.trend.symbolCount, id: \.self) { _ in
+                                Image(systemName: symbol)
+                            }
                         }
+                        .font(StrandFont.number(arrowSize))
+                        .foregroundStyle(valueColor(latest.mgdl))
                     }
-                    .font(StrandFont.number(arrowSize))
-                    .foregroundStyle(valueColor(latest.mgdl))
                 }
                 if GlucoseChartModel.isNumeric(latest.mgdl) {
                     Text(verbatim: unit.symbol)
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
-                Spacer(minLength: 0)
             }
             Text(verbatim: Self.timeLine(latest.date, now: now))
                 .font(StrandFont.footnote)
