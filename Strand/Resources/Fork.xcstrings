@@ -204,6 +204,18 @@
         }
       }
     },
+    "Charge %lld percent" : {
+      "comment" : "Calendar VoiceOver: the day's Charge score.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica %lld per cento"
+          }
+        }
+      }
+    },
     "Choose 6 or 8 metrics to save." : {
       "comment" : "Key Metrics editor: shown while the selection is not 6 or 8; Save is disabled.",
       "extractionState" : "manual",
@@ -455,6 +467,30 @@
         }
       }
     },
+    "Effort %@ of %@" : {
+      "comment" : "Calendar VoiceOver: the day's Effort on the user's scale, then the scale maximum.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sforzo %1$@ su %2$@"
+          }
+        }
+      }
+    },
+    "Effort in progress" : {
+      "comment" : "Calendar: today's Effort is still accumulating, so no ring is shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sforzo in corso"
+          }
+        }
+      }
+    },
     "Effort target %1$@–%2$@" : {
       "comment" : "VoiceOver label of the optimal Effort band drawn on the Effort ring. Both values are on the user's Effort scale.",
       "extractionState" : "manual",
@@ -678,6 +714,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blocco UI in background"
+          }
+        }
+      }
+    },
+    "No data" : {
+      "comment" : "Calendar: a day with no value for the selected metric.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dato"
+          }
+        }
+      }
+    },
+    "Rest %lld percent" : {
+      "comment" : "Calendar VoiceOver: the day's Rest score.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riposo %lld per cento"
           }
         }
       }
