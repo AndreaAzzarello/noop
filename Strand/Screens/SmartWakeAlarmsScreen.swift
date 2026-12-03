@@ -34,6 +34,7 @@ struct SmartWakeAlarmsScreen: View {
     @State private var usualWake = WindDownNudge.wakeMinutes
     @State private var showNotifDeniedAlert = false
     @AppStorage("alarm.rejectStreak") private var alarmRejectStreak = 0
+    @AppStorage(SmartWakeStrapAlarm.confirmWakeKey) private var confirmWake = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
@@ -119,6 +120,13 @@ struct SmartWakeAlarmsScreen: View {
                     .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
                 Toggle(isOn: smartWakeBinding) { ForkCopy.text("Smart Wake") }
                     .tint(StrandPalette.accent)
+                if behavior.smartWakeEnabled {
+                    Toggle(isOn: $confirmWake) { ForkCopy.text("Wake confirmation") }
+                        .tint(StrandPalette.accent)
+                    ForkCopy.text("After the double tap, if you stay in bed the alarm rings again after 7 minutes")
+                        .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
                 notices
 

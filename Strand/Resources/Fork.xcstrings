@@ -2440,19 +2440,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conferma del risveglio"
+            "value" : "Conferma risveglio"
           }
         }
       }
     },
-    "After you double-tap the strap, NOOP checks your heart rate. If it does not show you are up, the iPhone rings once more about 7 minutes after the tap. Off: the double tap ends the morning at once." : {
-      "comment" : "Smart Wake wake-confirmation toggle explanation.",
+    "After the double tap, if you stay in bed the alarm rings again after 7 minutes" : {
+      "comment" : "Secondary line under the Wake confirmation toggle.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopo il doppio tap sul cinturino, NOOP controlla la frequenza cardiaca. Se non risulta che ti sei alzato, l'iPhone suona ancora una volta circa 7 minuti dopo il tap. Disattivata: il doppio tap chiude subito la mattina."
+            "value" : "Dopo il doppio tap, se resti a letto la sveglia suona di nuovo dopo 7 minuti"
           }
         }
       }
