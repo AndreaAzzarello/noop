@@ -72,14 +72,16 @@ struct CalendarYearMonth: Hashable, Comparable {
 struct CalendarIndex: Equatable {
     var byDay: [String: CalendarDayValues] = [:]
     var earliestDay: String?
+    /// The `repo.refreshSeq` this index was built from; lets a month memo tell two indexes apart cheaply.
+    var revision = 0
 
     static let empty = CalendarIndex()
 
     func values(for dayKey: String) -> CalendarDayValues { byDay[dayKey] ?? .empty }
 
     /// Builds the index from the merged daily rows (Charge, Effort) and the Rest series.
-    static func build(days: [DailyMetric], rest: [(day: String, value: Double)]) -> CalendarIndex {
-        build(rows: days.map { (day: $0.day, charge: $0.recovery, effort: $0.strain) }, rest: rest)
+    static func build(days: [DailyMetric], rest: [(day: String, value: Double)], revision: Int = 0) -> CalendarIndex {
+        build(rows: days.map { (day: $0.day, charge: $0.recovery, effort: $0.strain) }, rest: rest, revision: revision)
     }
 
     /// Same as `build(days:rest:)` over plain tuples, so tests need no `DailyMetric`.
@@ -88,7 +90,7 @@ struct CalendarIndex: Equatable {
     /// uses when it merges its layers. A Rest point on a day with no daily row still gets an entry.
     /// Every value is clamped to 0...100; a non-finite value is treated as missing.
     static func build(rows: [(day: String, charge: Double?, effort: Double?)],
-                      rest: [(day: String, value: Double)]) -> CalendarIndex {
+                      rest: [(day: String, value: Double)], revision: Int = 0) -> CalendarIndex {
         var byDay: [String: CalendarDayValues] = [:]
         byDay.reserveCapacity(rows.count)
         for row in rows {
@@ -104,7 +106,7 @@ struct CalendarIndex: Equatable {
             byDay[point.day] = v
         }
         byDay = byDay.filter { !$0.value.isEmpty }
-        return CalendarIndex(byDay: byDay, earliestDay: byDay.keys.min())
+        return CalendarIndex(byDay: byDay, earliestDay: byDay.keys.min(), revision: revision)
     }
 
     static func clamp(_ value: Double?) -> Double? {

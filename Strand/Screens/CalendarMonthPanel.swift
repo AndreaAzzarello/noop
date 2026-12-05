@@ -1,0 +1,268 @@
+import SwiftUI
+import StrandDesign
+import WhoopStore
+
+// MARK: - Calendar month panel
+//
+// The month header, metric tabs, ring grid and footer of the Calendar, shared by the Trends screen
+// (`CalendarView`) and the Today day picker. It owns only view state (month memo, swipe); the index,
+// the shown month and the metric come from the presenter, and every tap is reported through a closure.
+
+/// Month memo. A plain reference so reading it in `body` neither publishes nor invalidates.
+///
+/// Rebuilds when the index revision, the calendar's first weekday or today's key changes, so a data
+/// refresh never serves a month drawn from the previous index.
+final class CalendarMonthCache {
+    private var months: [CalendarYearMonth: CalendarMonth] = [:]
+    private var stamp: String = ""
+
+    func reset() { months.removeAll() }
+
+    func month(_ m: CalendarYearMonth, calendar: Calendar, index: CalendarIndex, todayKey: String) -> CalendarMonth {
+        let current = "\(index.revision)|\(calendar.firstWeekday)|\(todayKey)"
+        if current != stamp {
+            months.removeAll()
+            stamp = current
+        }
+        if let hit = months[m] { return hit }
+        let built = CalendarMonthBuilder.build(month: m, calendar: calendar, index: index, todayKey: todayKey)
+        months = months.filter { abs(($0.key.year - m.year) * 12 + $0.key.month - m.month) <= 1 }
+        months[m] = built
+        return built
+    }
+}
+
+/// The shared day index. Charge and Effort come straight from `repo.days` (no query); Rest comes from
+/// ONE `exploreSeries` read per data refresh (`repo.refreshSeq`). Every screen that shows the calendar
+/// reads this, so opening it again without new data costs nothing. The build runs off the main actor
+/// and nothing is written.
+@MainActor
+final class CalendarIndexMemo {
+    static let shared = CalendarIndexMemo()
+
+    private var seq: Int?
+    private var cached: CalendarIndex = .empty
+    private var inFlight: (seq: Int, task: Task<CalendarIndex, Never>)?
+
+    /// The index for `repo`'s current data. Concurrent callers for one `refreshSeq` share one load.
+    func index(for repo: Repository) async -> CalendarIndex {
+        let current = repo.refreshSeq
+        if seq == current { return cached }
+        if let flight = inFlight, flight.seq == current { return await flight.task.value }
+        let days = repo.days
+        let task = Task { () -> CalendarIndex in
+            let rest = await repo.exploreSeries(key: HeroRingMetric.rest, source: "my-whoop")
+            return await Task.detached(priority: .utility) {
+                CalendarIndex.build(days: days, rest: rest, revision: current)
+            }.value
+        }
+        inFlight = (current, task)
+        let built = await task.value
+        if inFlight?.seq == current { inFlight = nil }
+        // A newer refresh may have started meanwhile; keep only the latest result.
+        if seq == nil || current >= (seq ?? 0) {
+            seq = current
+            cached = built
+        }
+        return built
+    }
+}
+
+/// One month of the Calendar with its header, metric tabs and footer.
+struct CalendarMonthPanel: View {
+    let index: CalendarIndex
+    let calendar: Calendar
+    let todayKey: String
+    let effortScale: EffortScale
+    @Binding var shownMonth: CalendarYearMonth?
+    @Binding var metric: CalendarMetric
+    /// The day to highlight, or nil where nothing is selected (Trends).
+    let selectedDayKey: String?
+    let onSelectDay: (CalendarCell) -> Void
+    let onToday: () -> Void
+    let onInfo: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
+    @State private var cache = CalendarMonthCache()
+
+    private var range: ClosedRange<CalendarYearMonth> {
+        CalendarMonthBuilder.monthRange(earliestDay: index.earliestDay, todayKey: todayKey)
+    }
+    private var month: CalendarYearMonth { shownMonth.map { min(max($0, range.lowerBound), range.upperBound) } ?? range.upperBound }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+            monthHeader
+            SegmentedPillControl(CalendarMetric.allCases, selection: $metric,
+                                 adaptsToAvailableWidth: true, label: CalendarView.title)
+            NoopCard {
+                VStack(spacing: NoopMetrics.space2) {
+                    weekdayRow
+                    grid
+                }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
+            footer
+        }
+    }
+
+    // MARK: Header
+
+    private var monthHeader: some View {
+        HStack(spacing: NoopMetrics.space2) {
+            Menu {
+                ForEach(Array(stride(from: range.upperBound.year, through: range.lowerBound.year, by: -1)), id: \.self) { year in
+                    Menu(String(year)) {
+                        ForEach(months(in: year), id: \.self) { m in
+                            Button(monthName(m, withYear: false)) { go(to: m) }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: NoopMetrics.space1) {
+                    Text(monthName(month, withYear: true))
+                        .font(StrandFont.title2)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Image(systemName: "chevron.down")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel(Text(monthName(month, withYear: true)))
+            .accessibilityHint(Text("Choose month", tableName: "Fork"))
+            Spacer(minLength: NoopMetrics.space2)
+            arrow("chevron.left", label: Text("Previous month", tableName: "Fork"), delta: -1)
+            arrow("chevron.right", label: Text("Next month", tableName: "Fork"), delta: 1)
+        }
+    }
+
+    private func arrow(_ symbol: String, label: Text, delta: Int) -> some View {
+        let target = CalendarMonthBuilder.step(month: month, by: delta, range: range)
+        return Button { if let target { go(to: target) } } label: {
+            Image(systemName: symbol)
+                .font(StrandFont.headline)
+                .frame(width: NoopMetrics.compactControlSize, height: NoopMetrics.compactControlSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(target == nil ? StrandPalette.textTertiary : StrandPalette.textPrimary)
+        .disabled(target == nil)
+        .accessibilityLabel(label)
+    }
+
+    private func months(in year: Int) -> [CalendarYearMonth] {
+        (1...12).map { CalendarYearMonth(year: year, month: $0) }.filter { range.contains($0) }.reversed()
+    }
+
+    private func monthName(_ m: CalendarYearMonth, withYear: Bool) -> String {
+        guard let d = CalendarMonthBuilder.date(m, day: 1, calendar: calendar) else { return "" }
+        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar,
+                                     timeZone: calendar.timeZone)
+        return withYear ? d.formatted(style.month(.wide).year()) : d.formatted(style.month(.wide))
+    }
+
+    private func go(to m: CalendarYearMonth) {
+        guard m != month else { return }
+        if reduceMotion {
+            shownMonth = m
+        } else {
+            withAnimation(.easeInOut(duration: StrandMotion.durationFast)) { shownMonth = m }
+        }
+    }
+
+    // MARK: Grid
+
+    private var weekdayRow: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(CalendarMonthBuilder.weekdaySymbols(calendar: calendar, locale: locale).enumerated()), id: \.offset) { _, s in
+                Text(s)
+                    .font(StrandFont.overline)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var grid: some View {
+        let shown = cache.month(month, calendar: calendar, index: index, todayKey: todayKey)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+        return LazyVGrid(columns: columns, spacing: NoopMetrics.space1) {
+            ForEach(0..<shown.leadingBlanks, id: \.self) { i in
+                Color.clear.frame(height: NoopMetrics.calendarCellHeight).id("blank-\(i)")
+            }
+            ForEach(shown.cells) { cell in
+                dayCell(cell, month: shown.month)
+            }
+        }
+        .id(shown.month)
+        .transition(.opacity)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: NoopMetrics.space6)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    guard abs(dx) > abs(value.translation.height), abs(dx) > NoopMetrics.space10,
+                          let target = CalendarMonthBuilder.step(month: month, by: dx < 0 ? 1 : -1, range: range)
+                    else { return }
+                    go(to: target)
+                }
+        )
+    }
+
+    @ViewBuilder
+    private func dayCell(_ cell: CalendarCell, month: CalendarYearMonth) -> some View {
+        if cell.isFuture {
+            dayCellContent(cell, month: month)
+        } else {
+            Button { onSelectDay(cell) } label: { dayCellContent(cell, month: month) }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isButton)
+        }
+    }
+
+    private func dayCellContent(_ cell: CalendarCell, month: CalendarYearMonth) -> some View {
+        VStack(spacing: NoopMetrics.spaceHalf) {
+            Text("\(cell.dayNumber)")
+                .font(StrandFont.captionNumber)
+                .foregroundStyle(cell.isToday ? StrandPalette.goldDeepText : StrandPalette.textSecondary)
+                .padding(.horizontal, NoopMetrics.space1 + NoopMetrics.spaceHalf)
+                .background {
+                    if cell.isToday { Capsule().fill(StrandPalette.accent) }
+                }
+            CalendarCellMark(values: cell.values, metric: metric)
+        }
+        .frame(maxWidth: .infinity, minHeight: NoopMetrics.calendarCellHeight)
+        .contentShape(Rectangle())
+        .opacity(cell.isFuture ? StrandPalette.disabledOpacity : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(CalendarMonthBuilder.accessibilityLabel(
+            cell: cell, month: month, metric: metric, calendar: calendar, locale: locale, effortScale: effortScale)))
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        HStack {
+            Button { onToday() } label: {
+                Text("Today")
+                    .font(StrandFont.headline)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(month == range.upperBound ? StrandPalette.textTertiary : StrandPalette.accent)
+            .disabled(month == range.upperBound)
+            Spacer()
+            Button { onInfo() } label: {
+                Image(systemName: "info.circle")
+                    .font(StrandFont.headline)
+                    .frame(width: NoopMetrics.compactControlSize, height: NoopMetrics.compactControlSize)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .accessibilityLabel(Text("About the calendar", tableName: "Fork"))
+        }
+    }
+}
