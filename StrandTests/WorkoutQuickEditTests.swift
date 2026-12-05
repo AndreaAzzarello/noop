@@ -52,6 +52,67 @@ final class WorkoutQuickEditTests: XCTestCase {
         XCTAssertEqual(WorkoutQuickEdit.avgHr(row: row, start: t0 + 1800, end: t0 + 7200, samples: samples), 133)
     }
 
+    // MARK: A moved span replaces the figures of the old window
+
+    func testShorteningTheSpanReplacesTheFiguresThatDescribedTheOldWindow() throws {
+        // Keep only the first hour (100 bpm): the stored peak of 175, 500 kcal, Effort 12.5 and zones described
+        // the two-hour original and must not survive on the shorter window.
+        let long = WorkoutRow(startTs: t0, endTs: t0 + 7200, sport: "Karate", source: "manual", durationS: 7200,
+                              energyKcal: 900, avgHr: 125, maxHr: 175, strain: 25, distanceM: 4200,
+                              zonesJSON: "{\"z\":1}", notes: "n", steps: 4000)
+        let built = try XCTUnwrap(WorkoutQuickEdit.rebuilt(row: long, start: date(0), end: date(3599),
+                                                           sport: "Karate", samples: samples, now: now))
+        XCTAssertEqual(built.durationS, 3599)
+        XCTAssertEqual(built.avgHr, 100)
+        XCTAssertEqual(built.maxHr, 100, "the peak comes from the new window, not the stored 175")
+        XCTAssertNil(built.energyKcal, "left for the rescore to compute from the new window")
+        XCTAssertNil(built.strain)
+        XCTAssertNil(built.zonesJSON)
+        // What the window cannot recompute stays.
+        XCTAssertEqual(built.distanceM, 4200)
+        XCTAssertEqual(built.notes, "n")
+        XCTAssertEqual(built.steps, 4000)
+        XCTAssertEqual(built.source, "manual")
+    }
+
+    func testMovedSpanWithTooFewReadingsKeepsEveryStoredValue() throws {
+        // One reading inside the new window is not enough to describe it.
+        let sparse = [HRSample(ts: t0 + 900, bpm: 99)]
+        let built = try XCTUnwrap(WorkoutQuickEdit.rebuilt(row: row, start: date(600), end: date(1800),
+                                                           sport: "Karate", samples: sparse, now: now))
+        XCTAssertEqual(built.energyKcal, 500)
+        XCTAssertEqual(built.maxHr, 175)
+        XCTAssertEqual(built.strain, 12.5)
+        XCTAssertEqual(built.zonesJSON, "{\"z\":1}")
+        XCTAssertEqual(built.avgHr, 130)
+        XCTAssertEqual(built.steps, 4000)
+        let none = try XCTUnwrap(WorkoutQuickEdit.rebuilt(row: row, start: date(600), end: date(1800),
+                                                          sport: "Karate", samples: [], now: now))
+        XCTAssertEqual(none.energyKcal, 500)
+        XCTAssertEqual(none.maxHr, 175)
+    }
+
+    func testChangingOnlyTheSportKeepsEverythingCapturedExactly() throws {
+        let built = try XCTUnwrap(WorkoutQuickEdit.rebuilt(row: row, start: date(0), end: date(3600),
+                                                           sport: "Judo", samples: samples, now: now))
+        XCTAssertEqual(built.sport, "Judo")
+        XCTAssertEqual(built.energyKcal, 500)
+        XCTAssertEqual(built.maxHr, 175)
+        XCTAssertEqual(built.strain, 12.5)
+        XCTAssertEqual(built.zonesJSON, "{\"z\":1}")
+        XCTAssertEqual(built.avgHr, 130)
+    }
+
+    func testMovingOnlyTheStartAlsoReplacesTheFigures() throws {
+        // Dropping the first 30 min of the hour leaves 100 bpm readings plus the one at the end boundary (150):
+        // the peak is now the window's own, not the stored 175.
+        let built = try XCTUnwrap(WorkoutQuickEdit.rebuilt(row: row, start: date(1800), end: date(3600),
+                                                           sport: "Karate", samples: samples, now: now))
+        XCTAssertEqual(built.maxHr, 150)
+        XCTAssertNil(built.energyKcal)
+        XCTAssertNil(built.strain)
+    }
+
     func testMovedEdgeWithoutReadingsFallsBackToTheStoredAverage() {
         XCTAssertEqual(WorkoutQuickEdit.avgHr(row: row, start: t0 + 600, end: t0 + 3600, samples: []), 130)
     }
