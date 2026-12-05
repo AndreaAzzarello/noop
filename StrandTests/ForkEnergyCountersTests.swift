@@ -640,4 +640,48 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertEqual(delta.backfillPages, Int(first.maxFrame) + Int(second.backfill))
         _ = store
     }
+
+    // MARK: Container file scan (fork-perf: TEMP)
+
+    func testFileScanClassifiesByNameThenFolder() {
+        typealias S = ForkFileScan
+        XCTAssertEqual(S.classify(path: "/a/OpenWhoop/whoop.sqlite", appGroup: false), .db)
+        XCTAssertEqual(S.classify(path: "/a/OpenWhoop/whoop.sqlite-wal", appGroup: false), .wal)
+        XCTAssertEqual(S.classify(path: "/a/OpenWhoop/whoop.sqlite-shm", appGroup: false), .shm)
+        XCTAssertEqual(S.classify(path: "/a/OpenWhoop/strap-log/0001.log", appGroup: false), .strapLog)
+        XCTAssertEqual(S.classify(path: "/a/ForkPerf/energy-counters/x.json", appGroup: false), .forkPerf)
+        XCTAssertEqual(S.classify(path: "/a/Library/Preferences/app.plist", appGroup: false), .prefs)
+        XCTAssertEqual(S.classify(path: "/a/Library/Caches/img.bin", appGroup: false), .caches)
+        XCTAssertEqual(S.classify(path: "/g/snapshot.json", appGroup: true), .appGroup)
+        XCTAssertEqual(S.classify(path: "/tmp/x.json", appGroup: false), .other)
+    }
+
+    func testFileScanBooksTouchedAndGrowthAfterABaselineAndReportsRecentFiles() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("fork-scan-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir.appendingPathComponent("ForkPerf"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let wal = dir.appendingPathComponent("whoop.sqlite-wal"), perf = dir.appendingPathComponent("ForkPerf/a.json")
+        try Data(count: 1000).write(to: wal); try Data(count: 10).write(to: perf)
+        let roots = [ForkFileScan.Root(label: "support", url: dir)]
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        let now = date("2026-12-05T10:00:00Z")
+        c.registerFileScanRoots(roots)
+        c.bookFileScan(ForkFileScan.scan(roots: roots), at: now)                  // baseline
+        XCTAssertNil(c.snapshot()["2026-12-05 10"]?["fsTouchedWalBytes"])
+        try Data(count: 5000).write(to: wal)                                      // wal grew and was touched
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(5)], ofItemAtPath: wal.path)
+        try fm.removeItem(at: perf)                                               // a smaller category shrinks: books no growth
+        c.bookFileScan(ForkFileScan.scan(roots: roots), at: now)
+        let hour = c.snapshot()["2026-12-05 10"]
+        XCTAssertEqual(hour?["fsTouchedWalBytes"], 5000)
+        XCTAssertEqual(hour?["fsGrowthWalBytes"], 4000)
+        XCTAssertNil(hour?["fsGrowthForkPerfBytes"])
+        XCTAssertNil(hour?["fsTouchedForkPerfBytes"])
+        let lines = ForkFileScan.recentLines(roots: roots, now: Date())
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[1].hasPrefix("5000 bytes"))
+        XCTAssertTrue(lines[1].hasSuffix("support/whoop.sqlite-wal"))
+        XCTAssertTrue(ForkFileScan.recentLines(roots: roots, now: Date().addingTimeInterval(3 * 86_400)).isEmpty)
+    }
 }

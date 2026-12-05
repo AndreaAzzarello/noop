@@ -280,6 +280,7 @@ final class AppModel: ObservableObject {
         if let dbPath = try? StorePaths.defaultDatabasePath() { // fork-perf: TEMP: passive -wal/-shm reads (ForkWalProbe)
             ForkEnergyCounters.shared.registerWalProbeDirectory(URL(fileURLWithPath: dbPath).deletingLastPathComponent()) // fork-perf: TEMP
         } // fork-perf: TEMP
+        ForkEnergyCounters.shared.registerFileScanRoots(Self.forkFileScanRoots()) // fork-perf: TEMP
         ForkBgPublishes.observe(live).forEach { $0.store(in: &hrCancellables) } // fork-perf: TEMP (which @Published still emit in the background)
         profile.objectWillChange.sink { [weak self] in
             guard let self else { return }
@@ -2807,5 +2808,25 @@ final class AppModel: ObservableObject {
             xiaomiImportFailed = failed
         }
         activeImportSource = nil
+    }
+}
+
+
+// fork-perf: TEMP
+extension AppModel {
+    /// The folders `ForkFileScan` walks: Application Support, Documents, Library/Caches, tmp and the App Group container.
+    static func forkFileScanRoots() -> [ForkFileScan.Root] {
+        let fm = FileManager.default
+        var roots: [ForkFileScan.Root] = []
+        for (label, dir) in [("support", FileManager.SearchPathDirectory.applicationSupportDirectory),
+                             ("documents", .documentDirectory), ("caches", .cachesDirectory)] {
+            if let url = fm.urls(for: dir, in: .userDomainMask).first { roots.append(.init(label: label, url: url)) }
+        }
+        roots.append(.init(label: "tmp", url: fm.temporaryDirectory))
+        if let id = Bundle.main.infoDictionary?["AppGroupIdentifier"] as? String,
+           let url = fm.containerURL(forSecurityApplicationGroupIdentifier: id) {
+            roots.append(.init(label: "group", url: url, isAppGroup: true))
+        }
+        return roots
     }
 }

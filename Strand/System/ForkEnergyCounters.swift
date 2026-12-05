@@ -209,6 +209,12 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // with the CPU): WAL restarts, frames copied back into the database file (x page size = bytes), the largest `-wal`
         // seen in the hour (a maximum, not a sum) and the net growth of the database files.
         case walCkptResets, walCkptBackfillPages, walFileMaxBytes, dbFileGrowthBytes // fork-perf: TEMP
+        // fork-perf: TEMP: the hourly walk of the app containers (`ForkFileScan`), per file category: bytes of the files whose
+        // modification date moved in the hour (`fsTouched`) and the net growth of the category's total size (`fsGrowth`).
+        case fsTouchedDbBytes, fsTouchedWalBytes, fsTouchedShmBytes, fsTouchedStrapLogBytes, fsTouchedForkPerfBytes // fork-perf: TEMP
+        case fsTouchedPrefsBytes, fsTouchedCachesBytes, fsTouchedAppGroupBytes, fsTouchedOtherBytes // fork-perf: TEMP
+        case fsGrowthDbBytes, fsGrowthWalBytes, fsGrowthShmBytes, fsGrowthStrapLogBytes, fsGrowthForkPerfBytes // fork-perf: TEMP
+        case fsGrowthPrefsBytes, fsGrowthCachesBytes, fsGrowthAppGroupBytes, fsGrowthOtherBytes // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -282,6 +288,32 @@ final class ForkEnergyCounters: @unchecked Sendable {
             book(.dbFileGrowthBytes, delta.dbGrowthBytes)
         }
         walProbeLast[path] = reading
+    }
+
+    // fork-perf: TEMP
+    /// Folders the hourly file scan walks and the report's recent-files section lists. Replaces any earlier registration.
+    func registerFileScanRoots(_ roots: [ForkFileScan.Root]) {
+        lock.lock(); defer { lock.unlock() }
+        fileScanRoots = roots
+        fileScanLast = nil
+    }
+
+    // fork-perf: TEMP
+    /// Book what one more scan adds. The first scan after a registration is the baseline and books nothing.
+    func bookFileScan(_ current: [String: (entry: ForkFileScan.Entry, category: ForkFileScan.Category)], at now: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        defer { fileScanLast = current }
+        guard let last = fileScanLast else { return }
+        let delta = ForkFileScan.delta(previous: last, current: current)
+        let key = Self.bucket(for: now, timeZone: timeZone)
+        for (category, bytes) in delta.touched where bytes > 0 {
+            hours[key, default: [:]][category.touchedCounter.rawValue, default: 0] += bytes
+            dirtyHours.insert(key)
+        }
+        for (category, bytes) in delta.growth where bytes > 0 {
+            hours[key, default: [:]][category.growthCounter.rawValue, default: 0] += bytes
+            dirtyHours.insert(key)
+        }
     }
 
     /// Process CPU time so far, milliseconds (user + system), 0 when the system call fails.
@@ -556,6 +588,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
     private var walPagesSources: [String: @Sendable () async -> Int] = [:] // fork-perf: TEMP
     private var walPagesLast: [String: Int] = [:] // fork-perf: TEMP
     private var walProbeDirectories: [URL] = [] // fork-perf: TEMP
+    private var fileScanRoots: [ForkFileScan.Root] = [] // fork-perf: TEMP
+    private var fileScanLast: [String: (entry: ForkFileScan.Entry, category: ForkFileScan.Category)]? // fork-perf: TEMP
+    private var lastFileScan = Date.distantPast // fork-perf: TEMP
+    static let fileScanInterval: TimeInterval = 3600 // fork-perf: TEMP
     private var walProbeLast: [String: ForkWalProbe.Reading] = [:] // fork-perf: TEMP
     // The counters' own cost, booked into the current hour after each disk write (lock held).
     private var noteMainPending = 0
@@ -645,6 +681,13 @@ final class ForkEnergyCounters: @unchecked Sendable {
                     } // fork-perf: TEMP
                 } // fork-perf: TEMP
             } // fork-perf: TEMP
+            let scanRoots = fileScanRoots // fork-perf: TEMP
+            if !scanRoots.isEmpty, now.timeIntervalSince(lastFileScan) >= Self.fileScanInterval { // fork-perf: TEMP: hourly, off the lock
+                lastFileScan = now // fork-perf: TEMP
+                Task.detached(priority: .utility) { [weak self] in // fork-perf: TEMP
+                    self?.bookFileScan(ForkFileScan.scan(roots: scanRoots)) // fork-perf: TEMP
+                } // fork-perf: TEMP
+            } // fork-perf: TEMP
             lastThreadCPU = Dictionary(slices.map { ($0.id, $0.cpuMs) }, uniquingKeysWith: { _, last in last })
             lastCPUMillis = cpu
             lastCPUSample = now
@@ -709,6 +752,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
             lines.append(contentsOf: ForkMainStackSampler.reportLines(day: day, counts: perDay[day] ?? [:]))
         }
         lines.append(contentsOf: ForkMainStackSampler.last24Lines())
+        lock.lock(); let scanRoots = fileScanRoots; lock.unlock() // fork-perf: TEMP
+        lines.append(contentsOf: ForkFileScan.recentLines(roots: scanRoots, now: Date())) // fork-perf: TEMP
         lines.append("— last \(lastHours) h —")
         for hour in data.keys.sorted().suffix(lastHours) {
             lines.append("\(hour)h: " + Self.format(data[hour] ?? [:]))
