@@ -225,6 +225,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // fork-perf: TEMP: steps-calibration days that took their owner and gravity key from the previous pass (hit) and the
         // days that ran the owner and fingerprint queries (miss), counted per pass.
         case stepsOwnerReuseHit, stepsOwnerReuseMiss // fork-perf: TEMP
+        // fork-perf: TEMP: Dexcom Share requests from the Today glucose card: readings requests and their ms, logins
+        // (manual and automatic), and failed requests. Counts and ms only, never a glucose value.
+        case dexcomFetch, dexcomFetchMs, dexcomLogin, dexcomError // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.

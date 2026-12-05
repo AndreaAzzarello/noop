@@ -121706,6 +121706,64 @@
         }
       }
     },
+    "Optional trackers, off by default. Turn them on to add their cards. Everything stays on %@, except the optional Dexcom link, which uses Dexcom's servers.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionale Tracker, standardmäßig aus. Schalte sie ein, um ihre Karten hinzuzufügen. Alles bleibt auf %@, außer der optionalen Dexcom-Verbindung, die die Server von Dexcom nutzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rastreadores opcionales, desactivados por defecto. Actívalos para añadir sus tarjetas. Todo permanece en %@, salvo la conexión opcional con Dexcom, que usa los servidores de Dexcom."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackers facultatifs, désactivés par défaut. Activez-les pour ajouter leurs cartes. Tout reste sur %@, sauf la connexion facultative à Dexcom, qui utilise les serveurs de Dexcom."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracker facoltativi, disattivati per impostazione predefinita. Attivali per aggiungere le loro schede. Tutto resta su %@, tranne il collegamento facoltativo a Dexcom, che usa i server di Dexcom."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rastreadores opcionais, desativados por defeito. Ative-os para adicionar os teus cartões. Tudo permanece em %@, exceto a ligação opcional ao Dexcom, que usa os servidores da Dexcom."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Необязательные трекеры, по умолчанию выключены. Включите их, чтобы добавить соответствующие карточки. Всё остаётся на %@, кроме необязательного подключения к Dexcom, которое использует серверы Dexcom."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选的追踪器，默认关闭。开启它们以添加其卡片。除可选的 Dexcom 连接（使用 Dexcom 的服务器）外，一切都留在 %@ 上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可選的追蹤器，預設關閉。開啟它們以新增其卡片。除可選的 Dexcom 連結（使用 Dexcom 的伺服器）外，一切都留在 %@ 上。"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcjonalne moduły śledzące, domyślnie wyłączone. Włącz je, aby dodać swoje karty. Wszystko pozostaje na %@, z wyjątkiem opcjonalnego połączenia z Dexcom, które korzysta z serwerów Dexcom."
+          }
+        }
+      }
+    },
     "Optional trackers, off by default. Turn them on to add their cards. Everything stays on %@.": {
       "localizations": {
         "de": {

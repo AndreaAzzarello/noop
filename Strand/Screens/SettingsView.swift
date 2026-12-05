@@ -1666,13 +1666,23 @@ struct SettingsView: View {
 
     // MARK: - Features (opt-in trackers)
 
+    /// The Features blurb. iOS carries the Dexcom row, the one feature here that goes online, so its blurb names
+    /// that exception; macOS has no such row and keeps the plain promise.
+    private var featuresBlurb: LocalizedStringKey {
+        #if os(iOS)
+        "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase), except the optional Dexcom link, which uses Dexcom's servers."
+        #else
+        "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase)."
+        #endif
+    }
+
     /// Opt-in, manual-first feature toggles (default OFF). Hydration tracking gates the water-log card on
     /// the Today dashboard and its detail screen, plus Apple Health water imports on iOS.
     private var featuresCard: some View {
         SettingsSection(
             icon: "drop.fill",
             title: "Features",
-            blurb: "Optional trackers, off by default. Turn them on to add their cards. Everything stays on \(Platform.deviceNounPhrase)."
+            blurb: featuresBlurb
         ) {
             VStack(alignment: .leading, spacing: NoopMetrics.space2 + 2) {
                 Toggle(isOn: $hydrationEnabled) {
@@ -1749,9 +1759,41 @@ struct SettingsView: View {
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                #if os(iOS)
+                rowDivider
+                dexcomRow
+                #endif
             }
         }
     }
+
+    #if os(iOS)
+    /// fork: the door to the Dexcom glucose screen. Its caption says up front that this one goes online, since the
+    /// section blurb above promises everything stays on the device.
+    private var dexcomRow: some View {
+        NavigationLink(destination: DexcomSettingsView()) {
+            HStack(spacing: NoopMetrics.space2) {
+                VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
+                    Text("Dexcom glucose", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text("Live G7 readings on Today through Dexcom Share. Unofficial and informational only. Uses Dexcom's servers.", tableName: "Fork")
+                        .font(StrandFont.caption)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: NoopMetrics.space2)
+                Image(systemName: "chevron.right")
+                    .font(StrandFont.footnote.weight(.semibold))
+                    .foregroundStyle(StrandPalette.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LiquidPressStyle())
+    }
+    #endif
 
     #if os(iOS)
     // MARK: - Sync (iOS)

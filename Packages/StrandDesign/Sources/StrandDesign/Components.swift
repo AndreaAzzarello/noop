@@ -18,6 +18,9 @@ public enum NoopMetrics {
     // so we pin a single height that clears the tallest layout (value + inline sparkline + caption).
     public static let keyMetricTileHeight: CGFloat = 122
     public static let chartHeight: CGFloat = 220
+    /// A chart inside a summary card that carries other content above it (the Today glucose card): shorter than
+    /// `chartHeight`, so the card reads as a summary rather than a chart screen.
+    public static let compactChartHeight: CGFloat = 150
     /// Minimum macOS detail-sheet footprint for a scrollable editor/history surface.
     public static let detailSheetMinWidth: CGFloat = 520
     public static let detailSheetMinHeight: CGFloat = 620
