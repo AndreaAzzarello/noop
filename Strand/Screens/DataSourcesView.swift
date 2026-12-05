@@ -56,6 +56,11 @@ struct DataSourcesView: View {
     // here (a pure consumer of LiveState, isolated from the WHOOP/central path).
     @AppStorage(HrBroadcaster.defaultsKey) private var broadcastHrEnabled = false
     @AppStorage(PuffinExperiment.broadcastHrKey) private var strapBroadcastHrEnabled = false
+    #if os(iOS)
+    // Dexcom card: the switch decides whether the store (and its Keychain read) is touched at all.
+    @AppStorage(DexcomPrefs.enabledKey) private var dexcomEnabled = false
+    @AppStorage(DexcomPrefs.unitKey) private var dexcomUnitRaw = GlucoseUnit.mgdl.rawValue
+    #endif
 
     // The broadcaster's diagnostic sink forwards to THIS box, which `onAppear` points at the screen's
     // `live`. A reference box lets the `@StateObject` capture a stable target at init even though the
@@ -101,8 +106,11 @@ struct DataSourcesView: View {
                 #if OURA_CLOUD_IMPORT
                 ouraCloudCard.staggeredAppear(index: 7)
                 #endif
-                broadcastHrCard.staggeredAppear(index: 8)
-                liveCard.staggeredAppear(index: 9)
+                #if os(iOS)
+                dexcomCard.staggeredAppear(index: 8)
+                #endif
+                broadcastHrCard.staggeredAppear(index: 9)
+                liveCard.staggeredAppear(index: 10)
             }
         }
         .onAppear {
@@ -911,6 +919,77 @@ struct DataSourcesView: View {
         .accessibilityLabel("\(title): \(detail)")
     }
 
+    #if os(iOS)
+    /// Dexcom as its own source: title, connection state, the latest value and the door to its settings. Off by
+    /// default; while the feature is off the store is never built, so a phone that never linked an account does not
+    /// read the Keychain. This card only observes: the refresh loop belongs to the Today glucose card.
+    @ViewBuilder
+    private var dexcomCard: some View {
+        let unit = GlucoseUnit(rawValue: dexcomUnitRaw) ?? .mgdl
+        if dexcomEnabled {
+            DexcomSourceObserver { snapshot in
+                dexcomSourceCard(state: snapshot.state, status: snapshot.status, latest: snapshot.latest,
+                                 unit: unit, now: snapshot.now)
+            }
+        } else {
+            dexcomSourceCard(state: .notLinked, status: .notLinked, latest: nil, unit: unit, now: Date())
+        }
+    }
+
+    private func dexcomSourceCard(state: DexcomSourceState, status: DexcomCardStatus, latest: GlucoseReading?,
+                                  unit: GlucoseUnit, now: Date) -> some View {
+        let pill = Self.dexcomPill(for: state)
+        return card(title: String(localized: "Dexcom glucose", table: "Fork"), icon: "drop.fill",
+             tint: StrandPalette.metricRose,
+             status: StatePill(LocalizedStringKey(pill.title), tone: pill.tone),
+             subtitle: String(localized: "Live G7 readings through Dexcom Share. Unofficial, informational only. Uses Dexcom's servers.", table: "Fork")) {
+            if let latest {
+                DexcomSourceValue(reading: latest, unit: unit, now: now, dimmed: state != .linked)
+            } else if state != .notLinked {
+                Text("No recent reading", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textSecondary)
+            }
+            if let message = GlucoseTodayCard.message(for: status) {
+                Text(message)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            NavigationLink(destination: DexcomSettingsView()) {
+                HStack(spacing: NoopMetrics.space2) {
+                    Text("Open Dexcom settings", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: NoopMetrics.space2)
+                    Image(systemName: "chevron.right")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens the Dexcom glucose settings.", tableName: "Fork"))
+        }
+    }
+
+    static func dexcomPill(for state: DexcomSourceState) -> (title: String, tone: StrandTone) {
+        switch state {
+        case .notLinked:
+            return (String(localized: "Not linked", table: "Fork", comment: "Data Sources Dexcom card status: no account is linked or the feature is off."), .neutral)
+        case .linked:
+            return (String(localized: "Linked", table: "Fork", comment: "Dexcom settings: the account is linked."), .positive)
+        case .delayed:
+            return (String(localized: "Delayed", table: "Fork", comment: "Glucose card status: the newest reading is over 10 minutes old."), .warning)
+        case .error:
+            return (String(localized: "Error", table: "Fork", comment: "Data Sources Dexcom card status: the last refresh failed."), .critical)
+        }
+    }
+    #endif
+
     private var liveCard: some View {
         // Three-state, consistent with the Live screen's connection pill — a connected-but-
         // not-yet-streaming strap (e.g. an experimental WHOOP 5/MG link) no longer reads as
@@ -980,3 +1059,67 @@ struct DataSourcesView: View {
         }
     }
 }
+
+#if os(iOS)
+/// What the Dexcom Data Sources card needs from the store at one instant.
+private struct DexcomSourceSnapshot {
+    let state: DexcomSourceState
+    let status: DexcomCardStatus
+    let latest: GlucoseReading?
+    let now: Date
+}
+
+/// Observes the shared glucose store for the Data Sources card. Built only while the feature is on. It never
+/// calls `run()`, so this screen starts no request; the half-minute timeline moves a fresh reading to delayed.
+private struct DexcomSourceObserver<Content: View>: View {
+    @ObservedObject private var store = DexcomGlucoseStore.shared
+    let content: (DexcomSourceSnapshot) -> Content
+
+    init(@ViewBuilder content: @escaping (DexcomSourceSnapshot) -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let status = store.status(at: context.date)
+            content(DexcomSourceSnapshot(state: DexcomCardState.sourceState(enabled: true, status: status),
+                                         status: status, latest: store.readings.last, now: context.date))
+        }
+    }
+}
+
+/// The latest reading as one VoiceOver element. At accessibility sizes the unit drops below the number.
+private struct DexcomSourceValue: View {
+    let reading: GlucoseReading
+    let unit: GlucoseUnit
+    let now: Date
+    let dimmed: Bool
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .title) private var valueSize: CGFloat = 30
+
+    var body: some View {
+        let rowLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: NoopMetrics.space1))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: NoopMetrics.space2))
+        VStack(alignment: .leading, spacing: NoopMetrics.space1) {
+            rowLayout {
+                Text(verbatim: GlucoseChartModel.displayValue(reading.mgdl, unit: unit))
+                    .font(StrandFont.number(valueSize))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                if GlucoseChartModel.isNumeric(reading.mgdl) {
+                    Text(verbatim: unit.symbol)
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                }
+            }
+            Text(verbatim: GlucoseTodayCard.timeLine(reading.date, now: now))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+        }
+        .opacity(dimmed ? 0.6 : 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: GlucoseChartModel.valueAccessibilityLabel(reading, unit: unit, now: now)))
+    }
+}
+#endif

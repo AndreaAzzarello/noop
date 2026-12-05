@@ -130,4 +130,21 @@ final class DexcomCardStateTests: XCTestCase {
         guard let source = try? String(contentsOf: url) else { throw XCTSkip("BackupSettings.swift not found") }
         XCTAssertFalse(source.contains("dexcom."))
     }
+
+    // MARK: Data Sources state
+
+    func testSourceStateMapsEveryStatus() {
+        XCTAssertEqual(DexcomCardState.sourceState(enabled: true, status: .notLinked), .notLinked)
+        XCTAssertEqual(DexcomCardState.sourceState(enabled: true, status: .fresh), .linked)
+        XCTAssertEqual(DexcomCardState.sourceState(enabled: true, status: .delayed), .delayed)
+        XCTAssertEqual(DexcomCardState.sourceState(enabled: true, status: .unavailable(.offline)), .error(.offline))
+        XCTAssertEqual(DexcomCardState.sourceState(enabled: true, status: .unavailable(.signInRefused)), .error(.signInRefused))
+    }
+
+    func testSourceStateIsNotLinkedWhenSwitchedOff() {
+        let statuses: [DexcomCardStatus] = [.fresh, .delayed, .notLinked, .unavailable(.serviceError)]
+        for status in statuses {
+            XCTAssertEqual(DexcomCardState.sourceState(enabled: false, status: status), .notLinked)
+        }
+    }
 }

@@ -94,3 +94,25 @@ struct DexcomLoginBudget: Equatable, Sendable {
         stamps = stamps.filter { now.timeIntervalSince($0) < window } + [now]
     }
 }
+
+/// What the Data Sources card says about the Dexcom link: the same four states a user can tell apart.
+enum DexcomSourceState: Equatable, Sendable {
+    case notLinked
+    case linked
+    case delayed
+    case error(DexcomUnavailableReason)
+}
+
+extension DexcomCardState {
+    /// The Data Sources card's state, resolved from the status the Today card already uses, so the two screens
+    /// cannot disagree. A feature that is switched off reads as not linked whatever the store holds.
+    static func sourceState(enabled: Bool, status: DexcomCardStatus) -> DexcomSourceState {
+        guard enabled else { return .notLinked }
+        switch status {
+        case .notLinked: return .notLinked
+        case .fresh: return .linked
+        case .delayed: return .delayed
+        case .unavailable(let reason): return .error(reason)
+        }
+    }
+}

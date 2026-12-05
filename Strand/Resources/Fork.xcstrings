@@ -3410,6 +3410,114 @@
           }
         }
       }
+    },
+    "Not linked" : {
+      "comment" : "Data Sources Dexcom card status: no account is linked or the feature is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not linked"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non collegato"
+          }
+        }
+      }
+    },
+    "Error" : {
+      "comment" : "Data Sources Dexcom card status: the last refresh failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errore"
+          }
+        }
+      }
+    },
+    "Open Dexcom settings" : {
+      "comment" : "Data Sources Dexcom card: row that opens the Dexcom settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Dexcom settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri impostazioni Dexcom"
+          }
+        }
+      }
+    },
+    "No recent reading" : {
+      "comment" : "Data Sources Dexcom card: shown when no reading is available.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recent reading"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna lettura recente"
+          }
+        }
+      }
+    },
+    "Live G7 readings through Dexcom Share. Unofficial, informational only. Uses Dexcom's servers." : {
+      "comment" : "Data Sources Dexcom card: subtitle. Says up front that this source goes online.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live G7 readings through Dexcom Share. Unofficial, informational only. Uses Dexcom's servers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letture G7 in tempo reale tramite Dexcom Share. Non ufficiale, solo informativo. Usa i server Dexcom."
+          }
+        }
+      }
+    },
+    "Opens the Dexcom glucose settings." : {
+      "comment" : "VoiceOver hint of the Dexcom row in Data Sources.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Dexcom glucose settings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre le impostazioni della glicemia Dexcom."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
