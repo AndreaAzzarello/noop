@@ -97,6 +97,8 @@ struct CalendarDaySheet: View {
 
 /// The calendar legend: what each tab and ring means, and why today can look different from Today.
 struct CalendarInfoSheet: View {
+    var context: CalendarInfoContext = .trends
+
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -111,7 +113,12 @@ struct CalendarInfoSheet: View {
                           Text("A single tab shows one ring that fills with the day's score. A day with only its number has no score.", tableName: "Fork"))
                 paragraph(Text("Effort has no ring today because the day is still adding to it. Today's screen shows the live value.", tableName: "Fork"))
                 paragraph(Text("Charge and Rest sit on the day they belong to. When Today shows last night's score early in the morning, the calendar shows it on the previous day.", tableName: "Fork"))
-                paragraph(Text("Tap a day to see its scores and open each metric.", tableName: "Fork"))
+                switch context {
+                case .trends:
+                    paragraph(Text("Tap a day to see its scores and open each metric.", tableName: "Fork"))
+                case .today:
+                    paragraph(Text("Tap a day to show it in Today.", tableName: "Fork"))
+                }
             }
             .padding(NoopMetrics.cardInnerPadding)
             .frame(maxWidth: .infinity, alignment: .leading)

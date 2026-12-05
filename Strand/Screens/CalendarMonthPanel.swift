@@ -87,7 +87,8 @@ struct CalendarMonthPanel: View {
     @State private var cache = CalendarMonthCache()
 
     private var range: ClosedRange<CalendarYearMonth> {
-        CalendarMonthBuilder.monthRange(earliestDay: index.earliestDay, todayKey: todayKey)
+        CalendarMonthBuilder.monthRange(earliestDay: index.earliestDay, todayKey: todayKey,
+                                        including: selectedDayKey.flatMap(CalendarYearMonth.init(dayKey:)))
     }
     private var month: CalendarYearMonth { shownMonth.map { min(max($0, range.lowerBound), range.upperBound) } ?? range.upperBound }
 
@@ -109,33 +110,56 @@ struct CalendarMonthPanel: View {
 
     // MARK: Header
 
+    /// One row (month menu, then arrows) while it fits; at the largest text sizes the arrows drop
+    /// under the month so neither is clipped.
     private var monthHeader: some View {
-        HStack(spacing: NoopMetrics.space2) {
-            Menu {
-                ForEach(Array(stride(from: range.upperBound.year, through: range.lowerBound.year, by: -1)), id: \.self) { year in
-                    Menu(String(year)) {
-                        ForEach(months(in: year), id: \.self) { m in
-                            Button(monthName(m, withYear: false)) { go(to: m) }
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: NoopMetrics.space1) {
-                    Text(monthName(month, withYear: true))
-                        .font(StrandFont.title2)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                    Image(systemName: "chevron.down")
-                        .font(StrandFont.caption)
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: NoopMetrics.space2) {
+                monthMenu.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: NoopMetrics.space2)
+                arrows
+            }
+            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                monthMenu
+                HStack(spacing: NoopMetrics.space2) {
+                    Spacer(minLength: 0)
+                    arrows
                 }
             }
-            .accessibilityLabel(Text(monthName(month, withYear: true)))
-            .accessibilityHint(Text("Choose month", tableName: "Fork"))
-            Spacer(minLength: NoopMetrics.space2)
+        }
+    }
+
+    private var arrows: some View {
+        HStack(spacing: NoopMetrics.space2) {
             arrow("chevron.left", label: Text("Previous month", tableName: "Fork"), delta: -1)
             arrow("chevron.right", label: Text("Next month", tableName: "Fork"), delta: 1)
         }
+    }
+
+    private var monthMenu: some View {
+        Menu {
+            ForEach(Array(stride(from: range.upperBound.year, through: range.lowerBound.year, by: -1)), id: \.self) { year in
+                Menu(String(year)) {
+                    ForEach(months(in: year), id: \.self) { m in
+                        Button(monthName(m, withYear: false)) { go(to: m) }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: NoopMetrics.space1) {
+                Text(monthName(month, withYear: true))
+                    .font(StrandFont.title2)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down")
+                    .font(StrandFont.caption)
+                    .foregroundStyle(StrandPalette.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: NoopMetrics.minTouchTarget)
+        }
+        .accessibilityLabel(Text(monthName(month, withYear: true)))
+        .accessibilityHint(Text("Choose month", tableName: "Fork"))
     }
 
     private func arrow(_ symbol: String, label: Text, delta: Int) -> some View {
@@ -143,7 +167,7 @@ struct CalendarMonthPanel: View {
         return Button { if let target { go(to: target) } } label: {
             Image(systemName: symbol)
                 .font(StrandFont.headline)
-                .frame(width: NoopMetrics.compactControlSize, height: NoopMetrics.compactControlSize)
+                .frame(width: NoopMetrics.minTouchTarget, height: NoopMetrics.minTouchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -198,7 +222,7 @@ struct CalendarMonthPanel: View {
             }
         }
         .id(shown.month)
-        .transition(.opacity)
+        .transition(reduceMotion ? .identity : .opacity)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: NoopMetrics.space6)
@@ -220,11 +244,16 @@ struct CalendarMonthPanel: View {
             Button { onSelectDay(cell) } label: { dayCellContent(cell, month: month) }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isButton)
+                .accessibilityHint(selectedDayKey == nil ? Text(verbatim: "")
+                                   : Text("Shows this day in Today", tableName: "Fork"))
         }
     }
 
     private func dayCellContent(_ cell: CalendarCell, month: CalendarYearMonth) -> some View {
-        VStack(spacing: NoopMetrics.spaceHalf) {
+        let isSelected = cell.dayKey == selectedDayKey
+        let label = CalendarMonthBuilder.accessibilityLabel(
+            cell: cell, month: month, metric: metric, calendar: calendar, locale: locale, effortScale: effortScale)
+        return VStack(spacing: NoopMetrics.spaceHalf) {
             Text("\(cell.dayNumber)")
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(cell.isToday ? StrandPalette.goldDeepText : StrandPalette.textSecondary)
@@ -235,14 +264,29 @@ struct CalendarMonthPanel: View {
             CalendarCellMark(values: cell.values, metric: metric)
         }
         .frame(maxWidth: .infinity, minHeight: NoopMetrics.calendarCellHeight)
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous)
+                    .fill(StrandPalette.surfaceOverlay)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous)
+                            .strokeBorder(StrandPalette.accent, lineWidth: 1.5)
+                    }
+            }
+        }
         .contentShape(Rectangle())
         .opacity(cell.isFuture ? StrandPalette.disabledOpacity : 1)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(CalendarMonthBuilder.accessibilityLabel(
-            cell: cell, month: month, metric: metric, calendar: calendar, locale: locale, effortScale: effortScale)))
+        .accessibilityLabel(Text(label))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer { Text(label) }
     }
 
     // MARK: Footer
+
+    /// In Trends "Today" only jumps to the current month, so it rests there. Where a day is selected it
+    /// selects today, which is always a valid action.
+    private var todayIsDisabled: Bool { selectedDayKey == nil && month == range.upperBound }
 
     private var footer: some View {
         HStack {
@@ -251,13 +295,14 @@ struct CalendarMonthPanel: View {
                     .font(StrandFont.headline)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(month == range.upperBound ? StrandPalette.textTertiary : StrandPalette.accent)
-            .disabled(month == range.upperBound)
+            .frame(minHeight: NoopMetrics.minTouchTarget)
+            .foregroundStyle(todayIsDisabled ? StrandPalette.textTertiary : StrandPalette.accent)
+            .disabled(todayIsDisabled)
             Spacer()
             Button { onInfo() } label: {
                 Image(systemName: "info.circle")
                     .font(StrandFont.headline)
-                    .frame(width: NoopMetrics.compactControlSize, height: NoopMetrics.compactControlSize)
+                    .frame(width: NoopMetrics.minTouchTarget, height: NoopMetrics.minTouchTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

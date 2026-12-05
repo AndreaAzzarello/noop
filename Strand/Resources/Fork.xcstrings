@@ -970,6 +970,42 @@
         }
       }
     },
+    "Choose a day" : {
+      "comment" : "Accessible title of the Today day picker sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un giorno"
+          }
+        }
+      }
+    },
+    "Shows this day in Today" : {
+      "comment" : "VoiceOver hint on a calendar day inside the Today day picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra questo giorno in Oggi"
+          }
+        }
+      }
+    },
+    "Tap a day to show it in Today." : {
+      "comment" : "Calendar legend, opened from the Today day picker: what tapping a day does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca un giorno per mostrarlo in Oggi."
+          }
+        }
+      }
+    },
     "Tap a day to see its scores and open each metric." : {
       "comment" : "Calendar legend: what tapping a day does.",
       "extractionState" : "manual",

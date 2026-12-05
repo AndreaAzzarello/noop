@@ -11,6 +11,14 @@ import WhoopStore
 // Day keys are the stored `yyyy-MM-dd` LOGICAL day keys. Month keys are generated once per month
 // from integers, so the view never parses a date per cell.
 
+/// Where the calendar legend is opened from; only its last line changes.
+enum CalendarInfoContext {
+    /// The Trends calendar: a tap opens the day's summary.
+    case trends
+    /// The Today day picker: a tap shows the day in Today.
+    case today
+}
+
 /// The metric a calendar tab shows. `all` stacks the other three as concentric rings.
 enum CalendarMetric: String, CaseIterable, Identifiable, Hashable {
     case all, charge, effort, rest
@@ -180,12 +188,23 @@ enum CalendarMonthBuilder {
         return Array(symbols[start...] + symbols[..<start])
     }
 
+    /// Whether a tap on `cell` can select it: every day up to and including today.
+    static func isSelectable(_ cell: CalendarCell) -> Bool { !cell.isFuture }
+
+    /// Noon on the cell's day in `calendar`'s zone, the date the Today day picker binding takes.
+    static func pickerDate(for cell: CalendarCell, calendar: Calendar) -> Date? {
+        guard let month = CalendarYearMonth(dayKey: cell.dayKey) else { return nil }
+        return date(month, day: cell.dayNumber, calendar: calendar)
+    }
+
     /// Earliest to latest month the calendar can show: the month of the first day with data (or the
-    /// current month when there is none) up to the current month.
-    static func monthRange(earliestDay: String?, todayKey: String) -> ClosedRange<CalendarYearMonth> {
+    /// current month when there is none) up to the current month. `including` widens the lower bound
+    /// so a selected day older than the data is still reachable.
+    static func monthRange(earliestDay: String?, todayKey: String,
+                           including: CalendarYearMonth? = nil) -> ClosedRange<CalendarYearMonth> {
         let today = CalendarYearMonth(dayKey: todayKey) ?? CalendarYearMonth(year: 1970, month: 1)
         let earliest = earliestDay.flatMap(CalendarYearMonth.init(dayKey:)) ?? today
-        return min(earliest, today)...today
+        return min(earliest, today, including ?? today)...today
     }
 
     /// The month `delta` away from `month`, or nil when that leaves `range`.

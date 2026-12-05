@@ -28,6 +28,8 @@ public enum NoopMetrics {
     public static let sourceBadgeHeight: CGFloat = 18
     public static let hypnogramBandMinThickness: CGFloat = 14  // floor so short stages read as bars, not ticks
     public static let tabBarClearance: CGFloat = 76  // iOS: extra bottom scroll room so the last card clears the floating tab bar
+    /// Minimum touch target (points) for any tappable control, whatever its glyph size.
+    public static let minTouchTarget: CGFloat = 44
     /// Canonical diameter for compact circular controls in dense header chrome.
     public static let compactControlSize: CGFloat = 36
     /// Expanded width of the compact charge-to-sync status capsule.

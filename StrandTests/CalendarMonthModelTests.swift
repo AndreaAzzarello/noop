@@ -148,4 +148,136 @@ final class CalendarMonthModelTests: XCTestCase {
         XCTAssertEqual(CalendarMonthBuilder.fraction(50, metric: .effort), 0.5, accuracy: 1e-9)
         XCTAssertEqual(CalendarMonthBuilder.fraction(150, metric: .charge), 1)
     }
+
+    // MARK: - Day picker support
+
+    func testMonthLengthsAndLeadingBlanksForAllMonthSizes() {
+        // (month, expected day count) in 2028, a leap year: 28 is covered by 2026 February elsewhere.
+        let expected = [(2028, 2, 29), (2026, 2, 28), (2026, 4, 30), (2026, 12, 31)]
+        for (y, m, days) in expected {
+            let built = CalendarMonthBuilder.build(month: CalendarYearMonth(year: y, month: m), calendar: cal(firstWeekday: 2),
+                                                   index: .empty, todayKey: "2030-01-01")
+            XCTAssertEqual(built.cells.count, days, "\(y)-\(m)")
+            XCTAssertTrue((0...6).contains(built.leadingBlanks))
+            XCTAssertEqual(built.cells.last?.dayNumber, days)
+        }
+    }
+
+    func testMonthRangeIncludingWidensLowerBoundOnly() {
+        let earliest = "2026-05-10", today = "2026-12-03"
+        let base = CalendarMonthBuilder.monthRange(earliestDay: earliest, todayKey: today)
+        XCTAssertEqual(base, CalendarYearMonth(year: 2026, month: 5)...CalendarYearMonth(year: 2026, month: 12))
+        let older = CalendarMonthBuilder.monthRange(earliestDay: earliest, todayKey: today,
+                                                    including: CalendarYearMonth(year: 2025, month: 11))
+        XCTAssertEqual(older.lowerBound, CalendarYearMonth(year: 2025, month: 11))
+        XCTAssertEqual(older.upperBound, CalendarYearMonth(year: 2026, month: 12))
+        let inside = CalendarMonthBuilder.monthRange(earliestDay: earliest, todayKey: today,
+                                                     including: CalendarYearMonth(year: 2026, month: 8))
+        XCTAssertEqual(inside, base)
+        let future = CalendarMonthBuilder.monthRange(earliestDay: earliest, todayKey: today,
+                                                     including: CalendarYearMonth(year: 2027, month: 3))
+        XCTAssertEqual(future, base, "a month after today never extends the range")
+        XCTAssertEqual(CalendarMonthBuilder.monthRange(earliestDay: nil, todayKey: today,
+                                                       including: CalendarYearMonth(year: 2026, month: 9)).lowerBound,
+                       CalendarYearMonth(year: 2026, month: 9))
+    }
+
+    func testStepStopsAtBothEdges() {
+        let range = CalendarYearMonth(year: 2026, month: 11)...CalendarYearMonth(year: 2027, month: 1)
+        XCTAssertNil(CalendarMonthBuilder.step(month: range.lowerBound, by: -1, range: range))
+        XCTAssertNil(CalendarMonthBuilder.step(month: range.upperBound, by: 1, range: range))
+        XCTAssertEqual(CalendarMonthBuilder.step(month: range.lowerBound, by: 1, range: range), CalendarYearMonth(year: 2026, month: 12))
+        XCTAssertEqual(CalendarMonthBuilder.step(month: range.upperBound, by: -2, range: range), range.lowerBound)
+    }
+
+    func testMetricTabsAreExactlyAllChargeEffortRest() {
+        XCTAssertEqual(CalendarMetric.allCases, [.all, .charge, .effort, .rest])
+    }
+
+    func testValueAndFractionForEveryMetric() {
+        let v = CalendarDayValues(charge: 80, effort: 10.5, rest: 40)
+        XCTAssertNil(v.value(for: .all))
+        XCTAssertEqual(v.value(for: .charge), 80)
+        XCTAssertEqual(v.value(for: .effort), 10.5)
+        XCTAssertEqual(v.value(for: .rest), 40)
+        XCTAssertEqual(CalendarMonthBuilder.fraction(80, metric: .charge), 0.8, accuracy: 1e-9)
+        XCTAssertEqual(CalendarMonthBuilder.fraction(40, metric: .rest), 0.4, accuracy: 1e-9)
+        XCTAssertEqual(CalendarMonthBuilder.fraction(-5, metric: .rest), 0)
+        XCTAssertEqual(CalendarMonthBuilder.fraction(500, metric: .charge), 1)
+    }
+
+    func testTabTitlesAreNonEmptyInEnglishAndItalian() throws {
+        for lang in ["en", "it"] {
+            let b = try bundle(lang)
+            for metric in CalendarMetric.allCases {
+                let title = String(localized: String.LocalizationValue(metric == .all ? "All" : metric.rawValue.capitalized),
+                                   table: metric == .all ? "Fork" : nil, bundle: b)
+                XCTAssertFalse(title.isEmpty, "\(lang) \(metric)")
+            }
+        }
+    }
+
+    func testFutureDaysAreNotSelectableButTodayIs() {
+        let index = CalendarIndex.build(rows: [("2026-12-02", 60, 40), ("2026-12-03", 70, 50)], rest: [])
+        let m = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 12), calendar: cal(firstWeekday: 2),
+                                           index: index, todayKey: "2026-12-03")
+        let today = m.cells[2], tomorrow = m.cells[3]
+        XCTAssertTrue(CalendarMonthBuilder.isSelectable(today))
+        XCTAssertTrue(CalendarMonthBuilder.isSelectable(m.cells[0]))
+        XCTAssertFalse(CalendarMonthBuilder.isSelectable(tomorrow))
+        XCTAssertTrue(tomorrow.values.isEmpty)
+        XCTAssertNil(today.values.effort, "today has Charge but no Effort yet")
+        XCTAssertEqual(today.values.charge, 70)
+    }
+
+    func testPickerDateIsNoonOfTheCellsDayForBothFirstWeekdays() throws {
+        for firstWeekday in [1, 2] {
+            let c = cal(firstWeekday: firstWeekday)
+            let m = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 12), calendar: c,
+                                               index: .empty, todayKey: "2026-12-31")
+            XCTAssertEqual(m.leadingBlanks, firstWeekday == 1 ? 2 : 1)
+            let picked = try XCTUnwrap(CalendarMonthBuilder.pickerDate(for: m.cells[8], calendar: c))
+            let parts = c.dateComponents([.year, .month, .day, .hour], from: picked)
+            XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour], [2026, 12, 9, 12])
+        }
+    }
+
+    // MARK: - Bridge to Today's day offset
+
+    /// 02:00 on 29 June: the logical day is still the 28th (04:00 rollover).
+    @MainActor private func rolloverAnchor() throws -> Date {
+        let wall = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 29, hour: 2)))
+        return Repository.logicalDay(wall)
+    }
+
+    private func cell(_ key: String, todayKey: String) throws -> CalendarCell {
+        let month = try XCTUnwrap(CalendarYearMonth(dayKey: key))
+        let built = CalendarMonthBuilder.build(month: month, calendar: CalendarMonthBuilder.calendar(), index: .empty, todayKey: todayKey)
+        return try XCTUnwrap(built.cells.first { $0.dayKey == key })
+    }
+
+    @MainActor func testPickerDateMapsToTodayOffsetIncludingRollover() throws {
+        let anchor = try rolloverAnchor()
+        let calendar = CalendarMonthBuilder.calendar()
+        let todayKey = Repository.localDayKey(anchor)
+        XCTAssertEqual(todayKey, "2026-06-28")
+        for (key, offset) in [("2026-06-28", 0), ("2026-06-27", 1), ("2026-06-24", 4), ("2026-05-31", 28)] {
+            let picked = try XCTUnwrap(CalendarMonthBuilder.pickerDate(for: try cell(key, todayKey: todayKey), calendar: calendar))
+            XCTAssertEqual(TodayView.pickedDayOffset(pickedDate: picked, anchorLogicalDay: anchor), offset, key)
+            XCTAssertEqual(LiquidTodayView.pickedDayOffset(pickedDate: picked, anchorLogicalDay: anchor), offset, key)
+        }
+    }
+
+    @MainActor func testTodayCellSelectsOffsetZeroBeforeAndAfterRollover() throws {
+        let calendar = CalendarMonthBuilder.calendar()
+        for hour in [2, 5] {
+            let wall = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 29, hour: hour)))
+            let anchor = Repository.logicalDay(wall)
+            let todayKey = Repository.logicalDayKey(wall)
+            XCTAssertEqual(todayKey, hour == 2 ? "2026-06-28" : "2026-06-29")
+            let picked = try XCTUnwrap(CalendarMonthBuilder.pickerDate(for: try cell(todayKey, todayKey: todayKey), calendar: calendar))
+            XCTAssertEqual(TodayView.pickedDayOffset(pickedDate: picked, anchorLogicalDay: anchor), 0)
+            XCTAssertEqual(LiquidTodayView.pickedDayOffset(pickedDate: picked, anchorLogicalDay: anchor), 0)
+        }
+    }
 }
