@@ -60,6 +60,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rescoreResumeSpaced
         // fork-perf: TEMP: of those, the ones whose debt a deferral recorded (no pass was killed), which now wait the full 60 min.
         case rescoreResumeSpacedDeferral
+        // fork-perf: TEMP: calendar day index. Builds started, their wall milliseconds, and requests served from the memo.
+        case calendarIndexLoad, calendarIndexLoadMs, calendarIndexMemoHit
         // The Night card: its load task started, its load finished, its content appeared on screen.
         case nightCardTask, nightCardLoaded, nightCardShown, nightCardSeeded
         // The Night card resolved a span that ends today while the cached day (`repo.today`) has no sleep total: the store
