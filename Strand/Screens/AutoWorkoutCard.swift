@@ -45,8 +45,8 @@ struct AutoWorkoutCard: View {
                onDismiss: {
             if let saved = reviewOutcome {
                 reviewOutcome = nil
-                suggestion.handledThisSession = true
-                suggestion.candidate = nil
+                // The next block of a long day (if any) takes this one's place straight away.
+                if let handled = suggestion.candidate { suggestion.markHandled(handled) }
                 // Refresh only after the sheet is gone: a sync bump re-scans and would empty this card
                 // (and the sheet attached to it) while the sheet was still on screen.
                 if saved { Task { await repo.refresh() } }
@@ -131,7 +131,8 @@ struct AutoWorkoutCard: View {
 
     private func save(_ w: DetectedWorkout) {
         saving = true
-        suggestion.handledThisSession = true
+        // The next block (if any) appears now; its buttons stay disabled until this write has landed.
+        suggestion.markHandled(w)
         Task {
             _ = await repo.saveDetectedWorkout(w)
             await repo.refresh()   // surfaces the new workout + drops it from re-suggestion
@@ -141,8 +142,7 @@ struct AutoWorkoutCard: View {
 
     private func dismiss(_ w: DetectedWorkout) {
         repo.dismissDetectedSuggestion(w)
-        suggestion.handledThisSession = true
-        suggestion.candidate = nil
+        suggestion.markHandled(w)
     }
 
     /// HH:mm in the user's locale/timezone.

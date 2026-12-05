@@ -24,16 +24,33 @@ final class AutoWorkoutSuggestionModel: ObservableObject {
         if lastKey == key, Date().timeIntervalSince(lastScanAt) < Self.maxScanAge {
             return
         }
-        let next = await repo.autoDetectCandidate()
+        let fresh = await repo.autoDetectCandidates()
         guard !Task.isCancelled else { return }
         lastKey = key
         lastScanAt = Date()
+        apply(fresh)
+    }
+
+    /// Takes a fresh scan (oldest first). The card keeps showing the head of the queue; a window this session
+    /// already handled never comes back, even when a scan lands before its save has been written.
+    func apply(_ fresh: [DetectedWorkout]) {
+        queue.replace(with: fresh)
+        let next = queue.current
         if next != candidate {
             handledThisSession = false
             candidate = next
         }
     }
 
+    /// Call when `window` was saved, edited-and-saved or ignored. The next pending window (oldest first) takes
+    /// its place immediately, without waiting for the next scan; the card hides only when none is left.
+    func markHandled(_ window: DetectedWorkout) {
+        queue.markHandled(window)
+        candidate = queue.current
+        handledThisSession = candidate == nil
+    }
+
+    private var queue = AutoWorkoutSuggestionQueue()
     private static let maxScanAge: TimeInterval = 20
     private var lastKey: AutoWorkoutLoadKey?
     private var lastScanAt = Date.distantPast

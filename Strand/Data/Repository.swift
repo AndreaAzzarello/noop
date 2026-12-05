@@ -241,7 +241,7 @@ final class Repository: ObservableObject {
     /// Emit one Workouts & GPS test-mode line iff the mode is on and a sink is wired. The cheap
     /// `TestCentre.active(.workouts)` gate is checked BEFORE `build()` runs, so the string is never
     /// constructed when the mode is off (the @autoclosure defers it).
-    private func emitWorkouts(_ build: @autoclosure () -> String) {
+    func emitWorkouts(_ build: @autoclosure () -> String) {
         guard TestCentre.active(.workouts), let workoutsLog else { return }
         workoutsLog(build())
     }
@@ -3042,7 +3042,7 @@ final class Repository: ObservableObject {
 
     /// The persisted legacy detected spans ("startTs:endTs"). Read straight off UserDefaults so the read
     /// filter, mutators and confirmation-candidate selector share one source of truth.
-    private var dismissedDetectedSpans: [String] {
+    var dismissedDetectedSpans: [String] {
         get { UserDefaults.standard.stringArray(forKey: WorkoutSource.dismissedDefaultsKey) ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: WorkoutSource.dismissedDefaultsKey) }
     }
@@ -3232,7 +3232,7 @@ final class Repository: ObservableObject {
     /// Dismissed AUTO-DETECT spans ("startSec:endSec"). The key remains distinct for backup compatibility;
     /// candidate selection also honors the legacy `dismissedDetected` intervals during the transition.
     private static let autoDetectDismissedKey = "workouts.autoDetectDismissed"
-    private var autoDetectDismissedSpans: [String] {
+    var autoDetectDismissedSpans: [String] {
         get { UserDefaults.standard.stringArray(forKey: Self.autoDetectDismissedKey) ?? [] }
         set { UserDefaults.standard.set(newValue, forKey: Self.autoDetectDismissedKey) }
     }
@@ -3297,73 +3297,12 @@ final class Repository: ObservableObject {
         return fresh.indices.filter { keepIdx.contains($0) }.map { fresh[$0] }
     }
 
-    /// Run the opt-in detector over the last `daysBack` days of HR and return the single best
-    /// candidate to suggest , newest first , that is NOT already saved and NOT previously dismissed.
-    /// Returns nil when the toggle is off, there's nothing to suggest, or detection finds nothing.
-    /// PURE READ: never writes a workout. The window scans from `daysBack` days ago to now.
+    /// The first suggestion of `autoDetectCandidates`: the OLDEST window that is neither saved nor dismissed.
+    /// The scan itself (detector, split into blocks, per-block exclusions, gate) lives in
+    /// `Repository+AutoWorkoutBlocks.swift`. Returns nil when the toggle is off or nothing is left to suggest.
+    /// PURE READ: never writes a workout.
     func autoDetectCandidate(daysBack: Int = 2) async -> DetectedWorkout? {
-        let enabled = PuffinExperiment.autoDetectWorkoutsEnabled
-        emitWorkouts(AutoDetectRunTrace.entry(daysBack: daysBack, enabled: enabled))
-        guard enabled else { emitWorkouts(AutoDetectRunTrace.skipToggleOff()); return nil }
-        let now = Int(Date().timeIntervalSince1970)
-        let from = now - daysBack * 86_400
-        let samples = await hrSamples(from: from, to: now, limit: 200_000)
-        guard samples.count >= AutoDetectRunTrace.minSamples else {
-            emitWorkouts(AutoDetectRunTrace.skipTooFewSamples(count: samples.count))
-            return nil
-        }
-        let hr = samples.map { (ts: $0.ts, bpm: $0.bpm) }
-
-        // Resting HR: most recent nightly RHR in range, else the detector's own default (60).
-        let restingBpm = days.last(where: { $0.restingHr != nil })?.restingHr
-
-        // Exclude every already-saved workout window (any source , strap, manual, imported, detected).
-        let saved = await workoutRows()
-        let savedSpans = saved.map { SavedWorkoutSpan(startSec: $0.startTs, endSec: $0.endTs) }
-
-        // Workouts & GPS test mode: the published 12-minute result remains byte-identical. Aggregate,
-        // local-only comparisons include that 12-minute baseline plus the 10- and 15-minute alternatives.
-        // Shadow candidates are compared only with manual/imported labels; legacy detector rows are not
-        // ground truth. No shadow output can mutate the DB, visible card, daily scores or anything off-device.
-        var candidates: [DetectedWorkout]
-        if TestCentre.active(.workouts), workoutsLog != nil {
-            // fork-perf: the detector and the shadow comparisons scan up to ~48 h of 1 Hz samples, so they run
-            // off the main actor; only the log lines are emitted here, in the same order as before.
-            let labelledSpans = saved
-                // `workoutRows()` intentionally returns long-lived history for the UI. Shadow candidates
-                // only cover this detector scan, so count labels in that same [from, now] start-time window
-                // (matching Android's range-scoped queries) or old sessions become false "missed" results.
-                .filter {
-                    $0.startTs >= from && $0.startTs <= now
-                        && WorkoutSource.classify($0.source) != .detected
-                }
-                .map { SavedWorkoutSpan(startSec: $0.startTs, endSec: $0.endTs) }
-            let (results, lines) = await Task.detached(priority: .utility) {
-                let (results, trace) = AutoWorkoutDetector.detectTrace(
-                    hr: hr, restingBpm: restingBpm, motion: nil, savedSpans: savedSpans,
-                    minimumSustainedMinutes: AutoWorkoutDetector.minSustainedMin,
-                    path: "autoDetect")
-                let shadow = AutoWorkoutDetector.shadowComparisonLines(
-                    hr: hr, restingBpm: restingBpm, motion: nil, savedSpans: labelledSpans)
-                return (results, trace + Array(shadow))
-            }.value
-            for line in lines { emitWorkouts(line) }
-            candidates = results
-        } else {
-            // Off the main actor: scans up to ~48 h of 1 Hz samples.
-            candidates = await Task.detached(priority: .utility) {
-                AutoWorkoutDetector.detect(hr: hr, restingBpm: restingBpm,
-                                           motion: nil, savedSpans: savedSpans,
-                                           minimumSustainedMinutes: AutoWorkoutDetector.minSustainedMin)
-            }.value
-        }
-        candidates = await gateAutoDetectCandidates(candidates, restingBpm: restingBpm)
-        let picked = Self.selectAutoDetectCandidate(
-            candidates,
-            autoDismissedTokens: autoDetectDismissedSpans,
-            detectedDismissedTokens: dismissedDetectedSpans)
-        emitWorkouts(AutoDetectRunTrace.selection(offered: candidates.count, picked: picked != nil))
-        return picked
+        await autoDetectCandidates(daysBack: daysBack).first
     }
 
     /// SAVE a suggested window as a manual-style "Workout" (generic sport , we don't claim a sport we

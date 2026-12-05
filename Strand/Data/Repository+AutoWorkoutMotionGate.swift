@@ -12,9 +12,18 @@ extension Repository {
     /// Keeps the detector candidates that pass the intensity / movement / duration gate, with their edges trimmed
     /// to the stable effort. Returns `candidates` unchanged when there are none. One `autoDetect gate ...` and
     /// one `autoDetect trim ...` trace line per candidate (Test Centre, workouts).
-    func gateAutoDetectCandidates(_ candidates: [DetectedWorkout], restingBpm: Int?) async -> [DetectedWorkout] {
+    ///
+    /// `derivedStarts` holds the start of every candidate that is a block cut out of a longer span by
+    /// `AutoWorkoutBlockSplitter`. Those ask `derivedMinMinutes` of duration instead of the user's setting (the
+    /// parent span already cleared it, and a block may legitimately be a four-minute bout); the movement and
+    /// intensity checks apply to them unchanged. Empty (the default) leaves every candidate on the user's setting.
+    func gateAutoDetectCandidates(_ candidates: [DetectedWorkout], restingBpm: Int?,
+                                  derivedStarts: Set<Int> = []) async -> [DetectedWorkout] {
         guard let first = candidates.first else { return candidates }
         let settings = AutoWorkoutMotionGate.Settings.load()
+        let minMinutesFor: (DetectedWorkout) -> Int = {
+            derivedStarts.contains($0.startSec) ? AutoWorkoutBlockSplitter.derivedMinMinutes : settings.minMinutes
+        }
 
         let start = candidates.map(\.startSec).min() ?? first.startSec
         let end = candidates.map(\.endSec).max() ?? first.endSec
@@ -43,21 +52,24 @@ extension Repository {
 
         var kept: [DetectedWorkout] = []
         for (candidate, tally) in zip(candidates, tallies) {
+            var candidateSettings = settings
+            candidateSettings.minMinutes = minMinutesFor(candidate)
             let evaluation = AutoWorkoutMotionGate.evaluate(candidate, restingBpm: restingBpm,
-                                                            tally: tally, settings: settings)
+                                                            tally: tally, settings: candidateSettings)
             if TestCentre.active(.workouts), let workoutsLog {
                 workoutsLog(AutoWorkoutMotionGate.traceLine(evaluation))
             }
             if evaluation.verdict == .confirmed { kept.append(candidate) }
         }
-        return await trimAutoDetectEdges(kept, restingBpm: restingBpm, minMinutes: settings.minMinutes)
+        return await trimAutoDetectEdges(kept, restingBpm: restingBpm, minMinutesFor: minMinutesFor)
     }
 
     /// Moves each candidate's start and end in to the first and last stable stretch at or above the start of
     /// Zone 1 (never below the detector's elevated floor). One HR read over the candidates' span; if it comes
     /// back empty the candidates are returned as detected. Average, peak and duration are recomputed over the
     /// trimmed window with the review sheet's own rules.
-    func trimAutoDetectEdges(_ candidates: [DetectedWorkout], restingBpm: Int?, minMinutes: Int) async -> [DetectedWorkout] {
+    func trimAutoDetectEdges(_ candidates: [DetectedWorkout], restingBpm: Int?,
+                             minMinutesFor: (DetectedWorkout) -> Int) async -> [DetectedWorkout] {
         guard let first = candidates.first else { return candidates }
         let start = candidates.map(\.startSec).min() ?? first.startSec
         let end = candidates.map(\.endSec).max() ?? first.endSec
@@ -68,10 +80,10 @@ extension Repository {
                                                    customLowerBounds: AutoWorkoutEdgeTrim.storedCustomLowerBounds())
         let threshold = AutoWorkoutEdgeTrim.threshold(restingBpm: restingBpm, zone1Lower: zone1)
         // Trim + stats scan the whole span per candidate: compute off the main actor, then log and map here.
-        let minMin = minMinutes
+        let minMins = candidates.map(minMinutesFor)
         let computed: [(result: AutoWorkoutEdgeTrim.Result, stats: DetectedWorkoutReview.Stats?)] =
             await Task.detached(priority: .utility) {
-                candidates.map { candidate in
+                zip(candidates, minMins).map { candidate, minMin in
                     let result = AutoWorkoutEdgeTrim.trim(samples: samples, start: candidate.startSec, end: candidate.endSec,
                                                           threshold: threshold.bpm, basis: threshold.basis,
                                                           minMinutes: minMin)
