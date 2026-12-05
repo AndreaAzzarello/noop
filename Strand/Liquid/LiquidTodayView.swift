@@ -613,6 +613,11 @@ struct LiquidTodayView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(dayTitle). Tap to pick a day, swipe to change day.")
+                #if os(iOS)
+                .sheet(isPresented: $showDayPicker) {
+                    CalendarDayPickerSheet(selection: dayPickerBinding)
+                }
+                #else
                 .popover(isPresented: $showDayPicker) {
                     DatePicker("", selection: dayPickerBinding, in: ...Repository.logicalDay(Date()),
                                displayedComponents: [.date])
@@ -622,6 +627,7 @@ struct LiquidTodayView: View {
                         .frame(minWidth: 320, minHeight: 360)
                         .liquidPopoverAdaptation()
                 }
+                #endif
                 // Long names fade beneath the trailing controls while an expanded transient control
                 // participates in layout and pushes its preceding siblings left. The reserve is the
                 // cluster's MEASURED width, not a constant: a constant is only ever right for the exact

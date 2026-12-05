@@ -44,6 +44,9 @@ final class CalendarIndexMemo {
     private var cached: CalendarIndex = .empty
     private var inFlight: (seq: Int, task: Task<CalendarIndex, Never>)?
 
+    /// The memoised index when it was built from `repo`'s current data, with no work and no await.
+    func cached(for repo: Repository) -> CalendarIndex? { seq == repo.refreshSeq ? cached : nil }
+
     /// The index for `repo`'s current data. Concurrent callers for one `refreshSeq` share one load.
     func index(for repo: Repository) async -> CalendarIndex {
         let current = repo.refreshSeq

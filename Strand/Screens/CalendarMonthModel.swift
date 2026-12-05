@@ -193,8 +193,13 @@ enum CalendarMonthBuilder {
 
     /// Noon on the cell's day in `calendar`'s zone, the date the Today day picker binding takes.
     static func pickerDate(for cell: CalendarCell, calendar: Calendar) -> Date? {
-        guard let month = CalendarYearMonth(dayKey: cell.dayKey) else { return nil }
-        return date(month, day: cell.dayNumber, calendar: calendar)
+        pickerDate(forDayKey: cell.dayKey, calendar: calendar)
+    }
+
+    /// Noon on the `yyyy-MM-dd` day, or nil when the key is not one.
+    static func pickerDate(forDayKey key: String, calendar: Calendar) -> Date? {
+        guard let month = CalendarYearMonth(dayKey: key), let day = Int(key.suffix(2)) else { return nil }
+        return date(month, day: day, calendar: calendar)
     }
 
     /// Earliest to latest month the calendar can show: the month of the first day with data (or the
