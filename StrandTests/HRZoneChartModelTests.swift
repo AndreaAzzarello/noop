@@ -142,6 +142,98 @@ final class HRZoneChartModelTests: XCTestCase {
         XCTAssertEqual(HRZoneChartModel.paddedDomain(120...150, zoneSet: zones).lowerBound, 120)
     }
 
+    // MARK: paddedDomain termination (float fixed point)
+
+    /// Runs `body` off the main thread and fails (instead of hanging the suite) when it does not return in time.
+    private func assertTerminates(_ what: String, timeout: TimeInterval = 5, _ body: @escaping () -> Void) {
+        let done = expectation(description: what)
+        DispatchQueue.global().async { body(); done.fulfill() }
+        wait(for: [done], timeout: timeout)
+    }
+
+    /// The pre-fix algorithm, capped, to prove the single pass agrees with it wherever it converged.
+    private static func legacyPadded(_ domain: ClosedRange<Double>, zoneSet: HRZoneSet) -> ClosedRange<Double>? {
+        let span = domain.upperBound - domain.lowerBound
+        guard span.isFinite, span > 0 else { return domain }
+        let margin = max(4, 0.06 * span)
+        let lowers = zoneSet.zones.map(\.lower).filter { $0.isFinite && $0 > domain.lowerBound }
+        var upper = domain.upperBound
+        for _ in 0..<100 {
+            var changed = false
+            for lower in lowers where lower < upper && lower > upper - margin {
+                upper = lower + margin
+                changed = true
+            }
+            if !changed { return domain.lowerBound...upper }
+        }
+        return nil   // did not converge
+    }
+
+    func testPaddedDomainTerminatesOnTheFloatFixedPointFromTheField() {
+        // HRmax 171 gives a Z5 rule at 153.9; domain 50...156 gives margin 6.36; (153.9 + 6.36) - 6.36 < 153.9 in Double.
+        let z = HRZones.zones(maxHR: 171, source: "manual")
+        assertTerminates("padded regression") {
+            let padded = HRZoneChartModel.paddedDomain(50...156, zoneSet: z)
+            XCTAssertEqual(padded.lowerBound, 50)
+            XCTAssertGreaterThanOrEqual(padded.upperBound, 153.9 + 6.36 - 1e-9)
+        }
+    }
+
+    func testPaddedDomainSweepTerminatesAndKeepsItsInvariants() {
+        assertTerminates("padded sweep", timeout: 20) {
+            var mismatches = 0
+            for maxHR in stride(from: 150.0, through: 220.0, by: 1) {
+                let z = HRZones.zones(maxHR: maxHR, source: "manual")
+                for lo in stride(from: 30.0, through: 120.0, by: 2.5) {
+                    for span in stride(from: 1.0, through: 150.0, by: 1.7) {
+                        let domain = lo...(lo + span)
+                        let padded = HRZoneChartModel.paddedDomain(domain, zoneSet: z)
+                        let margin = max(4, 0.06 * span)
+                        XCTAssertEqual(padded.lowerBound, domain.lowerBound)
+                        XCTAssertGreaterThanOrEqual(padded.upperBound, domain.upperBound)
+                        for rule in z.zones.map(\.lower) where rule > lo && rule < padded.upperBound {
+                            // No rule is left in the top margin (tolerance for the rounding this fix absorbs).
+                            XCTAssertLessThanOrEqual(rule, padded.upperBound - margin + 1e-9)
+                        }
+                        if let legacy = Self.legacyPadded(domain, zoneSet: z), legacy != padded { mismatches += 1 }
+                    }
+                }
+            }
+            XCTAssertEqual(mismatches, 0, "single pass must match the old result wherever the old loop converged")
+        }
+    }
+
+    func testPaddedDomainGuardsNonFiniteAndDegenerateInput() {
+        let z = zones
+        assertTerminates("padded guards") {
+            XCTAssertEqual(HRZoneChartModel.paddedDomain(120...120, zoneSet: z), 120...120)
+            XCTAssertEqual(HRZoneChartModel.paddedDomain(-Double.infinity...150, zoneSet: z).upperBound, 150)
+            XCTAssertEqual(HRZoneChartModel.paddedDomain(60...Double.infinity, zoneSet: z).upperBound, Double.infinity)
+        }
+    }
+
+    func testUnusableZoneSetsFallBackToThePlainChart() {
+        XCTAssertNil(HRZoneChartModel.usableZoneSet(HRZones.zones(maxHR: 0, source: "manual")))
+        XCTAssertNil(HRZoneChartModel.usableZoneSet(HRZones.zones(maxHR: .nan, source: "manual")))
+        XCTAssertNil(HRZoneChartModel.usableZoneSet(HRZones.zones(maxHR: .infinity, source: "manual")))
+    }
+
+    func testDrawnTerminatesOnDuplicateAndNonFinitePoints() {
+        let z = zones, start = t0
+        assertTerminates("drawn degenerate") {
+            let same = (0..<500).map { _ in TrendPoint(date: start, value: 120, segment: "default") }
+            XCTAssertFalse(HRZoneChartModel.drawn(same, zoneSet: z).runs.isEmpty)
+            var weird: [TrendPoint] = []
+            for i in 0..<500 {
+                var value = Double(60 + i % 120)
+                if i % 7 == 0 { value = Double.nan } else if i % 11 == 0 { value = Double.infinity }
+                weird.append(TrendPoint(date: start.addingTimeInterval(Double(i)), value: value, segment: "default"))
+            }
+            _ = HRZoneChartModel.drawn(weird, zoneSet: z)
+            XCTAssertEqual(HRZoneChartModel.drawn([], zoneSet: z).runs.count, 0)
+        }
+    }
+
     // MARK: Legend bpm ranges
 
     func testRangesForHRMax191MatchTheAxisThresholds() {

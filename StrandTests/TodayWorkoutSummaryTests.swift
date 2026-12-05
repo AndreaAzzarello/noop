@@ -1,4 +1,6 @@
 import XCTest
+import StrandAnalytics
+import StrandDesign
 import WhoopStore
 @testable import Strand
 
@@ -53,6 +55,74 @@ final class TodayWorkoutSummaryTests: XCTestCase {
         let kept = TodayWorkoutSummary.workouts([today, morning, evening], onDayOf: yesterday, now: now, calendar: cal)
         XCTAssertEqual(kept.map(\.startTs), [evening.startTs, morning.startTs])
         XCTAssertTrue(TodayWorkoutSummary.workouts([today], onDayOf: yesterday, now: now, calendar: cal).isEmpty)
+    }
+
+    // MARK: N workouts on one day (none lost, none merged, every chart model terminates)
+
+    private func row(_ start: Int, end: Int, avgHr: Int? = nil) -> WorkoutRow {
+        WorkoutRow(startTs: start, endTs: end, sport: "Running", source: "manual",
+                   durationS: Double(max(end - start, 0)), energyKcal: nil, avgHr: avgHr, maxHr: nil, strain: nil,
+                   distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
+    }
+
+    /// Mirrors what `TodayWorkoutSummaryContent` does for one workout: HR range, padded domain, drawn runs.
+    private func chartModelTerminates(for workout: WorkoutRow, maxHR: Double) {
+        let finished = expectation(description: "chart model \(workout.startTs)")
+        DispatchQueue.global().async {
+            let seconds = max(workout.endTs - workout.startTs, 0)
+            let points: [TrendPoint] = stride(from: 0, to: max(seconds, 1), by: 5).map { s in
+                TrendPoint(date: Date(timeIntervalSince1970: TimeInterval(workout.startTs + s)),
+                           value: Double(58 + (s / 5) % 91), segment: "default")
+            }
+            let values = points.map(\.value)
+            let lo = max(0, (values.min() ?? 60) - 8)
+            let hi = (values.max() ?? 180) + 8
+            let zones = HRZones.zones(maxHR: maxHR, source: "manual")
+            if points.count > 1, let usable = HRZoneChartModel.usableZoneSet(zones) {
+                let padded = HRZoneChartModel.paddedDomain(lo...max(hi, lo + 1), zoneSet: usable)
+                _ = HRZoneChartModel.thresholds(usable, in: padded)
+                _ = HRZoneChartModel.drawn(points, zoneSet: usable)
+            }
+            finished.fulfill()
+        }
+        wait(for: [finished], timeout: 5)
+    }
+
+    private func assertAllKept(_ rows: [WorkoutRow], expected: Int,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        for ordering in [rows, Array(rows.reversed())] {
+            let shown = TodayWorkoutSummary.todaysWorkouts(ordering, now: now, calendar: cal)
+            XCTAssertEqual(shown.count, expected, file: file, line: line)
+            XCTAssertEqual(shown.map(\.startTs), shown.map(\.startTs).sorted(by: >), file: file, line: line)
+        }
+        // HRmax 171 puts the Z5 rule at 153.9, the value that froze build 1044; 190 is the common case.
+        for r in rows { chartModelTerminates(for: r, maxHR: 171); chartModelTerminates(for: r, maxHR: 190) }
+    }
+
+    func testOneTwoThreeFiveWorkoutsOnTheSameDayAreAllKept() {
+        for n in [1, 2, 3, 5] {
+            let rows = (0..<n).map { i in
+                row(ts(day: 24, hour: 6 + i, minute: 10), end: ts(day: 24, hour: 6 + i, minute: 50))
+            }
+            assertAllKept(rows, expected: n)
+        }
+    }
+
+    func testBackToBackOverlappingAndHourApartWorkoutsAreAllKept() {
+        let a = row(ts(day: 24, hour: 7), end: ts(day: 24, hour: 7, minute: 30))
+        let backToBack = row(ts(day: 24, hour: 7, minute: 30, second: 1), end: ts(day: 24, hour: 8))
+        let overlapping = row(ts(day: 24, hour: 7, minute: 15), end: ts(day: 24, hour: 7, minute: 45))
+        let hourLater = row(ts(day: 24, hour: 9), end: ts(day: 24, hour: 9, minute: 40))
+        assertAllKept([a, backToBack, overlapping, hourLater], expected: 4)
+    }
+
+    func testDegenerateWorkoutsAreKeptAndDoNotBreakTheChartModel() {
+        let zeroDuration = row(ts(day: 24, hour: 8), end: ts(day: 24, hour: 8))
+        let inverted = row(ts(day: 24, hour: 9), end: ts(day: 24, hour: 8, minute: 30))
+        let noHr = row(ts(day: 24, hour: 10), end: ts(day: 24, hour: 10, minute: 20), avgHr: nil)
+        let sameStart1 = row(ts(day: 24, hour: 11), end: ts(day: 24, hour: 11, minute: 20))
+        let sameStart2 = row(ts(day: 24, hour: 11), end: ts(day: 24, hour: 11, minute: 40))
+        assertAllKept([zeroDuration, inverted, noHr, sameStart1, sameStart2], expected: 5)
     }
 
     // MARK: zone minutes

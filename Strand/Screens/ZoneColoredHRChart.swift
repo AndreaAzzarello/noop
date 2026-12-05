@@ -176,22 +176,23 @@ enum HRZoneChartModel {
     /// The plotted Y domain with headroom for the threshold rules. A rule whose bpm sits within the top
     /// margin of `domain` would run along the plot's upper edge, under the card's subtitle, so the upper
     /// bound is raised to leave one margin above it. Raising it can bring a higher threshold inside the
-    /// domain, so this repeats until no rule is left in the margin. The lower bound never moves.
+    /// domain, so the rules are visited in ascending order and each one is tested against the already raised
+    /// top. The lower bound never moves.
+    ///
+    /// A single ascending pass, not a loop until nothing changes: `upper` only grows, so a rule already cleared
+    /// never re-enters the margin, and the work is bounded by the rule count. The earlier fixed-point loop never
+    /// terminated when `(rule + margin) - margin` rounded just below `rule` (HRmax 171, domain 50...156), which
+    /// froze the main thread.
     static func paddedDomain(_ domain: ClosedRange<Double>, zoneSet: HRZoneSet) -> ClosedRange<Double> {
-        let span = domain.upperBound - domain.lowerBound
-        guard span.isFinite, span > 0 else { return domain }
+        let lower = domain.lowerBound
+        let span = domain.upperBound - lower
+        guard lower.isFinite, span.isFinite, span > 0 else { return domain }
         let margin = max(4, 0.06 * span)
-        let lowers = zoneSet.zones.map(\.lower).filter { $0.isFinite && $0 > domain.lowerBound }
         var upper = domain.upperBound
-        var changed = true
-        while changed {
-            changed = false
-            for lower in lowers where lower < upper && lower > upper - margin {
-                upper = lower + margin
-                changed = true
-            }
+        for rule in zoneSet.zones.map(\.lower).filter({ $0.isFinite && $0 > lower }).sorted() {
+            if rule < upper && rule > upper - margin { upper = max(upper, rule + margin) }
         }
-        return domain.lowerBound...upper
+        return lower...upper
     }
 
     /// Reading nearest to `date` in a date-sorted series (binary search; a tie picks the earlier one).
