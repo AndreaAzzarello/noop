@@ -215,6 +215,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case fsTouchedPrefsBytes, fsTouchedCachesBytes, fsTouchedAppGroupBytes, fsTouchedOtherBytes // fork-perf: TEMP
         case fsGrowthDbBytes, fsGrowthWalBytes, fsGrowthShmBytes, fsGrowthStrapLogBytes, fsGrowthForkPerfBytes // fork-perf: TEMP
         case fsGrowthPrefsBytes, fsGrowthCachesBytes, fsGrowthAppGroupBytes, fsGrowthOtherBytes // fork-perf: TEMP
+        // fork-perf: TEMP: process CPU ms of the re-score's two `repo.refresh()` calls, which `rescorePostSleepHealMs` and
+        // `rescorePostWorkoutsMs` each fold in with other work: the early one (after the sleep write) and the final one.
+        case rescoreRefreshEarlyMs, rescoreRefreshFinalMs // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.

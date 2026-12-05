@@ -3068,7 +3068,9 @@ final class IntelligenceEngine: ObservableObject {
         // (or for good, if the pass is suspended before its final refresh). Coalescing and diffing keep it cheap.
         if !dailies.isEmpty {
             ForkEnergyCounters.shared.note(.rescoreEarlyRefresh) // fork-perf: TEMP
+            let forkRefreshCPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
             await repo.refresh()
+            ForkEnergyCounters.shared.noteCPU(.rescoreRefreshEarlyMs, since: forkRefreshCPU) // fork-perf: TEMP
         }
         // ── Overlap-aware banked-sleep heal (#899) ────────────────────────────────────────────────────
         // An unstable strap clock re-banks the SAME night under a shifted timebase, so successive passes
@@ -3180,7 +3182,11 @@ final class IntelligenceEngine: ObservableObject {
         // Reload the dashboard caches so the freshly computed scores show up immediately. A heal-only
         // pass (#899 dedup deleted stale session rows but no daily changed) must refresh too, so the
         // Sleep tab stops showing the removed duplicates right away.
-        if !dailies.isEmpty || !healDropped.isEmpty { await repo.refresh() }
+        if !dailies.isEmpty || !healDropped.isEmpty {
+            let forkRefreshCPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
+            await repo.refresh()
+            ForkEnergyCounters.shared.noteCPU(.rescoreRefreshFinalMs, since: forkRefreshCPU) // fork-perf: TEMP
+        }
 
         markPostLoopPhase("workouts")
         // #836/#sleep-sync: record the complete raw-analysis fingerprint this run scored against, so a later

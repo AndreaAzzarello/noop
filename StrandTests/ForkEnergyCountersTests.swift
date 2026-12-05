@@ -684,4 +684,15 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertTrue(lines[1].hasSuffix("support/whoop.sqlite-wal"))
         XCTAssertTrue(ForkFileScan.recentLines(roots: roots, now: Date().addingTimeInterval(3 * 86_400)).isEmpty)
     }
+
+    func testRescoreRefreshCountersBookCPUSpentSinceTheStart() {
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        let now = date("2026-12-05T10:00:00Z")
+        c.noteCPU(.rescoreRefreshEarlyMs, since: ForkEnergyCounters.cpuNowMillis() - 40, at: now)
+        c.noteCPU(.rescoreRefreshFinalMs, since: ForkEnergyCounters.cpuNowMillis() - 70, at: now)
+        let hour = c.snapshot()["2026-12-05 10"]
+        XCTAssertGreaterThanOrEqual(hour?["rescoreRefreshEarlyMs"] ?? 0, 40)
+        XCTAssertGreaterThanOrEqual(hour?["rescoreRefreshFinalMs"] ?? 0, 70)
+        XCTAssertTrue(ForkEnergyCounters.format(hour ?? [:]).contains("rescoreRefreshFinalMs="))
+    }
 }
