@@ -14,10 +14,10 @@ final class TodayFeatureStackTests: XCTestCase {
     }
 
     private func items(detect: Bool = false, include: Bool = true, workout: Bool = false, sleep: Bool = false,
-                       today: Bool = true, glucose: Bool = false,
+                       today: Bool = true,
                        hour: Int = 8, minute: Int = 0) -> [TodayFeatureStack.Item] {
         TodayFeatureStack.items(showsDetection: detect, includesDetection: include, hasWorkoutOnDay: workout, hasSleepOnDay: sleep,
-                                isViewingToday: today, now: date(hour: hour, minute: minute), showsGlucose: glucose,
+                                isViewingToday: today, now: date(hour: hour, minute: minute),
                                 calendar: calendar)
     }
 
@@ -78,20 +78,33 @@ final class TodayFeatureStackTests: XCTestCase {
         XCTAssertFalse(TodayFeatureStack.showsDetection(enabled: true, handledThisSession: false, hasCandidate: false))
     }
 
-    func testGlucoseGoesFirstWhileViewingToday() {
-        XCTAssertEqual(items(glucose: true), [.glucose, .night])
-        XCTAssertEqual(items(detect: true, workout: true, glucose: true), [.glucose, .detected, .workout, .night])
-        XCTAssertEqual(items(detect: true, include: false, workout: true, glucose: true, hour: 21), [.glucose, .workout, .night])
+    func testGlucoseIsNotAStackItem() {
+        // The card is anchored to a Today section, so the stack is the same with or without a Dexcom account.
+        XCTAssertEqual(items(detect: true, workout: true), [.detected, .workout, .night])
     }
 
-    func testGlucoseNeverShowsOnAPastDay() {
-        XCTAssertEqual(items(workout: true, sleep: true, today: false, glucose: true), [.workout, .pastNight])
-        XCTAssertEqual(items(today: false, glucose: true), [])
+    func testGlucoseAnchorFollowsSynthesis() {
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: TodaySection.defaultOrder), .afterSynthesis)
+        // Synthesis moved below Key Metrics: the card is still keyed to Synthesis.
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: [.hero, .keyMetrics, .synthesis]), .afterSynthesis)
     }
 
-    func testWithoutGlucoseTodayIsUnchanged() {
-        // The default keeps every existing call site, and so the whole stack, exactly as before.
-        XCTAssertEqual(items(glucose: false), items())
+    func testGlucoseAnchorFallsBackWhenSynthesisIsHidden() {
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: [.hero, .keyMetrics, .workouts]), .beforeKeyMetrics)
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: [.hero, .workouts]), .afterHero)
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: [.workouts, .heartRate]), .top)
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: []), .top)
+    }
+
+    func testGlucoseAnchorLeavesSavedOrderUntouched() {
+        let raw = "hero,keyMetrics,synthesis"
+        let visible = TodayLayoutPrefs.visibleOrder(orderRaw: raw, hiddenRaw: "synthesis")
+        XCTAssertEqual(TodayFeatureStack.glucoseAnchor(visible: visible), .beforeKeyMetrics)
+        let full = TodayLayoutPrefs.decodeOrder(raw)
+        XCTAssertEqual(full.filter { [.hero, .keyMetrics, .synthesis].contains($0) }, [.hero, .keyMetrics, .synthesis])
+    }
+
+    func testStackIsUnchangedByDefaults() {
         XCTAssertEqual(
             TodayFeatureStack.items(showsDetection: true, includesDetection: true, hasWorkoutOnDay: true, hasSleepOnDay: false,
                                     isViewingToday: true, now: date(hour: 9), calendar: calendar),

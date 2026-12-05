@@ -1477,6 +1477,7 @@ struct TodayView: View {
                 AutoWorkoutCard()
                 // Fallback only: the summary normally follows the rings (`.hero`), see todaySection.
                 if !sectionOrder.contains(.hero) {
+                    glucoseSlot(.top)
                     TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: false) // fork
                 }
                 // The "still building" and "new here?" prompts are about getting today's scores going,
@@ -1924,17 +1925,26 @@ struct TodayView: View {
     // MARK: (a) HERO, three ring scores (Charge / Effort / Rest) over a scenic backdrop,
     // then the green-tinted Synthesis coaching card. Bevel layout.
 
+    /// The glucose card, drawn once where the visible order puts it (under Synthesis by default).
+    private func glucoseSlot(_ anchor: TodayFeatureStack.GlucoseAnchor) -> some View {
+        GlucoseTodaySlot(anchor: anchor, resolved: TodayFeatureStack.glucoseAnchor(visible: sectionOrder),
+                         isViewingToday: selectedDayOffset == 0)
+    }
+
     @ViewBuilder
     private func todaySection(_ section: TodaySection) -> some View {
         switch section {
         case .hero:
             classicHeroSection
+            glucoseSlot(.afterHero)
             TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: false) // fork
         case .liveSession:
             if liveSessionsBeta { liveSessionStartSection }
         case .synthesis:
             synthesisSection
+            glucoseSlot(.afterSynthesis)
         case .keyMetrics:
+            glucoseSlot(.beforeKeyMetrics)
             metricsSection
         case .workouts:
             workoutsSection

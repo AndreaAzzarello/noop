@@ -377,6 +377,7 @@ struct LiquidTodayView: View {
                     // fork: the detected-workout card, today's workout and the Night card are ONE stack ordered by
                     // `TodayFeatureStack`; it follows the rings (`.hero`) below, and sits here only when they are hidden.
                     if !sectionOrder.contains(.hero) {
+                        glucoseSlot(.top)
                         TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true)
                     }
                     // #today-layout (parity with Android): every Today section — the Charge/Effort/Rest hero
@@ -389,10 +390,15 @@ struct LiquidTodayView: View {
                         case .hero:
                             heroCard
                             if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
+                            glucoseSlot(.afterHero)
                             TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true) // fork
                         case .liveSession: if liveSessionsBeta { liveSessionStartRow }
-                        case .synthesis: synthesisSection
-                        case .keyMetrics: keyMetricsSection
+                        case .synthesis:
+                            synthesisSection
+                            glucoseSlot(.afterSynthesis)
+                        case .keyMetrics:
+                            glucoseSlot(.beforeKeyMetrics)
+                            keyMetricsSection
                         case .workouts:
                             if TodayDedup.showsLastWorkouts(todaysWorkoutShownAbove: !TodayWorkoutSummary.workouts(
                                 workouts, onDayOf: selectedDayOffset == 0 ? Date() : selectedLogicalDay, now: Date()).isEmpty) { lastWorkoutsSection } // fork
@@ -1181,6 +1187,12 @@ struct LiquidTodayView: View {
     private var effortZeroNote: String? {
         guard EffortDisplay.showsZeroNote(strain: effortStrain(displayDay), isToday: selectedDayOffset == 0) else { return nil }
         return String(localized: "No cardio load yet. Effort builds once your heart rate climbs into your effort zone (around 50% of your heart-rate reserve). A calm day honestly reads near zero.")
+    }
+
+    /// The glucose card, drawn once where the visible order puts it (under Synthesis by default).
+    private func glucoseSlot(_ anchor: TodayFeatureStack.GlucoseAnchor) -> some View {
+        GlucoseTodaySlot(anchor: anchor, resolved: TodayFeatureStack.glucoseAnchor(visible: sectionOrder),
+                         isViewingToday: selectedDayOffset == 0)
     }
 
     private var synthesisSection: some View {
