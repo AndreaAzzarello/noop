@@ -218,6 +218,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // fork-perf: TEMP: process CPU ms of the re-score's two `repo.refresh()` calls, which `rescorePostSleepHealMs` and
         // `rescorePostWorkoutsMs` each fold in with other work: the early one (after the sleep write) and the final one.
         case rescoreRefreshEarlyMs, rescoreRefreshFinalMs // fork-perf: TEMP
+        // fork-perf: TEMP: `rescorePostScore2Ms` split by sub-phase, in execution order: self-heal of edited nights, the
+        // workout rows, the day-cycle integration, the apple-health and legacy-snapshot reads (the two input groups add to
+        // `inputs`), and the per-night loop. Process CPU, so concurrent work is in each figure.
+        case rescoreS2SelfHealMs, rescoreS2DayCycleMs, rescoreS2InputsMs, rescoreS2LoopMs // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -514,6 +518,23 @@ final class ForkEnergyCounters: @unchecked Sendable {
     /// Book the process CPU since `startMillis` to the post-loop phase `name` that has just ended.
     func notePostLoopPhase(_ name: String, cpuSince startMillis: Int, at now: Date = Date()) {
         noteCPU(Self.postLoopPhaseCounter(name), since: startMillis, at: now)
+    }
+
+    // fork-perf: TEMP
+    /// The counter of a `score2` sub-phase; anything else lands in the loop's.
+    static func postLoopSubPhaseCounter(_ name: String) -> Counter {
+        switch name {
+        case "selfHeal": return .rescoreS2SelfHealMs
+        case "dayCycle": return .rescoreS2DayCycleMs
+        case "inputs": return .rescoreS2InputsMs
+        default: return .rescoreS2LoopMs
+        }
+    }
+
+    // fork-perf: TEMP
+    /// Book the process CPU since `startMillis` to the `score2` sub-phase `name` that has just ended.
+    func notePostLoopSubPhase(_ name: String, cpuSince startMillis: Int, at now: Date = Date()) {
+        noteCPU(Self.postLoopSubPhaseCounter(name), since: startMillis, at: now)
     }
 
     /// Add the CPU spent since `startMillis` to a phase counter.

@@ -2212,6 +2212,12 @@ final class IntelligenceEngine: ObservableObject {
                                                     to: now, limit: 100_000)) ?? []
 
         markPostLoopPhase("baselines")
+        // fork-perf: TEMP: `score2` split by sub-phase (self-heal, day cycle, the workout/apple/legacy inputs, the night loop).
+        var forkScore2CPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
+        func markScore2Sub(_ name: String) { // fork-perf: TEMP
+            ForkEnergyCounters.shared.notePostLoopSubPhase(name, cpuSince: forkScore2CPU) // fork-perf: TEMP
+            forkScore2CPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
+        } // fork-perf: TEMP
         // ── Pass 2: re-score ONLY recovery against the now-seeded baseline (cheap, baseline-dependent);
         // every other field was computed once in pass 1. Recovery stays nil until the HRV baseline is
         // usable (≥ minNightsSeed valid nights) , honest cold-start, via RecoveryScorer's usable gate.
@@ -2243,6 +2249,7 @@ final class IntelligenceEngine: ObservableObject {
         // already staged from raw (idempotent) and for imported nights (raw never dense). This MUST run
         // before the scoring loop so the healed stages flow into Rest/recovery this same pass.
         let editedRows = await repo.selfHealEditedStages(from: windowStart, to: now)
+        markScore2Sub("selfHeal") // fork-perf: TEMP
         var cycleCandidates: [(owner: String, priority: Int)] = regDevices
             .map { device in
                 let priority: Int
@@ -2262,6 +2269,7 @@ final class IntelligenceEngine: ObservableObject {
             if !$0.contains($1) { $0.append($1) }
         }
         let cycleWorkouts = await repo.workoutRows(days: maxDays + 2)
+        markScore2Sub("inputs") // fork-perf: TEMP
         let physiologicalSteps = await DayCycleIntelligenceIntegration.compute(
             nights: scoredNights.map { night in
                 DayCycleIntelligenceIntegration.Night(
@@ -2286,6 +2294,7 @@ final class IntelligenceEngine: ObservableObject {
             maxHROverride: maxHR,
             effortMethod: effortMethodGlobal,
             trace: stepsTraceActive ? { self.diagnosticSink?($0, .steps) } : nil)
+        markScore2Sub("dayCycle") // fork-perf: TEMP
         // #299: `editsByStart` is now built PER DAY inside the scoring loop (scoped to the day each edit
         // belongs to), NOT window-wide here. sleepEditedDaily folds any edited row that isn't a twin of THIS
         // day's detected sessions in as a "manual" block, so a window-wide edit set let ONE user edit /
@@ -2327,6 +2336,7 @@ final class IntelligenceEngine: ObservableObject {
             fresh: scoredNights.map { $0.daily }, ownerByDay: resolvedScoreOwnerByDay,
             nowLocalMidnight: nowLocalMidnight, now: now, offsetSec: tzOffset,
             maxDays: maxDays, strictCanonicalAlias: strictCanonicalAlias)
+        markScore2Sub("inputs") // fork-perf: TEMP
         var appliedLegacySnapshots: [String: LegacyScoreSnapshot] = [:]
         var paceMark = DispatchTime.now().uptimeNanoseconds
         for night in scoredNights {
@@ -2535,6 +2545,7 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
 
+        markScore2Sub("loop") // fork-perf: TEMP
         markPostLoopPhase("score2")
         // ── Apple-Watch recovery fold (M1 "Watch as a device") ──────────────────────────────────────
         // A watch-only user has apple-health DAILY aggregates (SDNN HRV + resting HR) but no raw stream, so

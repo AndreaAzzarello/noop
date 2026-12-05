@@ -695,4 +695,17 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(hour?["rescoreRefreshFinalMs"] ?? 0, 70)
         XCTAssertTrue(ForkEnergyCounters.format(hour ?? [:]).contains("rescoreRefreshFinalMs="))
     }
+
+    func testScore2SubPhasesMapToTheirOwnCountersAndBookCPU() {
+        typealias C = ForkEnergyCounters
+        XCTAssertEqual(C.postLoopSubPhaseCounter("selfHeal"), .rescoreS2SelfHealMs)
+        XCTAssertEqual(C.postLoopSubPhaseCounter("dayCycle"), .rescoreS2DayCycleMs)
+        XCTAssertEqual(C.postLoopSubPhaseCounter("inputs"), .rescoreS2InputsMs)
+        XCTAssertEqual(C.postLoopSubPhaseCounter("loop"), .rescoreS2LoopMs)
+        let c = C(fileURL: nil, timeZone: utc)
+        let now = date("2026-12-05T10:00:00Z")
+        c.notePostLoopSubPhase("inputs", cpuSince: C.cpuNowMillis() - 25, at: now)
+        c.notePostLoopSubPhase("inputs", cpuSince: C.cpuNowMillis() - 25, at: now)      // two groups accumulate
+        XCTAssertGreaterThanOrEqual(c.snapshot()["2026-12-05 10"]?["rescoreS2InputsMs"] ?? 0, 50)
+    }
 }
