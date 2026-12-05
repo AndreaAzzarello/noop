@@ -109,6 +109,30 @@
         }
       }
     },
+    "A single tab shows one ring that fills with the day's score. A day with only its number has no score." : {
+      "comment" : "Calendar legend: a single-metric tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le altre schede mostrano un solo anello, che si riempie con il punteggio del giorno. Un giorno con il solo numero non ha punteggio."
+          }
+        }
+      }
+    },
+    "About the calendar" : {
+      "comment" : "Calendar: info button label and legend sheet title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informazioni sul calendario"
+          }
+        }
+      }
+    },
     "Add alarm" : {
       "comment" : "VoiceOver label of the + button.",
       "extractionState" : "manual",
@@ -141,6 +165,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Il permesso per le sveglie è stato revocato in Impostazioni."
+          }
+        }
+      }
+    },
+    "All" : {
+      "comment" : "Calendar tab that shows Charge, Effort and Rest together.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto"
+          }
+        }
+      }
+    },
+    "All shows three rings: Charge outside, Effort in the middle, Rest inside. A missing ring means that score is missing for the day." : {
+      "comment" : "Calendar legend: the All tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto mostra tre anelli: Carica all'esterno, Sforzo al centro, Riposo all'interno. Se un anello manca, quel punteggio non c'è per il giorno."
           }
         }
       }
@@ -204,6 +252,30 @@
         }
       }
     },
+    "Charge %lld percent" : {
+      "comment" : "Calendar VoiceOver: the day's Charge score.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica %lld per cento"
+          }
+        }
+      }
+    },
+    "Charge and Rest sit on the day they belong to. When Today shows last night's score early in the morning, the calendar shows it on the previous day." : {
+      "comment" : "Calendar legend: why today's cell can differ from the Today screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica e Riposo stanno sul giorno a cui appartengono. Quando Oggi mostra al mattino presto il punteggio della notte, il calendario lo mostra sul giorno precedente."
+          }
+        }
+      }
+    },
     "Choose 6 or 8 metrics to save." : {
       "comment" : "Key Metrics editor: shown while the selection is not 6 or 8; Save is disabled.",
       "extractionState" : "manual",
@@ -236,6 +308,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scegli almeno un giorno."
+          }
+        }
+      }
+    },
+    "Choose month" : {
+      "comment" : "Calendar: VoiceOver hint on the month title menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli il mese"
           }
         }
       }
@@ -451,6 +535,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Efficienza %lld%%"
+          }
+        }
+      }
+    },
+    "Effort %@ of %@" : {
+      "comment" : "Calendar VoiceOver: the day's Effort on the user's scale, then the scale maximum.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sforzo %1$@ su %2$@"
+          }
+        }
+      }
+    },
+    "Effort has no ring today because the day is still adding to it. Today's screen shows the live value." : {
+      "comment" : "Calendar legend: why today has no Effort ring.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oggi lo Sforzo non ha l'anello perché la giornata lo sta ancora accumulando. La schermata Oggi mostra il valore in tempo reale."
+          }
+        }
+      }
+    },
+    "Effort in progress" : {
+      "comment" : "Calendar: today's Effort is still accumulating, so no ring is shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sforzo in corso"
           }
         }
       }
@@ -678,6 +798,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blocco UI in background"
+          }
+        }
+      }
+    },
+    "Next month" : {
+      "comment" : "Calendar: button that shows the next month.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mese successivo"
+          }
+        }
+      }
+    },
+    "No data" : {
+      "comment" : "Calendar: a day with no value for the selected metric.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dato"
+          }
+        }
+      }
+    },
+    "Opens the %@ details." : {
+      "comment" : "Calendar day sheet: VoiceOver hint on a metric row; the argument is the metric name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre i dettagli di %@."
+          }
+        }
+      }
+    },
+    "Opens the monthly calendar." : {
+      "comment" : "VoiceOver hint on the Trends calendar card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre il calendario mensile."
+          }
+        }
+      }
+    },
+    "Previous month" : {
+      "comment" : "Calendar: button that shows the previous month.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mese precedente"
+          }
+        }
+      }
+    },
+    "Rest %lld percent" : {
+      "comment" : "Calendar VoiceOver: the day's Rest score.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riposo %lld per cento"
+          }
+        }
+      }
+    },
+    "Tap a day to see its scores and open each metric." : {
+      "comment" : "Calendar legend: what tapping a day does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca un giorno per vederne i punteggi e aprire ogni metrica."
           }
         }
       }

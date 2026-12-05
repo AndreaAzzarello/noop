@@ -791,9 +791,15 @@ struct TrendsView: View {
             }
         }
         let title = (range == .all && repo.days.count > 365) ? String(localized: "Charge (all history)") : String(localized: "Charge (past year)")
-        return NoopCard {
+        let card = NoopCard {
             VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                SectionHeader("\(title)", overline: "Calendar", trailing: String(localized: "\(recoveryDays.filter { $0.score != nil }.count) days"))
+                HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space2) {
+                    SectionHeader("\(title)", overline: "Calendar", trailing: String(localized: "\(recoveryDays.filter { $0.score != nil }.count) days"))
+                    Image(systemName: "chevron.right")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .accessibilityHidden(true)
+                }
                 if recoveryDays.isEmpty {
                     sparsePlaceholder.frame(height: 120)
                 } else {
@@ -805,6 +811,10 @@ struct TrendsView: View {
                 }
             }
         }
+        // The card stays as it was and becomes the entry to the monthly calendar.
+        return NavigationLink(value: TabRoute.calendar) { card }
+            .buttonStyle(LiquidPressStyle())
+            .accessibilityHint(Text("Opens the monthly calendar.", tableName: "Fork"))
     }
 
     private var legend: some View {

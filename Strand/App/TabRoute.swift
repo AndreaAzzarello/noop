@@ -35,6 +35,8 @@ enum TabRoute: Hashable {
     case health
     case hydration
     case coupled
+    /// The read-only monthly calendar of Charge, Effort and Rest (Trends' Calendar card).
+    case calendar
 }
 
 extension View {
@@ -45,15 +47,7 @@ extension View {
         navigationDestination(for: TabRoute.self) { route in
             switch route {
             case .fullDayChart: FullDayChartView()
-            case .metric(let key):
-                // Every caller passes a catalog key, so the fallback is theoretical; Health is the
-                // catch-all vitals surface. (Pre-#198 Trends fell back to the Explorer instead —
-                // unified here rather than carrying two never-taken branches.)
-                if let m = MetricCatalog.all.first(where: { $0.key == key }) {
-                    MetricDetailView(metric: m)
-                } else {
-                    HealthView()
-                }
+            case .metric(let key): TabRouteMetricDestination(key: key)
             case .metricSourced(let key, let source):
                 // Exact (key, source) resolution, order-independent. Fall back to the bare-key entry,
                 // then Health, so a stale route can never dead-end.
@@ -71,7 +65,25 @@ extension View {
             case .health: HealthView()
             case .hydration: HydrationView()
             case .coupled: CoupledView()
+            case .calendar: CalendarView()
             }
+        }
+    }
+}
+
+/// The screen `TabRoute.metric(key)` resolves to, shared with the calendar's day sheet, which pushes
+/// from a sheet's dismissal rather than through a route value.
+struct TabRouteMetricDestination: View {
+    let key: String
+
+    var body: some View {
+        // Every caller passes a catalog key, so the fallback is theoretical; Health is the
+        // catch-all vitals surface. (Pre-#198 Trends fell back to the Explorer instead —
+        // unified here rather than carrying two never-taken branches.)
+        if let m = MetricCatalog.all.first(where: { $0.key == key }) {
+            MetricDetailView(metric: m)
+        } else {
+            HealthView()
         }
     }
 }

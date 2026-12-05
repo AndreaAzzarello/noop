@@ -1,0 +1,151 @@
+import XCTest
+@testable import Strand
+
+/// Pure model behind the monthly Calendar: grid geometry, the index merge, the month range and the
+/// VoiceOver labels. No repository, no store, no view.
+final class CalendarMonthModelTests: XCTestCase {
+
+    private let utc = TimeZone(identifier: "UTC")!
+
+    private func cal(firstWeekday: Int) -> Calendar {
+        CalendarMonthBuilder.calendar(firstWeekday: firstWeekday, timeZone: utc)
+    }
+
+    private func bundle(_ lang: String) throws -> Bundle {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: lang, ofType: "lproj"),
+                                 "\(lang).lproj missing from the app bundle")
+        return try XCTUnwrap(Bundle(path: path))
+    }
+
+    // MARK: - Grid geometry
+
+    func testLeadingBlanksFollowFirstWeekday() {
+        // 2026-12-01 is a Tuesday.
+        let dec = CalendarYearMonth(year: 2026, month: 12)
+        let monday = CalendarMonthBuilder.build(month: dec, calendar: cal(firstWeekday: 2), index: .empty, todayKey: "2026-12-31")
+        let sunday = CalendarMonthBuilder.build(month: dec, calendar: cal(firstWeekday: 1), index: .empty, todayKey: "2026-12-31")
+        XCTAssertEqual(monday.leadingBlanks, 1)
+        XCTAssertEqual(sunday.leadingBlanks, 2)
+        // 2026-11-01 is a Sunday: no blank with Sunday first, six with Monday first.
+        let nov = CalendarYearMonth(year: 2026, month: 11)
+        XCTAssertEqual(CalendarMonthBuilder.build(month: nov, calendar: cal(firstWeekday: 1), index: .empty, todayKey: "2026-12-31").leadingBlanks, 0)
+        XCTAssertEqual(CalendarMonthBuilder.build(month: nov, calendar: cal(firstWeekday: 2), index: .empty, todayKey: "2026-12-31").leadingBlanks, 6)
+    }
+
+    func testFebruaryLeapAndCommonYears() {
+        let leap = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2024, month: 2), calendar: cal(firstWeekday: 2), index: .empty, todayKey: "2026-12-31")
+        let common = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 2), calendar: cal(firstWeekday: 2), index: .empty, todayKey: "2026-12-31")
+        XCTAssertEqual(leap.cells.count, 29)
+        XCTAssertEqual(leap.cells.last?.dayKey, "2024-02-29")
+        XCTAssertEqual(common.cells.count, 28)
+        XCTAssertEqual(common.cells.first?.dayKey, "2026-02-01")
+    }
+
+    func testWeekdaySymbolsRotateToFirstWeekday() {
+        let en = Locale(identifier: "en_US")
+        XCTAssertEqual(CalendarMonthBuilder.weekdaySymbols(calendar: cal(firstWeekday: 1), locale: en), ["S", "M", "T", "W", "T", "F", "S"])
+        XCTAssertEqual(CalendarMonthBuilder.weekdaySymbols(calendar: cal(firstWeekday: 2), locale: en), ["M", "T", "W", "T", "F", "S", "S"])
+    }
+
+    // MARK: - Values in cells
+
+    func testGapsBecomeEmptyCells() {
+        let index = CalendarIndex.build(rows: [("2026-11-02", 60, 40), ("2026-11-04", nil, 55)], rest: [])
+        let m = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 11), calendar: cal(firstWeekday: 2), index: index, todayKey: "2026-12-03")
+        XCTAssertEqual(m.cells[1].values, CalendarDayValues(charge: 60, effort: 40, rest: nil))
+        XCTAssertTrue(m.cells[2].values.isEmpty)
+        XCTAssertEqual(m.cells[3].values, CalendarDayValues(charge: nil, effort: 55, rest: nil))
+    }
+
+    func testFutureDaysAreEmptyAndFlagged() {
+        let index = CalendarIndex.build(rows: [("2026-12-05", 70, 30)], rest: [])
+        let m = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 12), calendar: cal(firstWeekday: 2), index: index, todayKey: "2026-12-03")
+        XCTAssertFalse(m.cells[1].isFuture)
+        XCTAssertTrue(m.cells[3].isFuture)
+        XCTAssertTrue(m.cells[4].values.isEmpty)
+    }
+
+    func testTodayDropsEffortButKeepsChargeAndRest() {
+        let index = CalendarIndex.build(rows: [("2026-12-03", 68, 42)], rest: [("2026-12-03", 81)])
+        let m = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 12), calendar: cal(firstWeekday: 2), index: index, todayKey: "2026-12-03")
+        let today = m.cells[2]
+        XCTAssertTrue(today.isToday)
+        XCTAssertEqual(today.values, CalendarDayValues(charge: 68, effort: nil, rest: 81))
+    }
+
+    // MARK: - Index
+
+    func testValuesAreClampedAndNonFiniteDropped() {
+        let index = CalendarIndex.build(rows: [("2026-11-01", 140, -5), ("2026-11-02", .nan, .infinity)],
+                                        rest: [("2026-11-01", 101)])
+        XCTAssertEqual(index.values(for: "2026-11-01"), CalendarDayValues(charge: 100, effort: 0, rest: 100))
+        XCTAssertNil(index.byDay["2026-11-02"])
+    }
+
+    func testRestLastValueWinsAndRestOnlyDaysAreIndexed() {
+        let index = CalendarIndex.build(rows: [("2026-11-03", 50, nil)],
+                                        rest: [("2026-11-03", 70), ("2026-11-03", 75), ("2026-10-30", 60)])
+        XCTAssertEqual(index.values(for: "2026-11-03").rest, 75)
+        XCTAssertEqual(index.values(for: "2026-10-30"), CalendarDayValues(charge: nil, effort: nil, rest: 60))
+        XCTAssertEqual(index.earliestDay, "2026-10-30")
+    }
+
+    // MARK: - Range and stepping
+
+    func testMonthRangeAndStep() {
+        let range = CalendarMonthBuilder.monthRange(earliestDay: "2025-11-14", todayKey: "2026-12-03")
+        XCTAssertEqual(range.lowerBound, CalendarYearMonth(year: 2025, month: 11))
+        XCTAssertEqual(range.upperBound, CalendarYearMonth(year: 2026, month: 12))
+        XCTAssertNil(CalendarMonthBuilder.step(month: range.upperBound, by: 1, range: range))
+        XCTAssertNil(CalendarMonthBuilder.step(month: range.lowerBound, by: -1, range: range))
+        XCTAssertEqual(CalendarMonthBuilder.step(month: range.lowerBound, by: 2, range: range), CalendarYearMonth(year: 2026, month: 1))
+        XCTAssertEqual(CalendarMonthBuilder.step(month: CalendarYearMonth(year: 2026, month: 1), by: -1, range: range), CalendarYearMonth(year: 2025, month: 12))
+        // No data: only the current month.
+        let none = CalendarMonthBuilder.monthRange(earliestDay: nil, todayKey: "2026-12-03")
+        XCTAssertEqual(none.lowerBound, none.upperBound)
+    }
+
+    func testYearMonthNormalises() {
+        XCTAssertEqual(CalendarYearMonth(year: 2026, month: 13), CalendarYearMonth(year: 2027, month: 1))
+        XCTAssertEqual(CalendarYearMonth(year: 2026, month: 0), CalendarYearMonth(year: 2025, month: 12))
+        XCTAssertNil(CalendarYearMonth(dayKey: "garbage"))
+    }
+
+    // MARK: - VoiceOver labels
+
+    private func sampleCell(today: Bool = false) -> CalendarCell {
+        CalendarCell(dayKey: "2026-11-03", dayNumber: 3,
+                     values: CalendarDayValues(charge: 68, effort: today ? nil : 47.6, rest: 81.4),
+                     isToday: today, isFuture: false)
+    }
+
+    func testAccessibilityLabelsEnglish() throws {
+        let b = try bundle("en")
+        let loc = Locale(identifier: "en")
+        let nov = CalendarYearMonth(year: 2026, month: 11)
+        XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(), month: nov, metric: .charge, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .hundred, bundle: b),
+                       "Tuesday, November 3, Charge 68 percent")
+        XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(), month: nov, metric: .all, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .whoop, bundle: b),
+                       "Tuesday, November 3, Charge 68 percent, Effort 10.0 of 21, Rest 81 percent")
+        let empty = CalendarCell(dayKey: "2026-11-03", dayNumber: 3, values: .empty, isToday: false, isFuture: false)
+        XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: empty, month: nov, metric: .all, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .hundred, bundle: b),
+                       "Tuesday, November 3, No data")
+    }
+
+    func testAccessibilityLabelsItalian() throws {
+        let b = try bundle("it")
+        let loc = Locale(identifier: "it")
+        let nov = CalendarYearMonth(year: 2026, month: 11)
+        XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(), month: nov, metric: .rest, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .hundred, bundle: b),
+                       "martedì 3 novembre, Riposo 81 per cento")
+        XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(), month: nov, metric: .effort, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .whoop, bundle: b),
+                       "martedì 3 novembre, Sforzo 10.0 su 21")
+        XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(today: true), month: nov, metric: .effort, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .hundred, bundle: b),
+                       "martedì 3 novembre, Sforzo in corso")
+    }
+
+    func testEffortFractionUsesMaxStrain() {
+        XCTAssertEqual(CalendarMonthBuilder.fraction(50, metric: .effort), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(CalendarMonthBuilder.fraction(150, metric: .charge), 1)
+    }
+}

@@ -1,0 +1,254 @@
+import Foundation
+import StrandAnalytics
+import WhoopStore
+
+// MARK: - Calendar month model
+//
+// Pure, database-free half of the monthly Calendar screen. Everything here is a value computed from
+// rows the Repository already published (`repo.days`) plus ONE Rest series read per data refresh, so
+// the screen never queries per month or per cell and never writes or rescores anything.
+//
+// Day keys are the stored `yyyy-MM-dd` LOGICAL day keys. Month keys are generated once per month
+// from integers, so the view never parses a date per cell.
+
+/// The metric a calendar tab shows. `all` stacks the other three as concentric rings.
+enum CalendarMetric: String, CaseIterable, Identifiable, Hashable {
+    case all, charge, effort, rest
+
+    var id: String { rawValue }
+}
+
+/// One day's three daily scores, each on the stored 0-100 axis, or nil when the day has none.
+struct CalendarDayValues: Equatable, Hashable {
+    var charge: Double?
+    var effort: Double?
+    var rest: Double?
+
+    static let empty = CalendarDayValues()
+
+    var isEmpty: Bool { charge == nil && effort == nil && rest == nil }
+
+    /// The value one single-metric tab reads. `all` has no single value.
+    func value(for metric: CalendarMetric) -> Double? {
+        switch metric {
+        case .all: return nil
+        case .charge: return charge
+        case .effort: return effort
+        case .rest: return rest
+        }
+    }
+}
+
+/// A calendar month as plain integers. Comparable, so a month range is an ordinary `ClosedRange`.
+struct CalendarYearMonth: Hashable, Comparable {
+    let year: Int
+    let month: Int
+
+    init(year: Int, month: Int) {
+        // Normalise an out-of-range month so arithmetic callers can pass month 0 or 13.
+        let zeroBased = year * 12 + (month - 1)
+        self.year = Int((Double(zeroBased) / 12).rounded(.down))
+        self.month = zeroBased - self.year * 12 + 1
+    }
+
+    /// The month of a `yyyy-MM-dd` key, or nil when the key is not one.
+    init?(dayKey: String) {
+        let parts = dayKey.split(separator: "-")
+        guard parts.count == 3, let y = Int(parts[0]), let m = Int(parts[1]), (1...12).contains(m) else { return nil }
+        self.init(year: y, month: m)
+    }
+
+    static func < (lhs: CalendarYearMonth, rhs: CalendarYearMonth) -> Bool {
+        (lhs.year, lhs.month) < (rhs.year, rhs.month)
+    }
+
+    func adding(months: Int) -> CalendarYearMonth { CalendarYearMonth(year: year, month: month + months) }
+
+    /// The `yyyy-MM-dd` key of `day` in this month.
+    func dayKey(_ day: Int) -> String { String(format: "%04d-%02d-%02d", year, month, day) }
+}
+
+/// Every day that carries at least one value, keyed by day, plus the earliest such day.
+struct CalendarIndex: Equatable {
+    var byDay: [String: CalendarDayValues] = [:]
+    var earliestDay: String?
+
+    static let empty = CalendarIndex()
+
+    func values(for dayKey: String) -> CalendarDayValues { byDay[dayKey] ?? .empty }
+
+    /// Builds the index from the merged daily rows (Charge, Effort) and the Rest series.
+    static func build(days: [DailyMetric], rest: [(day: String, value: Double)]) -> CalendarIndex {
+        build(rows: days.map { (day: $0.day, charge: $0.recovery, effort: $0.strain) }, rest: rest)
+    }
+
+    /// Same as `build(days:rest:)` over plain tuples, so tests need no `DailyMetric`.
+    ///
+    /// Rest is applied in series order, last value per day wins, the same overwrite `exploreSeries`
+    /// uses when it merges its layers. A Rest point on a day with no daily row still gets an entry.
+    /// Every value is clamped to 0...100; a non-finite value is treated as missing.
+    static func build(rows: [(day: String, charge: Double?, effort: Double?)],
+                      rest: [(day: String, value: Double)]) -> CalendarIndex {
+        var byDay: [String: CalendarDayValues] = [:]
+        byDay.reserveCapacity(rows.count)
+        for row in rows {
+            var v = byDay[row.day] ?? .empty
+            if let c = clamp(row.charge) { v.charge = c }
+            if let e = clamp(row.effort) { v.effort = e }
+            byDay[row.day] = v
+        }
+        for point in rest {
+            guard let r = clamp(point.value) else { continue }
+            var v = byDay[point.day] ?? .empty
+            v.rest = r
+            byDay[point.day] = v
+        }
+        byDay = byDay.filter { !$0.value.isEmpty }
+        return CalendarIndex(byDay: byDay, earliestDay: byDay.keys.min())
+    }
+
+    static func clamp(_ value: Double?) -> Double? {
+        guard let value, value.isFinite else { return nil }
+        return min(max(value, 0), 100)
+    }
+}
+
+/// One day of a rendered month.
+struct CalendarCell: Equatable, Hashable, Identifiable {
+    let dayKey: String
+    let dayNumber: Int
+    /// The day's values as the calendar shows them. Today's Effort is dropped because the day is still
+    /// accumulating it (Today reads a live value instead), so no cell or sheet can show a partial ring.
+    let values: CalendarDayValues
+    let isToday: Bool
+    let isFuture: Bool
+
+    var id: String { dayKey }
+}
+
+/// One rendered month: its blanks before day 1 and one cell per day.
+struct CalendarMonth: Equatable {
+    let month: CalendarYearMonth
+    let leadingBlanks: Int
+    let cells: [CalendarCell]
+}
+
+enum CalendarMonthBuilder {
+
+    /// A Gregorian calendar carrying the system's first weekday, the one every builder call uses.
+    static func calendar(firstWeekday: Int = Calendar.current.firstWeekday,
+                         timeZone: TimeZone = .current) -> Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = firstWeekday
+        cal.timeZone = timeZone
+        return cal
+    }
+
+    /// Noon on `day` of `month`, in `calendar`'s zone. Noon keeps a DST shift from crossing midnight.
+    static func date(_ month: CalendarYearMonth, day: Int, calendar: Calendar) -> Date? {
+        calendar.date(from: DateComponents(year: month.year, month: month.month, day: day, hour: 12))
+    }
+
+    static func build(month: CalendarYearMonth, calendar: Calendar, index: CalendarIndex,
+                      todayKey: String) -> CalendarMonth {
+        guard let first = date(month, day: 1, calendar: calendar),
+              let dayCount = calendar.range(of: .day, in: .month, for: first)?.count else {
+            return CalendarMonth(month: month, leadingBlanks: 0, cells: [])
+        }
+        let weekday = calendar.component(.weekday, from: first)
+        let blanks = (weekday - calendar.firstWeekday + 7) % 7
+        let cells = (1...dayCount).map { day -> CalendarCell in
+            let key = month.dayKey(day)
+            let isToday = key == todayKey
+            let isFuture = key > todayKey
+            var values = isFuture ? .empty : index.values(for: key)
+            if isToday { values.effort = nil }
+            return CalendarCell(dayKey: key, dayNumber: day, values: values, isToday: isToday, isFuture: isFuture)
+        }
+        return CalendarMonth(month: month, leadingBlanks: blanks, cells: cells)
+    }
+
+    /// Very short weekday symbols, rotated so the calendar's first weekday leads.
+    static func weekdaySymbols(calendar: Calendar, locale: Locale) -> [String] {
+        var cal = calendar
+        cal.locale = locale
+        let symbols = cal.veryShortStandaloneWeekdaySymbols
+        guard symbols.count == 7 else { return symbols }
+        let start = (calendar.firstWeekday - 1 + 7) % 7
+        return Array(symbols[start...] + symbols[..<start])
+    }
+
+    /// Earliest to latest month the calendar can show: the month of the first day with data (or the
+    /// current month when there is none) up to the current month.
+    static func monthRange(earliestDay: String?, todayKey: String) -> ClosedRange<CalendarYearMonth> {
+        let today = CalendarYearMonth(dayKey: todayKey) ?? CalendarYearMonth(year: 1970, month: 1)
+        let earliest = earliestDay.flatMap(CalendarYearMonth.init(dayKey:)) ?? today
+        return min(earliest, today)...today
+    }
+
+    /// The month `delta` away from `month`, or nil when that leaves `range`.
+    static func step(month: CalendarYearMonth, by delta: Int, range: ClosedRange<CalendarYearMonth>) -> CalendarYearMonth? {
+        let next = month.adding(months: delta)
+        return range.contains(next) ? next : nil
+    }
+
+    /// The single VoiceOver label for a cell: its date, then the tab's value, or all three in `all`.
+    ///
+    /// `bundle` picks the language (tests pass an `.lproj` bundle); `locale` formats the date.
+    static func accessibilityLabel(cell: CalendarCell, month: CalendarYearMonth, metric: CalendarMetric,
+                                   calendar: Calendar, locale: Locale, effortScale: EffortScale,
+                                   bundle: Bundle = .main) -> String {
+        var parts: [String] = []
+        if let d = date(month, day: cell.dayNumber, calendar: calendar) {
+            var style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar,
+                                         timeZone: calendar.timeZone)
+            style = style.weekday(.wide).day().month(.wide)
+            parts.append(d.formatted(style))
+        }
+        let metrics: [CalendarMetric] = metric == .all ? [.charge, .effort, .rest] : [metric]
+        var values: [String] = []
+        for m in metrics {
+            if let text = valuePhrase(m, cell: cell, effortScale: effortScale, bundle: bundle) { values.append(text) }
+        }
+        if values.isEmpty {
+            values.append(String(localized: "No data", table: "Fork", bundle: bundle,
+                                 comment: "Calendar: a day with no value for the selected metric."))
+        }
+        return (parts + values).joined(separator: ", ")
+    }
+
+    /// One metric's spoken value for a cell, or nil when the day has none.
+    static func valuePhrase(_ metric: CalendarMetric, cell: CalendarCell, effortScale: EffortScale,
+                            bundle: Bundle = .main) -> String? {
+        switch metric {
+        case .all:
+            return nil
+        case .charge:
+            guard let v = cell.values.charge else { return nil }
+            let n = Int(v.rounded())
+            return String(localized: "Charge \(n) percent", table: "Fork", bundle: bundle,
+                          comment: "Calendar VoiceOver: the day's Charge score.")
+        case .rest:
+            guard let v = cell.values.rest else { return nil }
+            let n = Int(v.rounded())
+            return String(localized: "Rest \(n) percent", table: "Fork", bundle: bundle,
+                          comment: "Calendar VoiceOver: the day's Rest score.")
+        case .effort:
+            if cell.isToday {
+                return String(localized: "Effort in progress", table: "Fork", bundle: bundle,
+                              comment: "Calendar: today's Effort is still accumulating, so no ring is shown.")
+            }
+            guard let v = cell.values.effort else { return nil }
+            let value = UnitFormatter.effortDisplay(v, scale: effortScale)
+            let max = UnitFormatter.effortScaleMax(effortScale)
+            return String(localized: "Effort \(value) of \(max)", table: "Fork", bundle: bundle,
+                          comment: "Calendar VoiceOver: the day's Effort on the user's scale, then the scale maximum.")
+        }
+    }
+
+    /// Fill fraction 0...1 of a metric's ring. Effort divides by `StrainScorer.maxStrain`.
+    static func fraction(_ value: Double, metric: CalendarMetric) -> Double {
+        let top = metric == .effort ? StrainScorer.maxStrain : 100
+        return min(max(value / top, 0), 1)
+    }
+}
