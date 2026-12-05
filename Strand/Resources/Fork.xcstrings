@@ -228,6 +228,18 @@
         }
       }
     },
+    "Both parts keep the sport. Effort and calories are recalculated from the heart rate of each part." : {
+      "comment" : "Footnote of the split sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrambe le parti mantengono lo sport. Sforzo e calorie vengono ricalcolati dalla frequenza cardiaca di ciascuna parte."
+          }
+        }
+      }
+    },
     "Cancel" : {
       "comment" : "Alarm list and editor cancel.",
       "extractionState" : "manual",
@@ -332,6 +344,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copiato"
+          }
+        }
+      }
+    },
+    "Couldn't split this workout. Nothing was changed." : {
+      "comment" : "Shown when splitting a workout failed; the stored workout is untouched.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile dividere questo allenamento. Non è cambiato nulla."
           }
         }
       }
@@ -635,6 +659,18 @@
         }
       }
     },
+    "First part" : {
+      "comment" : "Label above the summary (times, duration, average heart rate) of the first half of a split workout.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima parte"
+          }
+        }
+      }
+    },
     "HIIT" : {
       "comment" : "Sport name shown on chips and cards; the stored value stays English.",
       "extractionState" : "manual",
@@ -870,6 +906,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riposo %lld per cento"
+          }
+        }
+      }
+    },
+    "Second part" : {
+      "comment" : "Label above the summary (times, duration, average heart rate) of the second half of a split workout.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seconda parte"
+          }
+        }
+      }
+    },
+    "Split" : {
+      "comment" : "Confirm button of the split sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividi"
+          }
+        }
+      }
+    },
+    "Split at" : {
+      "comment" : "Label of the time picker choosing where a workout is cut in two.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividi alle"
+          }
+        }
+      }
+    },
+    "Split workout" : {
+      "comment" : "Title of the sheet that cuts one saved workout into two.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividi allenamento"
+          }
+        }
+      }
+    },
+    "Split workout…" : {
+      "comment" : "Button and menu item that opens the split sheet. Opens a sheet, hence the ellipsis.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dividi allenamento…"
           }
         }
       }

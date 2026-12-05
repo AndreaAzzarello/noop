@@ -143,6 +143,13 @@ struct WorkoutsView: View {
         let id = UUID()
     }
 
+    /// The row whose "Split workout…" sheet is open.
+    private struct SplitTarget: Identifiable {
+        let row: WorkoutRow
+        let id = UUID()
+    }
+    @State private var splitTarget: SplitTarget?
+
     /// Wraps the optional edited row so `.sheet(item:)` can present add (editing == nil) or edit.
     private struct WorkoutSheetTarget: Identifiable {
         let editing: WorkoutRow?
@@ -279,6 +286,9 @@ struct WorkoutsView: View {
                     await showPostLogNote(forSport: WorkoutSource.displaySport(row.sport))
                 }
             }
+        }
+        .sheet(item: $splitTarget) { target in
+            WorkoutSplitSheet(row: target.row) { Task { await reload() } }
         }
         .sheet(item: $detail) { target in
             // These shared screens aren't hosted in a per-screen NavigationStack, so the read-only
@@ -1636,10 +1646,16 @@ struct WorkoutsView: View {
                 }
             }
             Button("Edit details…") { editWorkout(row) }
+            if WorkoutSplit.cutRange(for: row) != nil {
+                Button(String(localized: "Split workout…", table: "Fork")) { splitTarget = SplitTarget(row: row) }
+            }
             Divider()
             Button("Dismiss (not a workout)", role: .destructive) { dismiss(row) }
         case .manual:
             Button("Edit…") { editWorkout(row) }
+            if WorkoutSplit.cutRange(for: row) != nil {
+                Button(String(localized: "Split workout…", table: "Fork")) { splitTarget = SplitTarget(row: row) }
+            }
             Divider()
             Button("Delete", role: .destructive) { delete(row) }
         case .whoop, .apple, .lifting, .activityFile:

@@ -29,6 +29,7 @@ struct WorkoutQuickEditSheet: View {
     @State private var end: Date
     @State private var sport: String
     @State private var showFullEditor = false
+    @State private var showSplit = false
     @State private var statsMemo = SheetMemo<DetectedWorkoutReview.Stats?>()
     @State private var avgMemo = SheetMemo<Int?>()
     @State private var pointsMemo = SheetMemo<[TrendPoint]>()
@@ -151,6 +152,10 @@ struct WorkoutQuickEditSheet: View {
                 dismiss()
             }
         }
+        .sheet(isPresented: $showSplit) {
+            // The row changes under this sheet once split, so closing it is part of finishing.
+            WorkoutSplitSheet(row: row) { dismiss() }
+        }
     }
 
     private var header: some View {
@@ -227,6 +232,18 @@ struct WorkoutQuickEditSheet: View {
                     .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.plain)
+
+            if WorkoutSplit.cutRange(for: row) != nil {
+                Button {
+                    showSplit = true
+                } label: {
+                    Text("Split workout…", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
