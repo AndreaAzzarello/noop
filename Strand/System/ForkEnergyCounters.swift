@@ -222,6 +222,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // workout rows, the day-cycle integration, the apple-health and legacy-snapshot reads (the two input groups add to
         // `inputs`), and the per-night loop. Process CPU, so concurrent work is in each figure.
         case rescoreS2SelfHealMs, rescoreS2DayCycleMs, rescoreS2InputsMs, rescoreS2LoopMs // fork-perf: TEMP
+        // fork-perf: TEMP: steps-calibration days that took their owner and gravity key from the previous pass (hit) and the
+        // days that ran the owner and fingerprint queries (miss), counted per pass.
+        case stepsOwnerReuseHit, stepsOwnerReuseMiss // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.

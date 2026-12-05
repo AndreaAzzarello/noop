@@ -19,9 +19,15 @@ public struct DeviceRegistryStore: Sendable {
 
     // fork-perf: every registry write goes through here so readers can cache `all()` and drop the cache on a
     // change. The counter is bumped AFTER the write commits; a reader must read it BEFORE it fetches.
-    private func writeTracked<T>(_ body: (Database) throws -> T) throws -> T {
+    //
+    // `ownerEpoch` is the narrower witness for "which device owns a day" (`resolveDayOwner`): it is bumped by EVERY tracked
+    // write unless the caller opts out with `affectsOwner: false`. The default is deliberately the safe side: a new or
+    // unclassified writer invalidates whatever was reused on the strength of the owner staying put, and can never leave it
+    // valid. Opting out is a claim about `resolveDayOwner`'s inputs (device id, sourceKind, status, addedAt, which rows
+    // exist, `dayOwnership`) and must say why those cannot move; `DeviceRegistryOwnerEpochTests` pins the whole list.
+    private func writeTracked<T>(affectsOwner: Bool = true, _ body: (Database) throws -> T) throws -> T {
         let result = try dbQueue.write(body)
-        DeviceRegistryChangeCounter.bump()
+        DeviceRegistryChangeCounter.bump(affectsOwner: affectsOwner)
         return result
     }
 
@@ -85,7 +91,8 @@ public struct DeviceRegistryStore: Sendable {
     }
 
     public func rename(_ id: String, nickname: String?) throws {
-        try writeTracked { db in // fork-perf: bumps the change counter
+        // Owner-neutral: the nickname is display text; no ownership rule reads it.
+        try writeTracked(affectsOwner: false) { db in // fork-perf: bumps the change counter
             try db.execute(sql: "UPDATE pairedDevice SET nickname = ? WHERE id = ?", arguments: [nickname, id])
         }
     }
@@ -93,7 +100,8 @@ public struct DeviceRegistryStore: Sendable {
     /// Update the model label for an existing device (e.g. seeded "WHOOP" → "WHOOP 4.0" once the
     /// strap's service family is known from a live BLE connect).
     public func setModel(_ id: String, model: String) throws {
-        try writeTracked { db in // fork-perf: bumps the change counter
+        // Owner-neutral: `resolveDayOwner` ranks by id, sourceKind and status, never by the model label.
+        try writeTracked(affectsOwner: false) { db in // fork-perf: bumps the change counter
             try db.execute(sql: "UPDATE pairedDevice SET model = ? WHERE id = ?", arguments: [model, id])
         }
     }
@@ -106,7 +114,10 @@ public struct DeviceRegistryStore: Sendable {
     /// Archived rows are excluded: "Removed - data kept" is a deliberate resting state, and a stray
     /// connect must not quietly resurrect one into looking live.
     public func touchLastSeen(_ id: String, at ts: Int) throws {
-        try writeTracked { db in // fork-perf: bumps the change counter
+        // Owner-neutral: `lastSeenAt` is shown on the Devices card only, and the UPDATE leaves id, sourceKind and status
+        // alone (it even skips archived rows). It runs on every connect and disconnect of the strap, which is exactly why it
+        // must not move the owner epoch.
+        try writeTracked(affectsOwner: false) { db in // fork-perf: bumps the change counter
             try db.execute(sql: "UPDATE pairedDevice SET lastSeenAt = ? WHERE id = ? AND status != 'archived'",
                            arguments: [ts, id])
         }
@@ -115,7 +126,9 @@ public struct DeviceRegistryStore: Sendable {
     /// Adopt (or clear) the stable BLE identity for a registry row. `peripheralId` is the
     /// CBPeripheral.identifier.uuidString on iOS/Mac; passing nil un-adopts it.
     public func setPeripheralId(_ id: String, peripheralId: String?) throws {
-        try writeTracked { db in // fork-perf: bumps the change counter
+        // Owner-neutral: the BLE identity maps a connection to a row; ownership is keyed by the row's id, which this
+        // does not change.
+        try writeTracked(affectsOwner: false) { db in // fork-perf: bumps the change counter
             try db.execute(sql: "UPDATE pairedDevice SET peripheralId = ? WHERE id = ?",
                            arguments: [peripheralId, id])
         }
@@ -330,6 +343,7 @@ public enum DeviceRegistryChangeCounter {
     private final class Box: @unchecked Sendable {
         let lock = NSLock()
         var count = 0
+        var ownerCount = 0
     }
     private static let box = Box()
 
@@ -338,7 +352,17 @@ public enum DeviceRegistryChangeCounter {
         return box.count
     }
 
-    static func bump() {
-        box.lock.lock(); box.count &+= 1; box.lock.unlock()
+    /// Count of registry writes that can change which device owns a day (`resolveDayOwner`'s inputs). Every tracked write
+    /// counts unless it was declared owner-neutral, so it moves at least as often as the truth and never less.
+    public static var ownerEpoch: Int {
+        box.lock.lock(); defer { box.lock.unlock() }
+        return box.ownerCount
+    }
+
+    static func bump(affectsOwner: Bool = true) {
+        box.lock.lock()
+        box.count &+= 1
+        if affectsOwner { box.ownerCount &+= 1 }
+        box.lock.unlock()
     }
 }

@@ -100,6 +100,10 @@ final class IntelligenceEngine: ObservableObject {
     /// In-memory and per-process exactly like `dayScanCache`; see `StepsMotionCache` for why this one needs
     /// no config signature. Pruned to the calibration window each pass so it cannot grow without bound.
     private var stepsMotionCache: [String: (key: String, motion: Double)] = [:]
+    /// fork-perf: the calibration days' resolved owner + gravity key from the previous pass, and the store snapshot that
+    /// pass was taken against. See `StepsOwnerReuse`. In memory only, like `stepsMotionCache`.
+    private var stepsOwnerReuse = StepsOwnerReuse()
+    private var stepsReuseBase: ScoringReuseSnapshot?
     /// The scoring-config signature the `dayScanCache` entries were produced under (profile / baselines1 /
     /// tz / sleep need+consistency / habitual midsleep / stager toggles). Those feed `analyzeDay` but are
     /// pass-global, not in the per-day key, so when the current pass's signature differs every cached scan is
@@ -1002,6 +1006,8 @@ final class IntelligenceEngine: ObservableObject {
         // than skin temp alone. Still non-fatal — the pass proceeds on exactly the fallbacks it always did
         // — but it no longer does so in silence. The Kotlin twin reaches this state by a different route (a
         // caller omitting `ownerSource`), hence the different cause token; see `registryUnavailableLine`.
+        // fork-perf: the owner epoch is read BEFORE the rows it vouches for, so a write landing in between is a later epoch.
+        let regOwnerEpoch = DeviceRegistryChangeCounter.ownerEpoch
         let regDevices: [PairedDevice]
         do {
             regDevices = try registry.all()
@@ -2852,74 +2858,26 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
         let inStepsMotionCache = stepsMotionCache
-        let (refStepsByDay, motionByDay, updatedStepsMotionCache, stepsMotionLogLine):
-            ([String: Double], [String: Double], [String: (key: String, motion: Double)], String) =
-            await Task.detached(priority: .utility) {
-            // Phone reference steps per day, from the apple-health daily rows (steps > 0 only).
-            // #693: read `appleDaily`, NOT `dailyMetrics`. Apple-Health import writes the phone step count into
-            // `appleDaily.steps` (Int?), never into a dailyMetric `steps` row , so the old `dailyMetrics` read
-            // was always empty and the calibration never advanced past "Need 3 more days" (Android already reads
-            // appleDaily here, IntelligenceEngine.kt:676). `store.appleDaily(deviceId:from:to:)` already exists.
-            let appleRows = (try? await store.appleDaily(deviceId: Repository.appleHealthSource,
-                                                         from: calOldest, to: newestDay)) ?? []
-            var refSteps: [String: Double] = [:]
-            for r in appleRows { if let s = r.steps, s > 0 { refSteps[r.day] = Double(s) } }
-            // Per-day motion volume over the calibration window, read from the owner-resolved strap streams.
-            // (Owner resolution mirrors the scoring loop; one device installs resolve to `deviceId`.)
-            //
-            // Each day is re-folded only when its own gravity witness moved. The fold is pure over that one
-            // stream, so an unchanged witness means an unchanged volume — see `StepsMotionCache`. The
-            // fingerprint is a COUNT/MAX aggregate over the same `(deviceId, ts)` index the read walks, so a
-            // hit replaces a read capped at 200,000 rows with one that returns a single row.
-            var motion: [String: Double] = [:]
-            var motionCacheLocal = inStepsMotionCache
-            var motionReused = 0
-            var motionFolded = 0
-            var motionWindow: Set<String> = []
-            for off in 0..<stepsCalDays {
-                let dayMid = Self.midnightLocal(nowLocalMidnight - off * 86_400, offsetSec: tzOffset)
-                let dayEnd = dayMid + 86_400 - 1
-                let dayKey = AnalyticsEngine.dayString(dayMid, offsetSec: tzOffset)
-                motionWindow.insert(dayKey)
-                let owner = await Self.resolveDayOwner(day: dayKey, from: dayMid, to: dayEnd, store: store,
-                                                       devices: regDevices, activeId: regActiveId,
-                                                       registry: registry, fallbackDeviceId: stepsFallbackId)
-                // A witness that could not be READ is not a witness. `(0, 0)` would be indistinguishable
-                // from a genuinely empty day, so a failed aggregate could serve a stale zero for a day that
-                // has since gained gravity. On a nil fingerprint the cache is bypassed in both directions:
-                // fold fresh, and store nothing under a key that does not describe anything.
-                let fp = try? await store.gravityFingerprint(deviceId: owner, from: dayMid, to: dayEnd)
-                let key = fp.map { StepsMotionCache.cacheKey(owner: owner, gravityCount: $0.count,
-                                                             gravityMaxTs: $0.maxTs) }
-                let m: Double
-                if let key, let cached = motionCacheLocal[dayKey], cached.key == key {
-                    m = cached.motion
-                    motionReused += 1
-                } else {
-                    // nil is a FAILED read; `[]` is a day that genuinely banked nothing. The old code
-                    // collapsed both to zero, which cost one pass. Caching would make it cost every pass
-                    // until that day's gravity happened to change — a transient store error turned into a
-                    // stale zero feeding the step estimate for the life of the process.
-                    let gravRead = try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd,
-                                                                   limit: 200_000)
-                    m = StepsEstimateEngine.dayMotionIntensity(gravRead ?? [])
-                    motionFolded += 1
-                    // A ZERO fold from a read that SUCCEEDED is cached. Storing only the days that moved
-                    // would leave every unworn gap re-reading its whole stream on every pass to rediscover
-                    // that it is empty, which is most of the window on the sparse libraries this is worst
-                    // for. A zero that only means "we could not look" is not cached.
-                    if let key, gravRead != nil { motionCacheLocal[dayKey] = (key: key, motion: m) }
-                }
-                // Unchanged: only a positive volume becomes a calibration/estimation input. The cache holds
-                // the fold, this holds the filter, so `motionByDay` is byte-identical to the old loop's — and
-                // `#1816`'s stepsHasBankedMotion, which reads its emptiness, is untouched.
-                if m > 0 { motion[dayKey] = m }
-            }
-            motionCacheLocal = motionCacheLocal.filter { motionWindow.contains($0.key) }
-            let motionLog = StepsMotionCache.logLine(reused: motionReused, folded: motionFolded,
-                                                     size: motionCacheLocal.count)
-            return (refSteps, motion, motionCacheLocal, motionLog)
+        // fork-perf: snapshot FIRST, then ask what changed since the previous pass's snapshot, as the day loop does. An
+        // empty registry read (`regDevices` failed) proves nothing about owners, so it never reuses.
+        let stepsOwnerWitness = StepsOwnerReuse.Witness(ownerEpoch: regOwnerEpoch, activeId: regActiveId,
+                                                        fallbackId: stepsFallbackId)
+        let stepsSnapshotNow = try? await store.scoringReuseSnapshot()
+        let stepsLowWater: Int? = regDevices.isEmpty ? nil : ((try? await store.scoringLowWater(since: stepsReuseBase)) ?? nil)
+        let inStepsOwnerReuse = stepsOwnerReuse
+        let fold = await Task.detached(priority: .utility) {
+            await Self.foldStepsMotion(store: store, registry: registry, devices: regDevices, activeId: regActiveId,
+                                       fallbackId: stepsFallbackId, nowLocalMidnight: nowLocalMidnight,
+                                       tzOffset: tzOffset, calOldest: calOldest, newestDay: newestDay,
+                                       calDays: stepsCalDays, cache: inStepsMotionCache,
+                                       reuse: inStepsOwnerReuse, witness: stepsOwnerWitness, lowWater: stepsLowWater)
         }.value
+        let (refStepsByDay, motionByDay, updatedStepsMotionCache, stepsMotionLogLine) =
+            (fold.refSteps, fold.motion, fold.cache, fold.logLine)
+        stepsOwnerReuse = fold.reuse
+        stepsReuseBase = stepsSnapshotNow
+        ForkEnergyCounters.shared.note(.stepsOwnerReuseHit, by: fold.ownerHits) // fork-perf: TEMP
+        ForkEnergyCounters.shared.note(.stepsOwnerReuseMiss, by: fold.ownerMisses) // fork-perf: TEMP
         stepsMotionCache = updatedStepsMotionCache
         // Write the pruned cache back, only when it moved. `serialize` renders sorted, so a pass that reused
         // every day produces the string already stored and skips the write entirely.
@@ -3279,18 +3237,31 @@ final class IntelligenceEngine: ObservableObject {
                                             devices: [PairedDevice], activeId: String,
                                             registry: DeviceRegistryStore,
                                             fallbackDeviceId: String) async -> String {
+        await resolveDayOwnerChecked(day: day, from: from, to: to, store: store, devices: devices,
+                                     activeId: activeId, registry: registry, fallbackDeviceId: fallbackDeviceId).owner
+    }
+
+    /// `resolveDayOwner` plus whether every read it made succeeded. `try?` turns a failed read into "no override" / "no
+    /// data", which is the right fallback for ONE pass but not something to remember: a caller that reuses the answer
+    /// across passes must only do so when `trusted`.
+    nonisolated static func resolveDayOwnerChecked(day: String, from: Int, to: Int, store: WhoopStore,
+                                                   devices: [PairedDevice], activeId: String,
+                                                   registry: DeviceRegistryStore,
+                                                   fallbackDeviceId: String) async -> (owner: String, trusted: Bool) {
         // A locked override wins outright and skips the presence checks entirely. Timed because it runs on
         // EVERY call, ahead of any presence probe, and the first cut of this instrumentation counted only
         // the probe: that reported the cheap half of owner resolution while a warm pass still had seconds
         // unaccounted for. See `StoreProbeRecorder`.
         let lockedStarted = DispatchTime.now().uptimeNanoseconds
-        let lockedOwner = (try? registry.dayOwner(day))?.deviceId
+        var trusted = true
+        var lockedOwner: String?
+        do { lockedOwner = try registry.dayOwner(day)?.deviceId } catch { trusted = false }
         StoreProbeRecorder.record(.dayOwner, nanos: DispatchTime.now().uptimeNanoseconds &- lockedStarted)
         if let lockedOwner {
-            return lockedOwner
+            return (lockedOwner, trusted)
         }
         // No registry rows (shouldn't happen , v15 seeds one , but be safe): keep the legacy id.
-        guard !devices.isEmpty else { return fallbackDeviceId }
+        guard !devices.isEmpty else { return (fallbackDeviceId, false) }
 
         // #970: the default single-WHOOP install has exactly one device that IS the fallback id, so
         // the owner is a foregone conclusion — the resolver returns that id whether or not it has data in
@@ -3300,7 +3271,7 @@ final class IntelligenceEngine: ObservableObject {
         // guard is deliberately `== fallbackDeviceId`: a lone IMPORT device whose id differs would NOT be
         // byte-identical (no-data -> fallback, not its own id), so it must still take the probe path.
         if devices.count == 1, devices[0].id == fallbackDeviceId {
-            return fallbackDeviceId
+            return (fallbackDeviceId, trusted)
         }
 
         // Probe in PRIORITY ORDER and stop at the first candidate that has data.
@@ -3337,9 +3308,11 @@ final class IntelligenceEngine: ObservableObject {
         .enumerated().sorted { ($0.element.priority, $0.offset) < ($1.element.priority, $1.offset) }
         .map(\.element)
         for c in ranked {
-            if (try? await store.hasHrInWindow(deviceId: c.id, from: from, to: to)) == true { return c.id }
+            let has = try? await store.hasHrInWindow(deviceId: c.id, from: from, to: to)
+            if has == nil { trusted = false }
+            if has == true { return (c.id, trusted) }
         }
-        return fallbackDeviceId
+        return (fallbackDeviceId, trusted)
     }
 
     /// The strap family that wrote `owner`'s skin-temp rows (#938), so the nightly funnel converts the raw
@@ -3805,5 +3778,94 @@ extension DailyMetric {
                     skinTempDevC: skinTempDevC, respRateBpm: respRateBpm, steps: steps,
                     activeKcalEst: activeKcalEst, spo2Red: spo2Red, spo2Ir: spo2Ir, avgSdnn: avgSdnn,
                     skinTempC: skinTempC, sleepHrOnly: sleepHrOnly)
+    }
+}
+
+
+// MARK: - Steps calibration motion fold (fork-perf: owner reuse)
+
+extension IntelligenceEngine {
+    /// What the steps-calibration gather returns: the phone reference steps, the per-day motion volume, the updated motion
+    /// cache and its log line, plus the owner-reuse memo for the next pass and how many days did / did not reuse it.
+    struct StepsMotionFold: Sendable {
+        var refSteps: [String: Double]
+        var motion: [String: Double]
+        var cache: [String: (key: String, motion: Double)]
+        var logLine: String
+        var reuse: StepsOwnerReuse
+        var ownerHits: Int
+        var ownerMisses: Int
+    }
+
+    /// The 60-day gather that used to live inline in `analyzeRecent`, unchanged except for the owner reuse: a day whose
+    /// window closed below `lowWater`, under an unchanged `witness`, skips `resolveDayOwner` and `gravityFingerprint` and
+    /// takes its owner and key from `reuse`; the motion still comes from `cache`, and only when the cache holds exactly
+    /// that key. Every other day takes the original path, so the outputs are identical with and without `reuse`.
+    nonisolated static func foldStepsMotion(store: WhoopStore, registry: DeviceRegistryStore, devices: [PairedDevice],
+                                            activeId: String, fallbackId: String, nowLocalMidnight: Int, tzOffset: Int,
+                                            calOldest: String, newestDay: String, calDays: Int,
+                                            cache inCache: [String: (key: String, motion: Double)],
+                                            reuse: StepsOwnerReuse, witness: StepsOwnerReuse.Witness,
+                                            lowWater: Int?) async -> StepsMotionFold {
+        // Phone reference steps per day, from the apple-health daily rows (steps > 0 only). #693: `appleDaily`, not
+        // `dailyMetrics`, which never carried the phone step count.
+        let appleRows = (try? await store.appleDaily(deviceId: Repository.appleHealthSource,
+                                                     from: calOldest, to: newestDay)) ?? []
+        var refSteps: [String: Double] = [:]
+        for r in appleRows { if let s = r.steps, s > 0 { refSteps[r.day] = Double(s) } }
+        // Per-day motion volume over the calibration window, read from the owner-resolved strap streams. Each day is
+        // re-folded only when its own gravity witness moved (see `StepsMotionCache`).
+        var motion: [String: Double] = [:]
+        var motionCacheLocal = inCache
+        var motionReused = 0
+        var motionFolded = 0
+        var motionWindow: Set<String> = []
+        var nextReuse = StepsOwnerReuse(witness: witness)
+        var ownerHits = 0
+        var ownerMisses = 0
+        for off in 0..<calDays {
+            let dayMid = Self.midnightLocal(nowLocalMidnight - off * 86_400, offsetSec: tzOffset)
+            let dayEnd = dayMid + 86_400 - 1
+            let dayKey = AnalyticsEngine.dayString(dayMid, offsetSec: tzOffset)
+            motionWindow.insert(dayKey)
+            let m: Double
+            if let entry = reuse.entry(day: dayKey, from: dayMid, to: dayEnd, witness: witness, lowWater: lowWater),
+               let cached = motionCacheLocal[dayKey], cached.key == entry.key {
+                m = cached.motion
+                motionReused += 1
+                ownerHits += 1
+                nextReuse.entries[dayKey] = entry
+            } else {
+                ownerMisses += 1
+                let resolved = await Self.resolveDayOwnerChecked(day: dayKey, from: dayMid, to: dayEnd, store: store,
+                                                                 devices: devices, activeId: activeId,
+                                                                 registry: registry, fallbackDeviceId: fallbackId)
+                let owner = resolved.owner
+                // A witness that could not be READ is not a witness: a nil fingerprint bypasses the cache in both
+                // directions (fold fresh, store nothing under a key that describes nothing).
+                let fp = try? await store.gravityFingerprint(deviceId: owner, from: dayMid, to: dayEnd)
+                let key = fp.map { StepsMotionCache.cacheKey(owner: owner, gravityCount: $0.count, gravityMaxTs: $0.maxTs) }
+                if resolved.trusted, let key {
+                    nextReuse.entries[dayKey] = StepsOwnerReuse.Entry(owner: owner, key: key, from: dayMid, to: dayEnd)
+                }
+                if let key, let cached = motionCacheLocal[dayKey], cached.key == key {
+                    m = cached.motion
+                    motionReused += 1
+                } else {
+                    // nil is a FAILED read; `[]` is a day that genuinely banked nothing, and a zero fold from a read
+                    // that SUCCEEDED is cached so unworn gaps are not re-read every pass.
+                    let gravRead = try? await store.gravitySamples(deviceId: owner, from: dayMid, to: dayEnd,
+                                                                   limit: 200_000)
+                    m = StepsEstimateEngine.dayMotionIntensity(gravRead ?? [])
+                    motionFolded += 1
+                    if let key, gravRead != nil { motionCacheLocal[dayKey] = (key: key, motion: m) }
+                }
+            }
+            if m > 0 { motion[dayKey] = m }
+        }
+        motionCacheLocal = motionCacheLocal.filter { motionWindow.contains($0.key) }
+        let motionLog = StepsMotionCache.logLine(reused: motionReused, folded: motionFolded, size: motionCacheLocal.count)
+        return StepsMotionFold(refSteps: refSteps, motion: motion, cache: motionCacheLocal, logLine: motionLog,
+                               reuse: nextReuse, ownerHits: ownerHits, ownerMisses: ownerMisses)
     }
 }
