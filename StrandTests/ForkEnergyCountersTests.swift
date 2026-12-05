@@ -1,4 +1,5 @@
 import XCTest
+import WhoopStore
 @testable import Strand
 
 // fork-perf: TEMP — tests for the energy audit counters.
@@ -575,5 +576,68 @@ final class ForkEnergyCountersTests: XCTestCase {
         try JSONEncoder().encode(["2026-11-20 10": ["bgRescore": 3]]).write(to: url)   // a leftover from a failed delete
         let second = ForkEnergyCounters(fileURL: url, timeZone: utc)
         XCTAssertEqual(second.snapshot()["2026-11-20 10"]?["bgRescore"], 3)
+    }
+
+    // MARK: WAL checkpoint probe (fork-perf: TEMP)
+
+    private func reading(seq: UInt32, backfill: UInt32, maxFrame: UInt32, wal: Int = 0, db: Int = 0) -> ForkWalProbe.Reading {
+        ForkWalProbe.Reading(sequence: seq, backfill: backfill, maxFrame: maxFrame, walBytes: wal, dbBytes: db)
+    }
+
+    func testWalProbeDeltaSameCycleCountsBackfillProgressOnly() {
+        let d = ForkWalProbe.delta(previous: reading(seq: 3, backfill: 100, maxFrame: 900, db: 1000),
+                                   current: reading(seq: 3, backfill: 400, maxFrame: 950, db: 1500))
+        XCTAssertEqual(d, ForkWalProbe.Delta(resets: 0, backfillPages: 300, dbGrowthBytes: 500))
+        let rebuilt = ForkWalProbe.delta(previous: reading(seq: 3, backfill: 400, maxFrame: 950),
+                                         current: reading(seq: 3, backfill: 0, maxFrame: 10))
+        XCTAssertEqual(rebuilt, ForkWalProbe.Delta())                    // index rebuilt: a new baseline, nothing booked
+    }
+
+    func testWalProbeDeltaResetClosesThePreviousCycleAndOpensANewOne() {
+        let d = ForkWalProbe.delta(previous: reading(seq: 3, backfill: 3000, maxFrame: 4000, db: 2000),
+                                   current: reading(seq: 4, backfill: 250, maxFrame: 600, db: 1000))
+        XCTAssertEqual(d, ForkWalProbe.Delta(resets: 1, backfillPages: 1000 + 250, dbGrowthBytes: 0))
+        let wrapped = ForkWalProbe.delta(previous: reading(seq: .max, backfill: 10, maxFrame: 10),
+                                         current: reading(seq: 1, backfill: 0, maxFrame: 5))
+        XCTAssertEqual(wrapped.resets, 2)
+    }
+
+    func testBookWalProbeBaselinesThenBooksDeltasAndKeepsTheHourlyWalMaximum() {
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        let now = date("2026-12-05T10:00:00Z")
+        c.bookWalProbe(path: "/db", reading: reading(seq: 1, backfill: 0, maxFrame: 500, wal: 2_000_000, db: 100), at: now)
+        XCTAssertNil(c.snapshot()["2026-12-05 10"]?["walCkptResets"])     // baseline books nothing but the size
+        c.bookWalProbe(path: "/db", reading: reading(seq: 2, backfill: 40, maxFrame: 90, wal: 500_000, db: 4196), at: now)
+        c.bookWalProbe(path: "/db", reading: reading(seq: 2, backfill: 90, maxFrame: 90, wal: 900_000, db: 4196), at: now)
+        let hour = c.snapshot()["2026-12-05 10"]
+        XCTAssertEqual(hour?["walCkptResets"], 1)
+        XCTAssertEqual(hour?["walCkptBackfillPages"], 500 + 40 + 50)
+        XCTAssertEqual(hour?["walFileMaxBytes"], 2_000_000)
+        XCTAssertEqual(hour?["dbFileGrowthBytes"], 4096)
+        c.bookWalProbe(path: "/db", reading: nil, at: now)               // gone: forgotten, so the next one is a baseline
+        c.bookWalProbe(path: "/db", reading: reading(seq: 9, backfill: 5, maxFrame: 5, wal: 1), at: now)
+        XCTAssertEqual(c.snapshot()["2026-12-05 10"]?["walCkptResets"], 1)
+    }
+
+    func testWalProbeReadsARealStoreAndSeesTheRestartAfterAFullCheckpoint() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("fork-wal-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let path = dir.appendingPathComponent("probe.sqlite").path
+        let store = try await WhoopStore(path: path)
+        XCTAssertEqual(ForkWalProbe.databases(in: dir), [path])
+        for i in 0..<20 { try await store.recordEvent(deviceId: "d", ts: 1000 + i, kind: "K", payloadJSON: "{}") }
+        let first = try XCTUnwrap(ForkWalProbe.read(databasePath: path))
+        XCTAssertGreaterThan(first.maxFrame, 0)
+        XCTAssertGreaterThan(first.walBytes, 0)
+        XCTAssertEqual(first.backfill, 0)                                  // nothing copied back yet (4000-page autocheckpoint)
+        try await store.checkpointWAL()                                    // the test checkpoints; the probe never does
+        try await store.recordEvent(deviceId: "d", ts: 5000, kind: "K", payloadJSON: "{}")
+        let second = try XCTUnwrap(ForkWalProbe.read(databasePath: path))
+        XCTAssertEqual(second.sequence, first.sequence &+ 1)
+        let delta = ForkWalProbe.delta(previous: first, current: second)
+        XCTAssertEqual(delta.resets, 1)
+        XCTAssertEqual(delta.backfillPages, Int(first.maxFrame) + Int(second.backfill))
+        _ = store
     }
 }

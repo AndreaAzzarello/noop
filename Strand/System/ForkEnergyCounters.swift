@@ -205,6 +205,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rescorePostDayReplayMs, rescorePostBaselinesMs, rescorePostScore2Ms, rescorePostWatchFoldMs // fork-perf: TEMP
         case rescorePostPersistMs, rescorePostWeeklyMs, rescorePostStepsMs, rescorePostSleepWriteMs // fork-perf: TEMP
         case rescorePostSleepHealMs, rescorePostWorkoutsMs, rescorePostTailMs, rescorePostOtherMs // fork-perf: TEMP
+        // fork-perf: TEMP: WAL checkpoints read passively from the `-wal` header and the `-shm` index (`ForkWalProbe`, sampled
+        // with the CPU): WAL restarts, frames copied back into the database file (x page size = bytes), the largest `-wal`
+        // seen in the hour (a maximum, not a sum) and the net growth of the database files.
+        case walCkptResets, walCkptBackfillPages, walFileMaxBytes, dbFileGrowthBytes // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -246,6 +250,38 @@ final class ForkEnergyCounters: @unchecked Sendable {
         let key = Self.bucket(for: now, timeZone: timeZone)
         hours[key, default: [:]][Counter.diskWSqliteWalPagesTotal.rawValue, default: 0] += total - last
         dirtyHours.insert(key)
+    }
+
+    // fork-perf: TEMP
+    /// Watch the `*.sqlite` files in `directory` with every CPU sample (`ForkWalProbe`). A repeated directory is ignored.
+    func registerWalProbeDirectory(_ directory: URL) {
+        lock.lock(); defer { lock.unlock() }
+        if !walProbeDirectories.contains(directory) { walProbeDirectories.append(directory) }
+    }
+
+    // fork-perf: TEMP
+    /// Book what one more reading of a database adds. The first reading of a path is the baseline and books only the
+    /// `-wal` size; a database that vanished is forgotten, so a recreated one starts a new baseline.
+    func bookWalProbe(path: String, reading: ForkWalProbe.Reading?, at now: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        guard let reading else { walProbeLast[path] = nil; return }
+        let key = Self.bucket(for: now, timeZone: timeZone)
+        func book(_ c: Counter, _ n: Int) {
+            guard n > 0 else { return }
+            hours[key, default: [:]][c.rawValue, default: 0] += n
+            dirtyHours.insert(key)
+        }
+        let maxKey = Counter.walFileMaxBytes.rawValue
+        if reading.walBytes > (hours[key]?[maxKey] ?? 0) {
+            hours[key, default: [:]][maxKey] = reading.walBytes
+            dirtyHours.insert(key)
+        }
+        if let last = walProbeLast[path] {
+            let delta = ForkWalProbe.delta(previous: last, current: reading)
+            book(.walCkptResets, delta.resets); book(.walCkptBackfillPages, delta.backfillPages)
+            book(.dbFileGrowthBytes, delta.dbGrowthBytes)
+        }
+        walProbeLast[path] = reading
     }
 
     /// Process CPU time so far, milliseconds (user + system), 0 when the system call fails.
@@ -519,6 +555,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
     // calls in), keyed by a fixed name so a rebuilt store replaces its predecessor, and the last total read from each.
     private var walPagesSources: [String: @Sendable () async -> Int] = [:] // fork-perf: TEMP
     private var walPagesLast: [String: Int] = [:] // fork-perf: TEMP
+    private var walProbeDirectories: [URL] = [] // fork-perf: TEMP
+    private var walProbeLast: [String: ForkWalProbe.Reading] = [:] // fork-perf: TEMP
     // The counters' own cost, booked into the current hour after each disk write (lock held).
     private var noteMainPending = 0
     private var flushRemainderUs = 0, flushMainRemainderUs = 0
@@ -595,6 +633,16 @@ final class ForkEnergyCounters: @unchecked Sendable {
             if !walSources.isEmpty { // fork-perf: TEMP: read off the lock; booked by `bookWalPages`
                 Task.detached(priority: .utility) { [weak self] in // fork-perf: TEMP
                     for (name, read) in walSources { self?.bookWalPages(source: name, total: await read()) } // fork-perf: TEMP
+                } // fork-perf: TEMP
+            } // fork-perf: TEMP
+            let probeDirs = walProbeDirectories // fork-perf: TEMP
+            if !probeDirs.isEmpty { // fork-perf: TEMP: file reads only, off the lock; booked by `bookWalProbe`
+                Task.detached(priority: .utility) { [weak self] in // fork-perf: TEMP
+                    for dir in probeDirs { // fork-perf: TEMP
+                        for path in ForkWalProbe.databases(in: dir) { // fork-perf: TEMP
+                            self?.bookWalProbe(path: path, reading: ForkWalProbe.read(databasePath: path)) // fork-perf: TEMP
+                        } // fork-perf: TEMP
+                    } // fork-perf: TEMP
                 } // fork-perf: TEMP
             } // fork-perf: TEMP
             lastThreadCPU = Dictionary(slices.map { ($0.id, $0.cpuMs) }, uniquingKeysWith: { _, last in last })
