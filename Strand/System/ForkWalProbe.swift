@@ -28,6 +28,9 @@ enum ForkWalProbe { // fork-perf: TEMP
         var dbGrowthBytes = 0
     }
 
+    /// The most restarts one reading pair can honestly span; a larger difference is a rewritten header, not restarts.
+    private static let maxResetsPerReading = 1024
+
     private static let walSequenceOffset: off_t = 12
     private static let shmMaxFrameOffset: off_t = 16
     private static let shmBackfillOffset: off_t = 96
@@ -53,7 +56,10 @@ enum ForkWalProbe { // fork-perf: TEMP
         var out = Delta()
         out.dbGrowthBytes = max(0, current.dbBytes - previous.dbBytes)
         if current.sequence != previous.sequence {
-            out.resets = Int(current.sequence &- previous.sequence)
+            // Signed: a connection holding a stale sequence rewrites a LOWER number, and the unsigned difference booked
+            // 4294967295 resets (5 Dec). A changed sequence proves at least one restart; backwards or absurd counts as one.
+            let step = Int32(bitPattern: current.sequence &- previous.sequence)
+            out.resets = (1...maxResetsPerReading).contains(Int(step)) ? Int(step) : 1
             out.backfillPages = Int(previous.maxFrame &- min(previous.backfill, previous.maxFrame)) + Int(current.backfill)
         } else if current.backfill > previous.backfill {
             out.backfillPages = Int(current.backfill - previous.backfill)

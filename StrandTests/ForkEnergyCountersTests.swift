@@ -602,6 +602,19 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertEqual(wrapped.resets, 2)
     }
 
+    func testWalProbeDeltaSequenceGoingBackwardsBooksOneReset() {
+        // 5 Dec: a connection with a stale checkpoint sequence rewrote a lower number, and the unsigned subtraction booked 4294967295.
+        let back = ForkWalProbe.delta(previous: reading(seq: 5, backfill: 10, maxFrame: 10),
+                                      current: reading(seq: 4, backfill: 0, maxFrame: 5))
+        XCTAssertEqual(back.resets, 1)
+        let far = ForkWalProbe.delta(previous: reading(seq: 3, backfill: 10, maxFrame: 10),
+                                     current: reading(seq: 3 + 5000, backfill: 0, maxFrame: 5))
+        XCTAssertEqual(far.resets, 1)
+        let forward = ForkWalProbe.delta(previous: reading(seq: 3, backfill: 10, maxFrame: 10),
+                                         current: reading(seq: 6, backfill: 0, maxFrame: 5))
+        XCTAssertEqual(forward.resets, 3)
+    }
+
     func testBookWalProbeBaselinesThenBooksDeltasAndKeepsTheHourlyWalMaximum() {
         let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
         let now = date("2026-12-05T10:00:00Z")
