@@ -93,6 +93,9 @@ struct WorkoutDetailView: View {
             statStrip
             routeCard
             hrCurveCard
+            #if os(iOS)
+            WorkoutGlucoseSection(row: row)
+            #endif
             zonesCard
             heartRateRecoveryCard
             if let strain = row.strain {

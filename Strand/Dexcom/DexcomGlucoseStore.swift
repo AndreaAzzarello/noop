@@ -229,6 +229,17 @@ final class DexcomGlucoseStore: ObservableObject {
                                authBlocked: DexcomPrefs.authBlocked(defaults))
     }
 
+    // MARK: Archive
+
+    /// The archived readings in `from...to`, read off the main thread. Empty when there are none or the archive
+    /// cannot be read (a views' "no readings" message is then the honest answer).
+    func archivedReadings(from: Date, to: Date) async -> [GlucoseReading] {
+        let archive = self.archive
+        let started = clock() // fork-perf: TEMP
+        defer { counters?.note(.dexcomArchiveLoadMs, by: max(0, Int(clock().timeIntervalSince(started) * 1000)), at: clock()) } // fork-perf: TEMP
+        return await Task.detached(priority: .utility) { archive.readings(from: from, to: to) }.value
+    }
+
     // MARK: Link / unlink
 
     /// The manual "Link" tap: exactly one login attempt and one fetch, never counted against the automatic budget.

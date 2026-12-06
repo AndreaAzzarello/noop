@@ -3554,6 +3554,258 @@
           }
         }
       }
+    },
+    "Glucose around the workout" : {
+      "comment" : "Workout detail: title of the Dexcom glucose section.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia intorno all'allenamento"
+          }
+        }
+      }
+    },
+    "%@ to %@ · 1 h before the start, 2 h after the end" : {
+      "comment" : "Workout glucose: the window shown. Two clock times.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@–%2$@ · da 1 h prima dell'inizio a 2 h dopo la fine"
+          }
+        }
+      }
+    },
+    "Window still open: readings up to now." : {
+      "comment" : "Workout glucose: two hours after the end have not passed yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finestra ancora aperta: letture fino ad adesso."
+          }
+        }
+      }
+    },
+    "No Dexcom readings in this window. NOOP collects them only while the app is open and cannot recover more than 24 hours." : {
+      "comment" : "Workout glucose: nothing stored for the window.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna lettura Dexcom in questa finestra. NOOP le raccoglie solo con l'app aperta e non può recuperare più di 24 ore."
+          }
+        }
+      }
+    },
+    "Partial data: %lld%% of the expected readings. Gaps stay empty, nothing is filled in." : {
+      "comment" : "Workout glucose: coverage below 100 percent.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati parziali: %lld%% delle letture attese. I buchi restano vuoti, nulla viene interpolato."
+          }
+        }
+      }
+    },
+    "Back to baseline: the first time after the end that 3 readings in a row (about 15 min) stay within %@ of the median of the hour before the start." : {
+      "comment" : "Workout glucose: one-line definition of the return to baseline. The placeholder is a glucose difference with its unit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritorno alla base: la prima volta dopo la fine in cui 3 letture consecutive (circa 15 min) restano entro %@ dalla mediana dell'ora prima dell'inizio."
+          }
+        }
+      }
+    },
+    "Minimum" : {
+      "comment" : "Glucose statistic label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimo"
+          }
+        }
+      }
+    },
+    "Maximum" : {
+      "comment" : "Glucose statistic label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Massimo"
+          }
+        }
+      }
+    },
+    "Back to baseline" : {
+      "comment" : "Workout glucose statistic label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritorno alla base"
+          }
+        }
+      }
+    },
+    "%@ at %@" : {
+      "comment" : "Glucose value and the clock time it was read. Example: 142 mg/dL at 18:40.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ alle %2$@"
+          }
+        }
+      }
+    },
+    "+%lld min after the end" : {
+      "comment" : "Workout glucose: minutes from the end of the workout to the return to baseline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld min dalla fine"
+          }
+        }
+      }
+    },
+    "Not back within 2 h" : {
+      "comment" : "Workout glucose: no return to baseline within two hours of the end.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non rientrata entro 2 h"
+          }
+        }
+      }
+    },
+    "Not computable (missing data)" : {
+      "comment" : "Workout glucose: gaps hide whether glucose returned to baseline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non calcolabile (dati mancanti)"
+          }
+        }
+      }
+    },
+    "Not computable (needs 6 readings in the hour before)" : {
+      "comment" : "Workout glucose: too few readings before the start for a baseline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non calcolabile (servono 6 letture nell'ora prima)"
+          }
+        }
+      }
+    },
+    "Still open" : {
+      "comment" : "Workout glucose: the two hours after the end are still running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora in corso"
+          }
+        }
+      }
+    },
+    "back to baseline %lld minutes after the end" : {
+      "comment" : "VoiceOver: workout glucose returned to baseline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rientrata alla base %lld minuti dopo la fine"
+          }
+        }
+      }
+    },
+    "not back to baseline within 2 hours" : {
+      "comment" : "VoiceOver: workout glucose did not return to baseline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non rientrata alla base entro 2 ore"
+          }
+        }
+      }
+    },
+    "return to baseline not computable" : {
+      "comment" : "VoiceOver: workout glucose return to baseline cannot be computed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ritorno alla base non calcolabile"
+          }
+        }
+      }
+    },
+    "window still open" : {
+      "comment" : "VoiceOver: the two hours after the workout are still running.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finestra ancora aperta"
+          }
+        }
+      }
+    },
+    "Glucose from %@ to %@: no readings" : {
+      "comment" : "VoiceOver: workout glucose chart with no readings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia da %1$@ a %2$@: nessuna lettura"
+          }
+        }
+      }
+    },
+    "Glucose from %@ to %@: minimum %@ at %@, maximum %@ at %@, %@, data %lld%%" : {
+      "comment" : "VoiceOver: workout glucose chart summary. Window start and end, lowest value and time, highest value and time, return to baseline, share of expected readings present.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia da %1$@ a %2$@: minimo %3$@ alle %4$@, massimo %5$@ alle %6$@, %7$@, dati %8$lld%%"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

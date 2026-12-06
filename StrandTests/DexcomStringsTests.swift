@@ -26,6 +26,14 @@ final class DexcomStringsTests: XCTestCase {
                 "Ultime %1$lld ore: minimo %2$@, massimo %3$@, %4$lld%% nell'intervallo",
             "at %@ · %@": "alle %1$@ · %2$@",
             "%lld h": "%lld h",
+            "%@ at %@": "%1$@ alle %2$@",
+            "+%lld min after the end": "+%lld min dalla fine",
+            "Partial data: %lld%% of the expected readings. Gaps stay empty, nothing is filled in.":
+                "Dati parziali: %lld%% delle letture attese. I buchi restano vuoti, nulla viene interpolato.",
+            "Glucose from %@ to %@: minimum %@ at %@, maximum %@ at %@, %@, data %lld%%":
+                "Glicemia da %1$@ a %2$@: minimo %3$@ alle %4$@, massimo %5$@ alle %6$@, %7$@, dati %8$lld%%",
+            "%@ to %@ · 1 h before the start, 2 h after the end":
+                "%1$@–%2$@ · da 1 h prima dell'inizio a 2 h dopo la fine",
         ]
         for (key, value) in expected {
             XCTAssertEqual(it.localizedString(forKey: key, value: "MISSING", table: "Fork"), value, key)
@@ -36,7 +44,10 @@ final class DexcomStringsTests: XCTestCase {
         let it = try italianForkBundle()
         for key in ["Glucose", "Updated", "Delayed", "Unavailable", "steady", "Low", "High", "Dexcom glucose",
                     "Outside the US", "Network unavailable.", "Dexcom service unavailable.",
-                    "Dexcom refused the sign-in. Link the account again in Settings."] {
+                    "Dexcom refused the sign-in. Link the account again in Settings.",
+                    "Glucose around the workout", "Minimum", "Maximum", "Back to baseline", "Not back within 2 h",
+                    "Not computable (missing data)", "Still open", "Window still open: readings up to now.",
+                    "No Dexcom readings in this window. NOOP collects them only while the app is open and cannot recover more than 24 hours."] {
             XCTAssertNotEqual(it.localizedString(forKey: key, value: "MISSING", table: "Fork"), "MISSING", key)
         }
     }

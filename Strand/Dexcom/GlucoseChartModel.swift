@@ -23,8 +23,12 @@ enum GlucoseChartModel {
 
     /// The readings inside the last `hours`, oldest first, with their line segments.
     static func points(_ readings: [GlucoseReading], hours: Int, now: Date) -> [GlucosePlotPoint] {
-        let start = now.addingTimeInterval(-Double(hours) * 3600)
-        let shown = readings.filter { $0.date >= start && $0.date <= now }.sorted { $0.date < $1.date }
+        points(readings, in: now.addingTimeInterval(-Double(hours) * 3600)...now)
+    }
+
+    /// The readings inside `window`, oldest first, with their line segments.
+    static func points(_ readings: [GlucoseReading], in window: ClosedRange<Date>) -> [GlucosePlotPoint] {
+        let shown = readings.filter { window.contains($0.date) }.sorted { $0.date < $1.date }
         let segments = hrGapSegments(bucketTs: shown.map { Int($0.date.timeIntervalSince1970) }, bucketSeconds: gapSeconds)
         var counts: [String: Int] = [:]
         for s in segments { counts[s, default: 0] += 1 }
