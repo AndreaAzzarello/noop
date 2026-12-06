@@ -133,4 +133,64 @@ final class GlucoseContextModelTests: XCTestCase {
         let w = GlucoseContextModel.workoutWindow(startTs: s, endTs: s + 1800, now: two.addingTimeInterval(86400))!
         XCTAssertEqual(w.window.upperBound.timeIntervalSince(w.window.lowerBound), 3600 + 1800 + 7200)
     }
+
+    // MARK: Night
+
+    private let targets = 70...180
+
+    func testVariabilityKnownValues() throws {
+        // mean 100, deviations -10, 0, +10: population SD = sqrt(200/3) = 8.165 -> 8.165%.
+        let cv = try XCTUnwrap(GlucoseContextModel.variabilityPercent([90, 100, 110]))
+        XCTAssertEqual(cv, 8.1650, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(GlucoseContextModel.variabilityPercent([100, 100, 100])), 0)
+        XCTAssertNil(GlucoseContextModel.variabilityPercent([100]))
+        XCTAssertNil(GlucoseContextModel.variabilityPercent([]))
+    }
+
+    func testVariabilityIsUnitFreeAndLevelIndependent() throws {
+        let a = try XCTUnwrap(GlucoseContextModel.variabilityPercent([90, 100, 110]))
+        let mmol = try XCTUnwrap(GlucoseContextModel.variabilityPercent([90, 100, 110].map { $0 / 18 }))
+        let scaled = try XCTUnwrap(GlucoseContextModel.variabilityPercent([180, 200, 220]))
+        XCTAssertEqual(a, mmol, accuracy: 1e-9)
+        XCTAssertEqual(a, scaled, accuracy: 1e-9)
+    }
+
+    func testNightTimeInRangeAtTheEdges() throws {
+        // 12 readings over one hour: 70 and 180 are inside, 69 and 181 outside.
+        let values = [69, 70, 70, 100, 100, 100, 100, 100, 100, 180, 180, 181]
+        let rows = values.enumerated().map { r(t0 + $0.offset * 300, $0.element) }
+        let a = try XCTUnwrap(GlucoseContextModel.analyseNight(readings: rows, startTs: t0, endTs: t0 + 3600, targets: targets))
+        XCTAssertEqual(a.stats?.inRangePercent, 83)   // 10 of 12
+        XCTAssertEqual(a.stats?.minimum.mgdl, 69)
+        XCTAssertEqual(a.stats?.maximum.mgdl, 181)
+        XCTAssertEqual(a.coveragePercent, 100)
+        XCTAssertFalse(a.isIncomplete)
+    }
+
+    func testNightWithFewerThanTwelveReadingsHasNoFigures() throws {
+        let rows = (0..<11).map { r(t0 + $0 * 300, 100) }
+        let a = try XCTUnwrap(GlucoseContextModel.analyseNight(readings: rows, startTs: t0, endTs: t0 + 3300, targets: targets))
+        XCTAssertNil(a.stats)
+        XCTAssertEqual(a.readingCount, 11)
+        XCTAssertFalse(a.isUsableForComparison)
+    }
+
+    func testNightCoverageBelowSeventyIsIncomplete() throws {
+        // 24 readings over an 8 h span (96 expected): 25%.
+        let rows = (0..<24).map { r(t0 + $0 * 300, 100 + $0) }
+        let a = try XCTUnwrap(GlucoseContextModel.analyseNight(readings: rows, startTs: t0, endTs: t0 + 8 * 3600, targets: targets))
+        XCTAssertEqual(a.coveragePercent, 25)
+        XCTAssertTrue(a.isIncomplete)
+        XCTAssertNotNil(a.stats, "figures are still shown, flagged as incomplete")
+        XCTAssertFalse(a.isUsableForComparison)
+    }
+
+    func testNightCoverageAtSeventyPercentIsComplete() throws {
+        // 84 of 120 expected readings over 10 h = 70%.
+        let rows = (0..<84).map { r(t0 + $0 * 300, 100) }
+        let a = try XCTUnwrap(GlucoseContextModel.analyseNight(readings: rows, startTs: t0, endTs: t0 + 10 * 3600, targets: targets))
+        XCTAssertEqual(a.coveragePercent, 70)
+        XCTAssertFalse(a.isIncomplete)
+        XCTAssertTrue(a.isUsableForComparison)
+    }
 }

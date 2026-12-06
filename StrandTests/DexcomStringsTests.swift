@@ -32,6 +32,13 @@ final class DexcomStringsTests: XCTestCase {
                 "Dati parziali: %lld%% delle letture attese. I buchi restano vuoti, nulla viene interpolato.",
             "Glucose from %@ to %@: minimum %@ at %@, maximum %@ at %@, %@, data %lld%%":
                 "Glicemia da %1$@ a %2$@: minimo %3$@ alle %4$@, massimo %5$@ alle %6$@, %7$@, dati %8$lld%%",
+            "Incomplete data (%lld%%)": "Dati incompleti (%lld%%)",
+            "Not enough data: %lld readings between %@ and %@, at least %lld are needed.":
+                "Dati insufficienti: %1$lld letture tra le %2$@ e le %3$@, ne servono almeno %4$lld.",
+            "Last night %@ to %@: %lld%% in range, minimum %@, maximum %@, variability %lld%%, data %lld%%":
+                "Stanotte dalle %1$@ alle %2$@: %3$lld%% nell'intervallo, minimo %4$@, massimo %5$@, variabilità %6$lld%%, dati %7$lld%%",
+            "Based on %lld%% of the expected readings. Gaps stay empty, nothing is filled in.":
+                "Calcolato sul %lld%% delle letture attese. I buchi restano vuoti, nulla viene interpolato.",
             "%@ to %@ · 1 h before the start, 2 h after the end":
                 "%1$@–%2$@ · da 1 h prima dell'inizio a 2 h dopo la fine",
         ]
@@ -45,7 +52,8 @@ final class DexcomStringsTests: XCTestCase {
         for key in ["Glucose", "Updated", "Delayed", "Unavailable", "steady", "Low", "High", "Dexcom glucose",
                     "Outside the US", "Network unavailable.", "Dexcom service unavailable.",
                     "Dexcom refused the sign-in. Link the account again in Settings.",
-                    "Glucose around the workout", "Minimum", "Maximum", "Back to baseline", "Not back within 2 h",
+                    "Glucose around the workout", "Glucose last night", "Variability", "What is variability?", "in range",
+                    "Show last night on Today", "Close", "Minimum", "Maximum", "Back to baseline", "Not back within 2 h",
                     "Not computable (missing data)", "Still open", "Window still open: readings up to now.",
                     "No Dexcom readings in this window. NOOP collects them only while the app is open and cannot recover more than 24 hours."] {
             XCTAssertNotEqual(it.localizedString(forKey: key, value: "MISSING", table: "Fork"), "MISSING", key)

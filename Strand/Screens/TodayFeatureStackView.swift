@@ -58,7 +58,8 @@ struct TodayFeatureStackView: View {
 
 /// The glucose card's place in Today, anchored to a section (see `TodayFeatureStack.glucoseAnchor`). Both Today
 /// shells place it once, at the anchor the visible order resolves to. Shown only while viewing today and only when
-/// `DexcomPrefs.showsCard` (feature on and an account linked); iOS only, and nothing on macOS.
+/// `DexcomPrefs.showsCard` (feature on and an account linked); iOS only, and nothing on macOS. The "Glucose last night"
+/// card follows it while `DexcomPrefs.nightCardKey` is on.
 struct GlucoseTodaySlot: View {
 
     let anchor: TodayFeatureStack.GlucoseAnchor
@@ -66,7 +67,7 @@ struct GlucoseTodaySlot: View {
     let resolved: TodayFeatureStack.GlucoseAnchor
     let isViewingToday: Bool
 
-    @StateObject private var keys = DefaultsKeys([DexcomPrefs.enabledKey])
+    @StateObject private var keys = DefaultsKeys([DexcomPrefs.enabledKey, DexcomPrefs.nightCardKey])
 
     var body: some View {
         #if os(iOS)
@@ -76,6 +77,10 @@ struct GlucoseTodaySlot: View {
            DexcomPrefs.showsCard(enabled: keys.bool(DexcomPrefs.enabledKey, default: false),
                                  linked: DexcomGlucoseStore.shared.isLinked) {
             GlucoseTodayCard()
+            // Last night's glucose follows the card, at the same anchor and without a section of its own.
+            if keys.bool(DexcomPrefs.nightCardKey, default: true) {
+                GlucoseNightCard()
+            }
         }
         #endif
     }

@@ -11,6 +11,7 @@ struct DexcomSettingsView: View {
     // fork-perf: each wakes this view only for its own key (see ScopedAppStorage.swift).
     @ScopedAppStorage(DexcomPrefs.enabledKey) private var enabled = false
     @ScopedAppStorage(DexcomPrefs.authBlockedKey) private var authBlocked = false
+    @ScopedAppStorage(DexcomPrefs.nightCardKey) private var nightCard = true
     @ScopedAppStorage(DexcomPrefs.unitKey) private var unitRaw = GlucoseUnit.mgdl.rawValue
     @ScopedAppStorage(DexcomPrefs.targetLowKey) private var targetLow = DexcomPrefs.defaultTargetLow
     @ScopedAppStorage(DexcomPrefs.targetHighKey) private var targetHigh = DexcomPrefs.defaultTargetHigh
@@ -177,6 +178,16 @@ struct DexcomSettingsView: View {
                 }
                 .toggleStyle(.switch)
                 .tint(StrandPalette.accent)
+
+                Toggle(isOn: $nightCard) {
+                    Text("Show last night on Today", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .tint(StrandPalette.accent)
+                .disabled(!enabled)
+                caption("A card under the glucose card with last night's time in range, lowest and highest reading and variability.")
 
                 Picker(selection: $unitRaw) {
                     ForEach(GlucoseUnit.allCases, id: \.self) { u in

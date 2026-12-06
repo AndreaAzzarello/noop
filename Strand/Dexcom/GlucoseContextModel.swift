@@ -126,4 +126,58 @@ enum GlucoseContextModel {
         let mid = s.count / 2
         return s.count % 2 == 1 ? s[mid] : (s[mid - 1] + s[mid]) / 2
     }
+
+    // MARK: Night
+
+    /// Fewer readings than this in the span and no figure is shown: "not enough data".
+    static let nightMinimumReadings = 12
+    /// Below this share of the expected readings the night is flagged incomplete (the CGM consensus data-sufficiency threshold).
+    static let nightCompleteCoveragePercent = 70
+
+    struct NightStats: Equatable {
+        /// Share of the readings inside the target range, 0...100, the same definition as `GlucoseChartModel.summary`.
+        let inRangePercent: Int
+        let minimum: GlucoseReading
+        let maximum: GlucoseReading
+        /// Coefficient of variation (population standard deviation over the mean), in percent. Unit-free, so identical in
+        /// mg/dL and mmol/L, and independent of the mean level.
+        let variabilityPercent: Double
+    }
+
+    struct NightAnalysis: Equatable {
+        let span: ClosedRange<Date>
+        let readingCount: Int
+        let coveragePercent: Int
+        /// nil below `nightMinimumReadings`.
+        let stats: NightStats?
+        /// Coverage under `nightCompleteCoveragePercent`.
+        var isIncomplete: Bool { coveragePercent < nightCompleteCoveragePercent }
+        /// A night that can feed a comparison: enough readings and not incomplete.
+        var isUsableForComparison: Bool { stats != nil && !isIncomplete }
+    }
+
+    static func analyseNight(readings all: [GlucoseReading], startTs: Int, endTs: Int, targets: ClosedRange<Int>) -> NightAnalysis? {
+        let from = Date(timeIntervalSince1970: Double(startTs)), to = Date(timeIntervalSince1970: Double(endTs))
+        guard to > from else { return nil }
+        let inSpan = readings(all, from: from, to: to)
+        let coverage = coveragePercent(count: inSpan.count, from: from, to: to) ?? 0
+        guard inSpan.count >= nightMinimumReadings,
+              let lo = inSpan.min(by: { $0.mgdl < $1.mgdl }), let hi = inSpan.max(by: { $0.mgdl < $1.mgdl }),
+              let cv = variabilityPercent(inSpan.map { Double($0.mgdl) }) else {
+            return NightAnalysis(span: from...to, readingCount: inSpan.count, coveragePercent: coverage, stats: nil)
+        }
+        let inRange = inSpan.filter { targets.contains($0.mgdl) }.count
+        let tir = Int((Double(inRange) * 100 / Double(inSpan.count)).rounded())
+        return NightAnalysis(span: from...to, readingCount: inSpan.count, coveragePercent: coverage,
+                             stats: NightStats(inRangePercent: tir, minimum: lo, maximum: hi, variabilityPercent: cv))
+    }
+
+    /// Population standard deviation over the mean, in percent. nil for fewer than two values or a mean that is not positive.
+    static func variabilityPercent(_ values: [Double]) -> Double? {
+        guard values.count >= 2 else { return nil }
+        let mean = values.reduce(0, +) / Double(values.count)
+        guard mean > 0 else { return nil }
+        let variance = values.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(values.count)
+        return variance.squareRoot() / mean * 100
+    }
 }

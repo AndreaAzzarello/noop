@@ -3806,6 +3806,174 @@
           }
         }
       }
+    },
+    "Glucose last night" : {
+      "comment" : "Today: title of the card with last night's Dexcom glucose.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glicemia di stanotte"
+          }
+        }
+      }
+    },
+    "Incomplete data (%lld%%)" : {
+      "comment" : "Glucose last night: fewer than 70 percent of the expected readings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati incompleti (%lld%%)"
+          }
+        }
+      }
+    },
+    "Not enough data: %lld readings between %@ and %@, at least %lld are needed." : {
+      "comment" : "Glucose last night: too few readings for any figure. Count, span start and end, minimum count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati insufficienti: %1$lld letture tra le %2$@ e le %3$@, ne servono almeno %4$lld."
+          }
+        }
+      }
+    },
+    "in range" : {
+      "comment" : "Glucose last night: label after the share of readings inside the target range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nell'intervallo"
+          }
+        }
+      }
+    },
+    "Variability" : {
+      "comment" : "Glucose statistic label: coefficient of variation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variabilità"
+          }
+        }
+      }
+    },
+    "What is variability?" : {
+      "comment" : "Title of the explanation of the glucose variability figure; also the VoiceOver label of its info button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cos'è la variabilità?"
+          }
+        }
+      }
+    },
+    "Variability is how much the readings swing compared with their average: the standard deviation divided by the mean, as a percentage. It does not depend on the unit or on the average level, so nights can be compared. It is not a score and carries no advice." : {
+      "comment" : "Explanation of the glucose variability figure.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La variabilità indica quanto le letture oscillano rispetto alla loro media: la deviazione standard divisa per la media, in percentuale. Non dipende dall'unità né dal livello medio, quindi le notti si possono confrontare. Non è un punteggio e non dà consigli."
+          }
+        }
+      }
+    },
+    "Close" : {
+      "comment" : "Button that dismisses an explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi"
+          }
+        }
+      }
+    },
+    "Based on %lld%% of the expected readings. Gaps stay empty, nothing is filled in." : {
+      "comment" : "Glucose last night: data coverage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcolato sul %lld%% delle letture attese. I buchi restano vuoti, nulla viene interpolato."
+          }
+        }
+      }
+    },
+    "Last night %@ to %@: %lld%% in range, minimum %@, maximum %@, variability %lld%%, data %lld%%" : {
+      "comment" : "VoiceOver: last night's glucose summary. Span start and end, share in range, lowest and highest value, variability, share of expected readings present.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stanotte dalle %1$@ alle %2$@: %3$lld%% nell'intervallo, minimo %4$@, massimo %5$@, variabilità %6$lld%%, dati %7$lld%%"
+          }
+        }
+      }
+    },
+    "Last night %@ to %@: not enough data, %lld readings" : {
+      "comment" : "VoiceOver: last night's glucose has too few readings for any figure.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stanotte dalle %1$@ alle %2$@: dati insufficienti, %3$lld letture"
+          }
+        }
+      }
+    },
+    "Glucose chart, last night %@ to %@, data %lld%%" : {
+      "comment" : "VoiceOver: the chart of last night's glucose. Span start and end, share of expected readings present.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafico della glicemia di stanotte, dalle %1$@ alle %2$@, dati %3$lld%%"
+          }
+        }
+      }
+    },
+    "Show last night on Today" : {
+      "comment" : "Dexcom settings: toggle for the last-night glucose card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra la notte su Oggi"
+          }
+        }
+      }
+    },
+    "A card under the glucose card with last night's time in range, lowest and highest reading and variability." : {
+      "comment" : "Dexcom settings: what the last-night card shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una scheda sotto quella della glicemia con tempo nell'intervallo, lettura minima e massima e variabilità di stanotte."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
