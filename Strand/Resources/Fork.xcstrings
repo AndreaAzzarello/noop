@@ -3975,50 +3975,50 @@
         }
       }
     },
-    "Glucose variability and Recovery" : {
-      "comment" : "Trends: title of the card relating nightly glucose variability to next-day Recovery.",
+    "Glucose variability and Charge" : {
+      "comment" : "Trends: title of the card relating nightly glucose variability to next-day Charge.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Variabilità glicemica e Recupero"
+            "value" : "Variabilità glicemica e Carica"
           }
         }
       }
     },
-    "No clear trend between a night's glucose variability and the next day's Recovery." : {
+    "No clear trend between a night's glucose variability and the next day's Charge." : {
       "comment" : "Trends: the correlation is too weak to state a direction.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessuna tendenza chiara tra la variabilità glicemica di una notte e il Recupero del giorno dopo."
+            "value" : "Nessuna tendenza chiara tra la variabilità glicemica di una notte e la Carica del giorno dopo."
           }
         }
       }
     },
-    "On nights with higher glucose variability, the next day's Recovery tends to be lower." : {
-      "comment" : "Trends: negative correlation between nightly glucose variability and next-day Recovery.",
+    "On nights with higher glucose variability, the next day's Charge tends to be lower." : {
+      "comment" : "Trends: negative correlation between nightly glucose variability and next-day Charge.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nelle notti con variabilità glicemica più alta il Recupero del giorno dopo tende a essere più basso."
+            "value" : "Nelle notti con variabilità glicemica più alta la Carica del giorno dopo tende a essere più bassa."
           }
         }
       }
     },
-    "On nights with higher glucose variability, the next day's Recovery tends to be higher." : {
-      "comment" : "Trends: positive correlation between nightly glucose variability and next-day Recovery.",
+    "On nights with higher glucose variability, the next day's Charge tends to be higher." : {
+      "comment" : "Trends: positive correlation between nightly glucose variability and next-day Charge.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nelle notti con variabilità glicemica più alta il Recupero del giorno dopo tende a essere più alto."
+            "value" : "Nelle notti con variabilità glicemica più alta la Carica del giorno dopo tende a essere più alta."
           }
         }
       }
@@ -4048,7 +4048,7 @@
       }
     },
     "%@ On %lld nights, correlation %@. It is a trend, not a cause." : {
-      "comment" : "VoiceOver: the glucose variability and Recovery card. The sentence, number of nights, correlation.",
+      "comment" : "VoiceOver: the glucose variability and Charge card. The sentence, number of nights, correlation.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {

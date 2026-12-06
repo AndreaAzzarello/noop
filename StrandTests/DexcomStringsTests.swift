@@ -55,14 +55,32 @@ final class DexcomStringsTests: XCTestCase {
         for key in ["Glucose", "Updated", "Delayed", "Unavailable", "steady", "Low", "High", "Dexcom glucose",
                     "Outside the US", "Network unavailable.", "Dexcom service unavailable.",
                     "Dexcom refused the sign-in. Link the account again in Settings.",
-                    "Glucose around the workout", "Glucose variability and Recovery", "It is a trend, not a cause.",
-                    "No clear trend between a night's glucose variability and the next day's Recovery.",
-                    "On nights with higher glucose variability, the next day's Recovery tends to be lower.",
-                    "On nights with higher glucose variability, the next day's Recovery tends to be higher.", "Glucose last night", "Variability", "What is variability?", "in range",
+                    "Glucose around the workout", "Glucose variability and Charge", "It is a trend, not a cause.",
+                    "No clear trend between a night's glucose variability and the next day's Charge.",
+                    "On nights with higher glucose variability, the next day's Charge tends to be lower.",
+                    "On nights with higher glucose variability, the next day's Charge tends to be higher.", "Glucose last night", "Variability", "What is variability?", "in range",
                     "Show last night on Today", "Close", "Minimum", "Maximum", "Back to baseline", "Not back within 2 h",
                     "Not computable (missing data)", "Still open", "Window still open: readings up to now.",
                     "No Dexcom readings in this window. NOOP collects them only while the app is open and cannot recover more than 24 hours."] {
             XCTAssertNotEqual(it.localizedString(forKey: key, value: "MISSING", table: "Fork"), "MISSING", key)
+        }
+    }
+
+    /// The trend card names the score the way the rest of the app does: Charge, Carica in Italian, never Recovery or Recupero.
+    func testTrendCardNamesTheScoreChargeAndCarica() throws {
+        let it = try italianForkBundle()
+        let expected = [
+            "Glucose variability and Charge": "Variabilità glicemica e Carica",
+            "No clear trend between a night's glucose variability and the next day's Charge.":
+                "Nessuna tendenza chiara tra la variabilità glicemica di una notte e la Carica del giorno dopo.",
+            "On nights with higher glucose variability, the next day's Charge tends to be lower.":
+                "Nelle notti con variabilità glicemica più alta la Carica del giorno dopo tende a essere più bassa.",
+            "On nights with higher glucose variability, the next day's Charge tends to be higher.":
+                "Nelle notti con variabilità glicemica più alta la Carica del giorno dopo tende a essere più alta.",
+        ]
+        for (key, value) in expected {
+            XCTAssertEqual(it.localizedString(forKey: key, value: "MISSING", table: "Fork"), value, key)
+            XCTAssertFalse(key.contains("Recovery"), key)
         }
     }
 }
