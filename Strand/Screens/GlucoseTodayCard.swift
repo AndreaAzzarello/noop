@@ -13,11 +13,13 @@ struct GlucoseTodayCard: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @AppStorage(DexcomPrefs.enabledKey) private var enabled = false
-    @AppStorage(DexcomPrefs.chartHoursKey) private var chartHours = DexcomPrefs.defaultChartHours
-    @AppStorage(DexcomPrefs.unitKey) private var unitRaw = GlucoseUnit.mgdl.rawValue
-    @AppStorage(DexcomPrefs.targetLowKey) private var targetLow = DexcomPrefs.defaultTargetLow
-    @AppStorage(DexcomPrefs.targetHighKey) private var targetHigh = DexcomPrefs.defaultTargetHigh
+    // fork-perf: each wakes this view only for its own key; `@AppStorage` woke it on every UserDefaults write (~55 bodies an
+    // hour overnight, see ScopedAppStorage.swift).
+    @ScopedAppStorage(DexcomPrefs.enabledKey) private var enabled = false
+    @ScopedAppStorage(DexcomPrefs.chartHoursKey) private var chartHours = DexcomPrefs.defaultChartHours
+    @ScopedAppStorage(DexcomPrefs.unitKey) private var unitRaw = GlucoseUnit.mgdl.rawValue
+    @ScopedAppStorage(DexcomPrefs.targetLowKey) private var targetLow = DexcomPrefs.defaultTargetLow
+    @ScopedAppStorage(DexcomPrefs.targetHighKey) private var targetHigh = DexcomPrefs.defaultTargetHigh
 
     /// The big number follows Dynamic Type: `StrandFont.number` is a fixed size on its own.
     @ScaledMetric(relativeTo: .largeTitle) private var valueSize: CGFloat = 44
@@ -27,6 +29,7 @@ struct GlucoseTodayCard: View {
         let _ = ForkBgBodies.note("GlucoseTodayCard") // fork-perf: TEMP
         if DexcomPrefs.showsCard(enabled: enabled, linked: store.isLinked) {
             TimelineView(.periodic(from: .now, by: 30)) { context in
+                let _ = ForkBgBodies.note("GlucoseTodayCard.timeline") // fork-perf: TEMP
                 content(now: context.date)
             }
             .task(id: scenePhase == .active) {
