@@ -19,6 +19,8 @@ final class DexcomGlucoseStore: ObservableObject {
     static let maxReadings = DexcomShareClient.maxCount
     /// Extra minutes asked for beyond the newest reading, so a late upload is not missed.
     static let queryMarginMinutes = 5
+    /// The least time between two catch-ups, and the age of the last fetch below which none is made.
+    static let catchUpInterval: TimeInterval = 15 * 60
 
     @Published private(set) var readings: [GlucoseReading] = []
     @Published private(set) var status: DexcomCardStatus = .notLinked
@@ -44,6 +46,7 @@ final class DexcomGlucoseStore: ObservableObject {
     private var runners = 0
     private var loopTask: Task<Void, Never>?
     private var fetching = false
+    private var lastCatchUp: Date?
 
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "NOOP", category: "dexcom")
 
@@ -88,6 +91,20 @@ final class DexcomGlucoseStore: ObservableObject {
             guard let due = nextDue else { return }
             do { try await sleeper(due) } catch { return }
         }
+    }
+
+    /// The one catch-up when the app becomes active: a request when the readings are at least `catchUpInterval`
+    /// old, so a launch on any screen (not only Today) refills what the archive is missing. Shares `fetch()` and
+    /// its in-flight guard with the card's loop, so both together make one request. Never retries a refusal
+    /// (`authBlocked`), never runs in the background and asks again no sooner than `catchUpInterval`.
+    func catchUpIfStale() async {
+        let now = clock()
+        guard isLinked, DexcomPrefs.enabled(defaults), !DexcomPrefs.authBlocked(defaults),
+              let due = nextDue, now >= due, !fetching else { return }
+        let last = [lastFetch, lastCatchUp].compactMap { $0 }.max()
+        if let last, now.timeIntervalSince(last) < Self.catchUpInterval { return }
+        lastCatchUp = now
+        await fetch()
     }
 
     /// One request when one is due and allowed; otherwise nothing.

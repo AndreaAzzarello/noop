@@ -223,6 +223,39 @@ final class DexcomGlucoseStoreTests: DexcomTestCase {
         XCTAssertEqual(archive.readings().map(\.mgdl), [120, 125, 130])
     }
 
+    // MARK: Catch-up
+
+    func testCatchUpRespectsFifteenMinutesAndNeverDoubles() async {
+        let store = await linkedStore(rows: [(t(2), 120)])
+        let base = transport.requests.count
+        clock.now = clock.now.addingTimeInterval(600)
+        await store.catchUpIfStale()
+        XCTAssertEqual(transport.requests.count, base, "the last fetch is under 15 min old")
+
+        clock.now = clock.now.addingTimeInterval(400)   // 16 min 40 s after the link
+        transport.enqueue(.ok(FakeDexcomTransport.readingsBody([(t(0), 130)])))
+        async let first: Void = store.catchUpIfStale()
+        async let second: Void = store.catchUpIfStale()
+        _ = await (first, second)
+        XCTAssertEqual(transport.requests.count, base + 1, "two simultaneous catch-ups make one request")
+
+        await store.catchUpIfStale()
+        XCTAssertEqual(transport.requests.count, base + 1, "and none right after")
+    }
+
+    func testCatchUpDoesNothingWhenNotLinkedOrBlocked() async {
+        let store = makeStore()
+        await store.catchUpIfStale()
+        XCTAssertTrue(transport.requests.isEmpty)
+
+        let linked = await linkedStore(rows: [(t(2), 120)])
+        defaults.set(true, forKey: DexcomPrefs.authBlockedKey)
+        let count = transport.requests.count
+        clock.now = clock.now.addingTimeInterval(3600)
+        await linked.catchUpIfStale()
+        XCTAssertEqual(transport.requests.count, count)
+    }
+
     func testNotLinkedStoreMakesNoRequest() async {
         let store = makeStore()
         await store.fetchIfDue()

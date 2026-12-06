@@ -38,6 +38,7 @@ struct RootTabView: View {
     /// Cross-screen navigation requests (e.g. Live → "Manage devices"). Devices isn't a tab — it lives
     /// behind the More list — so a request presents it as a sheet, matching the quick-action screens.
     @EnvironmentObject private var router: NavRouter
+    @Environment(\.scenePhase) private var scenePhase
     /// The scene-local receiver for actions chosen from NOOP's Home Screen icon menu.
     @EnvironmentObject private var homeScreenQuickActions: HomeScreenQuickActionSceneDelegate
 
@@ -191,6 +192,12 @@ struct RootTabView: View {
             Task.detached(priority: .utility) {
                 await FolderBackup.catchUpIfDue(checkpoint: { await backupRepo.checkpointForBackup() })
             }
+        }
+        // fork: one Dexcom catch-up each time the app becomes active (and at launch), whichever tab is open. A no-op unless
+        // Dexcom is linked and enabled and the last fetch is 15 min old; foreground only, no background task, no widget reload.
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
+            await DexcomGlucoseStore.shared.catchUpIfStale()
         }
         // Quick-action sheet presents with the calm easing (~0.42s) per the README sheet spec —
         // the easing is applied where `quickAction` is set (see `presentQuickAction`), keeping the
