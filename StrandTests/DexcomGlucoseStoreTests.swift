@@ -14,11 +14,18 @@ final class DexcomGlucoseStoreTests: DexcomTestCase {
     private let secrets = InMemoryDexcomSecretStore()
     private let transport = FakeDexcomTransport()
     private let creds = DexcomCredentials(username: "publisher", password: "pw")
+    private let archiveDir = FileManager.default.temporaryDirectory.appendingPathComponent("DexcomStoreTests-\(UUID().uuidString)")
+    private lazy var archive = DexcomReadingArchive(directory: archiveDir)
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: archiveDir)
+        super.tearDown()
+    }
 
     private func makeStore(sleeper: ((Date) async throws -> Void)? = nil) -> DexcomGlucoseStore {
         let c = clock
         return DexcomGlucoseStore(client: DexcomShareClient(transport: transport), secrets: secrets, defaults: defaults,
-                                  clock: { c.now }, sleeper: sleeper, counters: nil)
+                                  clock: { c.now }, sleeper: sleeper, counters: nil, archive: archive)
     }
 
     private func t(_ minutesAgo: Double) -> TimeInterval { clock.now.timeIntervalSince1970 - minutesAgo * 60 }
@@ -190,6 +197,30 @@ final class DexcomGlucoseStoreTests: DexcomTestCase {
         let count = transport.requests.count
         await store.fetchIfDue()
         XCTAssertEqual(transport.requests.count, count)
+    }
+
+    func testUnlinkDeletesTheArchiveFile() async {
+        let store = await linkedStore(rows: [(t(7), 120), (t(2), 125)])
+        XCTAssertEqual(archive.readings().map(\.mgdl), [120, 125])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.fileURL.path))
+        store.unlink()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archive.fileURL.path))
+        XCTAssertTrue(archive.readings().isEmpty)
+    }
+
+    func testRelaunchAsksOnlyForWhatTheArchiveIsMissing() async {
+        _ = await linkedStore(rows: [(t(7), 120), (t(2), 125)])
+        let requestsBefore = transport.requests.count
+        clock.now = clock.now.addingTimeInterval(1200)
+        let relaunched = makeStore()
+        XCTAssertTrue(relaunched.readings.isEmpty, "memory starts empty after a relaunch")
+        transport.enqueue(.ok(FakeDexcomTransport.readingsBody([(t(0), 130)])))
+        await relaunched.fetchIfDue()
+        XCTAssertEqual(transport.requests.count, requestsBefore + 1, "one request, no extra ones for the archive")
+        let query = URLComponents(url: transport.requests.last!.url!, resolvingAgainstBaseURL: false)!.queryItems!
+        // Newest archived reading is 22 min old at fetch time: 22 + 5 margin, not the full 1440.
+        XCTAssertTrue(query.contains(URLQueryItem(name: "minutes", value: "27")))
+        XCTAssertEqual(archive.readings().map(\.mgdl), [120, 125, 130])
     }
 
     func testNotLinkedStoreMakesNoRequest() async {

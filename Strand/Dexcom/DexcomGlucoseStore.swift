@@ -1,8 +1,10 @@
 import Foundation
 import os
 
-/// fork: the live Dexcom readings behind the Today glucose card. Memory only: no reading ever reaches the disk,
-/// the strap log, Apple Health or a backup; a relaunch starts empty and fetches the last 24 h in one request.
+/// fork: the live Dexcom readings behind the Today glucose card: the last 24 h in memory, plus a 90-day copy in
+/// `DexcomReadingArchive` (a separate file on this device, excluded from backups, deleted on unlink). No reading
+/// reaches the SQLite store, the strap log, Apple Health or a `.noopbak`. A relaunch starts with the card empty and
+/// asks only for what the archive is missing, at most the last 24 h, in one request.
 ///
 /// Refreshes only while something is running `run()` (the card's `.task`, active scene only), so a phone in the
 /// background or on another tab makes no request. Never retries an account error by itself (`authBlocked`
@@ -33,6 +35,7 @@ final class DexcomGlucoseStore: ObservableObject {
     private let clock: () -> Date
     private let sleeper: (Date) async throws -> Void
     private let counters: ForkEnergyCounters?
+    private let archive: DexcomReadingArchive
 
     private var failures = 0
     private var budget = DexcomLoginBudget()
@@ -49,7 +52,9 @@ final class DexcomGlucoseStore: ObservableObject {
          defaults: UserDefaults = .standard,
          clock: @escaping () -> Date = Date.init,
          sleeper: ((Date) async throws -> Void)? = nil,
-         counters: ForkEnergyCounters? = .shared) {
+         counters: ForkEnergyCounters? = .shared,
+         archive: DexcomReadingArchive = DexcomReadingArchive()) {
+        self.archive = archive
         self.client = client
         self.secrets = secrets
         self.defaults = defaults
@@ -114,7 +119,10 @@ final class DexcomGlucoseStore: ObservableObject {
                 session = try await login(creds, region: DexcomPrefs.region(defaults))
             }
             guard let current = session else { throw DexcomShareError.sessionExpired }
-            let (minutes, maxCount) = Self.window(now: start, newest: readings.last?.date)
+            let archive = self.archive
+            let archived = await Task.detached(priority: .utility) { archive.newestDate() }.value
+            let newest = [readings.last?.date, archived].compactMap { $0 }.max()
+            let (minutes, maxCount) = Self.window(now: start, newest: newest)
             let result = try await client.fetch(session: current, password: creds.password, minutes: minutes,
                                                 maxCount: maxCount, mayRelogin: { [weak self] in
                 await self?.consumeAutomaticLogin() ?? false
@@ -124,6 +132,9 @@ final class DexcomGlucoseStore: ObservableObject {
                 counters?.note(.dexcomLogin)
             }
             counters?.note(.dexcomFetch, millis: .dexcomFetchMs, since: start, at: clock())
+            let stored = result.readings
+            let storedAt = clock()
+            await Task.detached(priority: .utility) { archive.append(stored, now: storedAt) }.value
             succeed(with: result.readings)
         } catch is CancellationError {
             return
@@ -218,11 +229,13 @@ final class DexcomGlucoseStore: ObservableObject {
     /// Keychain, never cached or logged.
     func storedUsername() -> String? { secrets.loadCredentials()?.username }
 
-    /// Forgets everything: Keychain entries, readings, the blocked flag, and hides the card.
+    /// Forgets everything: Keychain entries, readings (memory and the on-device archive file), the blocked flag,
+    /// and hides the card.
     func unlink() {
         loopTask?.cancel()
         loopTask = nil
         secrets.clearAll()
+        archive.removeAll()
         readings = []
         lastFetch = nil
         lastError = nil

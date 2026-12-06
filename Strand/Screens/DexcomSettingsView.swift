@@ -50,7 +50,7 @@ struct DexcomSettingsView: View {
                 Text("Unlink", tableName: "Fork")
             }
         } message: {
-            Text("NOOP forgets the credentials and the readings, and removes the glucose card from Today.", tableName: "Fork")
+            Text("NOOP forgets the credentials, deletes the readings saved on this device, and removes the glucose card from Today.", tableName: "Fork")
         }
     }
 
@@ -72,7 +72,7 @@ struct DexcomSettingsView: View {
                 }
                 caption("NOOP reads your glucose through Dexcom Share, the service behind the Dexcom Follow app. It is not a Dexcom product and is not for treatment decisions: always confirm in the Dexcom app.")
                 caption("Dexcom Share must be on with at least one active follower. Sign in with the Dexcom account of the person wearing the sensor (the publisher), not a follower's account.")
-                caption("This feature goes online: it talks to Dexcom's servers, and only while the Today card is on screen. Your username and password stay in this device's Keychain; readings are kept in memory only and are never written to Apple Health.")
+                caption("This feature goes online: it talks to Dexcom's servers, and only while the app is open. Your username and password stay in this device's Keychain. Readings are kept for 90 days in a file on this device only, excluded from backups and deleted when you unlink, and are never written to Apple Health.")
             }
         }
     }

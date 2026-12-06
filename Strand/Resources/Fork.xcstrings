@@ -3195,14 +3195,14 @@
         }
       }
     },
-    "NOOP forgets the credentials and the readings, and removes the glucose card from Today." : {
+    "NOOP forgets the credentials, deletes the readings saved on this device, and removes the glucose card from Today." : {
       "comment" : "Confirmation message before unlinking the Dexcom account.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NOOP dimentica le credenziali e le letture e rimuove la scheda della glicemia da Oggi."
+            "value" : "NOOP dimentica le credenziali, cancella le letture salvate su questo dispositivo e rimuove la scheda della glicemia da Oggi."
           }
         }
       }
@@ -3243,14 +3243,14 @@
         }
       }
     },
-    "This feature goes online: it talks to Dexcom's servers, and only while the Today card is on screen. Your username and password stay in this device's Keychain; readings are kept in memory only and are never written to Apple Health." : {
+    "This feature goes online: it talks to Dexcom's servers, and only while the app is open. Your username and password stay in this device's Keychain. Readings are kept for 90 days in a file on this device only, excluded from backups and deleted when you unlink, and are never written to Apple Health." : {
       "comment" : "Dexcom settings notice.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa funzione va online: comunica con i server di Dexcom, e solo mentre la scheda di Oggi è sullo schermo. Nome utente e password restano nel Portachiavi di questo dispositivo; le letture restano solo in memoria e non vengono mai scritte su Salute."
+            "value" : "Questa funzione va online: comunica con i server di Dexcom, e solo mentre l'app è aperta. Nome utente e password restano nel Portachiavi di questo dispositivo. Le letture restano per 90 giorni in un file solo su questo dispositivo, escluso dai backup e cancellato quando scolleghi l'account, e non vengono mai scritte su Salute."
           }
         }
       }
