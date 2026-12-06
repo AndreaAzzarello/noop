@@ -22,10 +22,10 @@ final class DexcomGlucoseStoreTests: DexcomTestCase {
         super.tearDown()
     }
 
-    private func makeStore(sleeper: ((Date) async throws -> Void)? = nil) -> DexcomGlucoseStore {
+    private func makeStore(sleeper: ((Date) async throws -> Void)? = nil, counters: ForkEnergyCounters? = nil) -> DexcomGlucoseStore {
         let c = clock
         return DexcomGlucoseStore(client: DexcomShareClient(transport: transport), secrets: secrets, defaults: defaults,
-                                  clock: { c.now }, sleeper: sleeper, counters: nil, archive: archive)
+                                  clock: { c.now }, sleeper: sleeper, counters: counters, archive: archive)
     }
 
     private func t(_ minutesAgo: Double) -> TimeInterval { clock.now.timeIntervalSince1970 - minutesAgo * 60 }
@@ -241,6 +241,37 @@ final class DexcomGlucoseStoreTests: DexcomTestCase {
 
         await store.catchUpIfStale()
         XCTAssertEqual(transport.requests.count, base + 1, "and none right after")
+    }
+
+    func testCatchUpBooksOnlyTheRowCountAndSpanOfItsNewestAnswerWithReadings() async {
+        let utc = TimeZone(identifier: "UTC")!
+        let counters = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        transport.enqueue(.ok(FakeDexcomTransport.accountId), .ok(FakeDexcomTransport.sessionId),
+                          .ok(FakeDexcomTransport.readingsBody([(t(2), 120)])))
+        let store = makeStore(counters: counters)
+        let error = await store.link(username: "publisher", password: "pw", region: .ous)
+        XCTAssertNil(error)
+        func probe() -> [String: Int] {
+            counters.snapshot().values.reduce(into: [:]) { acc, hour in
+                for key in ["dexcomCatchUpRows", "dexcomCatchUpSpanMin"] { if let v = hour[key] { acc[key] = v } }
+            }
+        }
+        XCTAssertTrue(probe().isEmpty, "the link's own request is not a catch-up")
+
+        clock.now = clock.now.addingTimeInterval(1000)
+        transport.enqueue(.ok(FakeDexcomTransport.readingsBody([(t(20), 100), (t(10), 110), (t(0), 120)])))
+        await store.catchUpIfStale()
+        XCTAssertEqual(probe(), ["dexcomCatchUpRows": 3, "dexcomCatchUpSpanMin": 20])
+
+        clock.now = clock.now.addingTimeInterval(1000)
+        transport.enqueue(.ok(FakeDexcomTransport.readingsBody([])))
+        await store.catchUpIfStale()
+        XCTAssertEqual(probe(), ["dexcomCatchUpRows": 3, "dexcomCatchUpSpanMin": 20], "an empty answer keeps the last values")
+
+        clock.now = clock.now.addingTimeInterval(1000)
+        transport.enqueue(.ok(FakeDexcomTransport.readingsBody([(t(0), 130)])))
+        await store.catchUpIfStale()
+        XCTAssertEqual(probe(), ["dexcomCatchUpRows": 1, "dexcomCatchUpSpanMin": 0], "the newest answer replaces, never adds")
     }
 
     func testCatchUpDoesNothingWhenNotLinkedOrBlocked() async {

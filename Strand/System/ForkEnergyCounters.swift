@@ -236,6 +236,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // saved to the archive (a quantity), archive file writes and their ms, and archive loads in ms. Counts and ms only.
         case dexcomCatchUp, dexcomCatchUpSkipped, dexcomReadingsSaved // fork-perf: TEMP
         case dexcomArchiveWrite, dexcomArchiveWriteMs, dexcomArchiveLoadMs // fork-perf: TEMP
+        // fork-perf: TEMP: the newest catch-up request that brought readings: how many rows it returned and the minutes between
+        // its oldest and newest reading. Two latest values (see `latestCounters`), never a glucose value or a timestamp.
+        case dexcomCatchUpRows, dexcomCatchUpSpanMin // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -742,6 +745,17 @@ final class ForkEnergyCounters: @unchecked Sendable {
         note(millis, by: max(0, Int(now.timeIntervalSince(start) * 1000)), at: now)
     }
 
+    // fork-perf: TEMP
+    /// Overwrite a `latestCounters` value for the hour of `now` (the newest reading replaces the older one; a 0 is kept).
+    func noteLatest(_ counter: Counter, value: Int, at now: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
+        let key = Self.bucket(for: now, timeZone: timeZone)
+        hours[key, default: [:]][counter.rawValue] = max(0, value)
+        dirtyHours.insert(key)
+        if now.timeIntervalSince(lastFlush) >= Self.flushInterval { flushLocked(now: now) }
+    }
+
     /// Everything the audit keeps on disk: the counters, the background body counts and the stack aggregates.
     static func flushAll() {
         shared.flush()
@@ -775,14 +789,20 @@ final class ForkEnergyCounters: @unchecked Sendable {
     static let maxCounters: Set<String> = [Counter.walFileMaxBytes.rawValue]
 
     // fork-perf: TEMP
-    /// Combine two values of one counter: the larger for a `maxCounters` key, the sum for every other.
+    /// Counters that hold the newest value, not a sum or a maximum: folding two hours takes the later one.
+    static let latestCounters: Set<String> = [Counter.dexcomCatchUpRows.rawValue, Counter.dexcomCatchUpSpanMin.rawValue]
+
+    // fork-perf: TEMP
+    /// Combine two values of one counter, `b` being the newer: the larger for a `maxCounters` key, `b` for a
+    /// `latestCounters` key, the sum for every other.
     static func fold(_ key: String, _ a: Int, _ b: Int) -> Int {
-        maxCounters.contains(key) ? max(a, b) : a + b
+        if latestCounters.contains(key) { return b }
+        return maxCounters.contains(key) ? max(a, b) : a + b
     }
 
     // fork-perf: TEMP
     /// Printed under the report's title so a reader does not take two totals for what they are not.
-    static let reportLegend = "note: walFileMaxBytes = largest -wal seen (max, not sum); fsTouched* = sizes of files modified, not bytes written"
+    static let reportLegend = "note: walFileMaxBytes = largest -wal seen (max, not sum); fsTouched* = sizes of files modified, not bytes written; dexcomCatchUpRows/SpanMin = newest catch-up that brought readings (latest, not sum)"
 
     /// Plain-text report: per-day totals, then the last `lastHours` hours that have any count.
     func report(lastHours: Int = 24) -> String {
@@ -790,9 +810,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         guard !data.isEmpty else { return "Energy counters: nothing recorded yet." }
         var lines = ["Energy counters (counts and milliseconds only)", Self.reportLegend] // fork-perf: TEMP
         var perDay: [String: [String: Int]] = [:]
-        for (hour, counts) in data {
+        for (hour, counts) in data.sorted(by: { $0.key < $1.key }) { // fork-perf: TEMP: oldest first, so a latest value ends on the newest hour
             let day = String(hour.prefix(10))
-            for (k, v) in counts { perDay[day, default: [:]][k] = Self.fold(k, perDay[day]?[k] ?? 0, v) } // fork-perf: TEMP
+            for (k, v) in counts { perDay[day, default: [:]][k] = perDay[day]?[k].map { Self.fold(k, $0, v) } ?? v } // fork-perf: TEMP
         }
         for day in perDay.keys.sorted() {
             lines.append("\(day) total: " + Self.format(perDay[day] ?? [:]))
@@ -864,7 +884,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
                       let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
                       let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { continue }
                 fromFiles.insert(key)
-                for (k, v) in counts { hours[key, default: [:]][k] = Self.fold(k, hours[key]?[k] ?? 0, v) } // fork-perf: TEMP
+                for (k, v) in counts { hours[key, default: [:]][k] = hours[key]?[k].map { Self.fold(k, v, $0) } ?? v } // fork-perf: TEMP: the file is older than memory
             }
         }
         // Migration from the single file: an hour that has no file of its own is adopted and written out at the next flush;
@@ -873,7 +893,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
         legacyOwed = true
         guard let old = try? JSONDecoder().decode([String: [String: Int]].self, from: data) else { return }
         for (hour, counts) in old where !fromFiles.contains(hour) {
-            for (k, v) in counts { hours[hour, default: [:]][k] = Self.fold(k, hours[hour]?[k] ?? 0, v) } // fork-perf: TEMP
+            for (k, v) in counts { hours[hour, default: [:]][k] = hours[hour]?[k].map { Self.fold(k, v, $0) } ?? v } // fork-perf: TEMP: the file is older than memory
             dirtyHours.insert(hour)
         }
     }

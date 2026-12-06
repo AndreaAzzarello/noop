@@ -111,7 +111,7 @@ final class DexcomGlucoseStore: ObservableObject {
         }
         lastCatchUp = now
         counters?.note(.dexcomCatchUp) // fork-perf: TEMP
-        await fetch()
+        await fetch(catchUp: true)
     }
 
     /// One request when one is due and allowed; otherwise nothing.
@@ -125,7 +125,7 @@ final class DexcomGlucoseStore: ObservableObject {
         await fetch()
     }
 
-    private func fetch() async {
+    private func fetch(catchUp: Bool = false) async {
         guard !fetching else { return }
         fetching = true
         defer { fetching = false }
@@ -158,6 +158,10 @@ final class DexcomGlucoseStore: ObservableObject {
                 counters?.note(.dexcomLogin)
             }
             counters?.note(.dexcomFetch, millis: .dexcomFetchMs, since: start, at: clock())
+            if catchUp, let first = result.readings.map(\.date).min(), let last = result.readings.map(\.date).max() { // fork-perf: TEMP
+                counters?.noteLatest(.dexcomCatchUpRows, value: result.readings.count, at: clock()) // fork-perf: TEMP
+                counters?.noteLatest(.dexcomCatchUpSpanMin, value: Int(last.timeIntervalSince(first) / 60), at: clock()) // fork-perf: TEMP
+            } // fork-perf: TEMP
             let stored = result.readings
             let storedAt = clock()
             let writeStart = clock() // fork-perf: TEMP
