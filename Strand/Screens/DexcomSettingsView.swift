@@ -8,11 +8,12 @@ struct DexcomSettingsView: View {
 
     @ObservedObject private var store = DexcomGlucoseStore.shared
 
-    @AppStorage(DexcomPrefs.enabledKey) private var enabled = false
-    @AppStorage(DexcomPrefs.authBlockedKey) private var authBlocked = false
-    @AppStorage(DexcomPrefs.unitKey) private var unitRaw = GlucoseUnit.mgdl.rawValue
-    @AppStorage(DexcomPrefs.targetLowKey) private var targetLow = DexcomPrefs.defaultTargetLow
-    @AppStorage(DexcomPrefs.targetHighKey) private var targetHigh = DexcomPrefs.defaultTargetHigh
+    // fork-perf: each wakes this view only for its own key (see ScopedAppStorage.swift).
+    @ScopedAppStorage(DexcomPrefs.enabledKey) private var enabled = false
+    @ScopedAppStorage(DexcomPrefs.authBlockedKey) private var authBlocked = false
+    @ScopedAppStorage(DexcomPrefs.unitKey) private var unitRaw = GlucoseUnit.mgdl.rawValue
+    @ScopedAppStorage(DexcomPrefs.targetLowKey) private var targetLow = DexcomPrefs.defaultTargetLow
+    @ScopedAppStorage(DexcomPrefs.targetHighKey) private var targetHigh = DexcomPrefs.defaultTargetHigh
 
     @State private var username = ""
     @State private var password = ""
