@@ -100,10 +100,17 @@ final class DexcomGlucoseStore: ObservableObject {
     func catchUpIfStale() async {
         let now = clock()
         guard isLinked, DexcomPrefs.enabled(defaults), !DexcomPrefs.authBlocked(defaults),
-              let due = nextDue, now >= due, !fetching else { return }
+              let due = nextDue, now >= due, !fetching else {
+            counters?.note(.dexcomCatchUpSkipped) // fork-perf: TEMP
+            return
+        }
         let last = [lastFetch, lastCatchUp].compactMap { $0 }.max()
-        if let last, now.timeIntervalSince(last) < Self.catchUpInterval { return }
+        if let last, now.timeIntervalSince(last) < Self.catchUpInterval {
+            counters?.note(.dexcomCatchUpSkipped) // fork-perf: TEMP
+            return
+        }
         lastCatchUp = now
+        counters?.note(.dexcomCatchUp) // fork-perf: TEMP
         await fetch()
     }
 
@@ -137,7 +144,9 @@ final class DexcomGlucoseStore: ObservableObject {
             }
             guard let current = session else { throw DexcomShareError.sessionExpired }
             let archive = self.archive
+            let loadStart = clock() // fork-perf: TEMP
             let archived = await Task.detached(priority: .utility) { archive.newestDate() }.value
+            counters?.note(.dexcomArchiveLoadMs, by: max(0, Int(clock().timeIntervalSince(loadStart) * 1000)), at: clock()) // fork-perf: TEMP
             let newest = [readings.last?.date, archived].compactMap { $0 }.max()
             let (minutes, maxCount) = Self.window(now: start, newest: newest)
             let result = try await client.fetch(session: current, password: creds.password, minutes: minutes,
@@ -151,7 +160,12 @@ final class DexcomGlucoseStore: ObservableObject {
             counters?.note(.dexcomFetch, millis: .dexcomFetchMs, since: start, at: clock())
             let stored = result.readings
             let storedAt = clock()
-            await Task.detached(priority: .utility) { archive.append(stored, now: storedAt) }.value
+            let writeStart = clock() // fork-perf: TEMP
+            let wrote = await Task.detached(priority: .utility) { archive.append(stored, now: storedAt) }.value
+            if wrote { // fork-perf: TEMP
+                counters?.note(.dexcomArchiveWrite, millis: .dexcomArchiveWriteMs, since: writeStart, at: clock()) // fork-perf: TEMP
+                counters?.note(.dexcomReadingsSaved, by: stored.count, at: clock()) // fork-perf: TEMP
+            } // fork-perf: TEMP
             succeed(with: result.readings)
         } catch is CancellationError {
             return

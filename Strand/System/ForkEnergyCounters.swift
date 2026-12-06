@@ -232,6 +232,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // fork-perf: TEMP: Dexcom Share requests from the Today glucose card: readings requests and their ms, logins
         // (manual and automatic), and failed requests. Counts and ms only, never a glucose value.
         case dexcomFetch, dexcomFetchMs, dexcomLogin, dexcomError // fork-perf: TEMP
+        // fork-perf: TEMP: the Dexcom archive and the open-time catch-up: catch-ups that asked and that were skipped, readings
+        // saved to the archive (a quantity), archive file writes and their ms, and archive loads in ms. Counts and ms only.
+        case dexcomCatchUp, dexcomCatchUpSkipped, dexcomReadingsSaved // fork-perf: TEMP
+        case dexcomArchiveWrite, dexcomArchiveWriteMs, dexcomArchiveLoadMs // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
