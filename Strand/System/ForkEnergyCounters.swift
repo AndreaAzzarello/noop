@@ -213,6 +213,8 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case walCkptResets, walCkptBackfillPages, walFileMaxBytes, dbFileGrowthBytes // fork-perf: TEMP
         // fork-perf: TEMP: the hourly walk of the app containers (`ForkFileScan`), per file category: bytes of the files whose
         // modification date moved in the hour (`fsTouched`) and the net growth of the category's total size (`fsGrowth`).
+        // `fsTouched` is a sum of file SIZES (a 100 MB database rewritten every hour adds 100 MB each hour), not bytes written:
+        // read a day's total as roughly size x hours touched. The names stay as stored; `reportLegend` says so in the report.
         case fsTouchedDbBytes, fsTouchedWalBytes, fsTouchedShmBytes, fsTouchedStrapLogBytes, fsTouchedForkPerfBytes // fork-perf: TEMP
         case fsTouchedPrefsBytes, fsTouchedCachesBytes, fsTouchedAppGroupBytes, fsTouchedOtherBytes // fork-perf: TEMP
         case fsGrowthDbBytes, fsGrowthWalBytes, fsGrowthShmBytes, fsGrowthStrapLogBytes, fsGrowthForkPerfBytes // fork-perf: TEMP
@@ -764,15 +766,29 @@ final class ForkEnergyCounters: @unchecked Sendable {
         return hours
     }
 
+    // fork-perf: TEMP
+    /// Counters that hold a maximum, not a sum: folding two hours (or a stored hour into a live one) takes the larger.
+    static let maxCounters: Set<String> = [Counter.walFileMaxBytes.rawValue]
+
+    // fork-perf: TEMP
+    /// Combine two values of one counter: the larger for a `maxCounters` key, the sum for every other.
+    static func fold(_ key: String, _ a: Int, _ b: Int) -> Int {
+        maxCounters.contains(key) ? max(a, b) : a + b
+    }
+
+    // fork-perf: TEMP
+    /// Printed under the report's title so a reader does not take two totals for what they are not.
+    static let reportLegend = "note: walFileMaxBytes = largest -wal seen (max, not sum); fsTouched* = sizes of files modified, not bytes written"
+
     /// Plain-text report: per-day totals, then the last `lastHours` hours that have any count.
     func report(lastHours: Int = 24) -> String {
         let data = snapshot()
         guard !data.isEmpty else { return "Energy counters: nothing recorded yet." }
-        var lines = ["Energy counters (counts and milliseconds only)"]
+        var lines = ["Energy counters (counts and milliseconds only)", Self.reportLegend] // fork-perf: TEMP
         var perDay: [String: [String: Int]] = [:]
         for (hour, counts) in data {
             let day = String(hour.prefix(10))
-            for (k, v) in counts { perDay[day, default: [:]][k, default: 0] += v }
+            for (k, v) in counts { perDay[day, default: [:]][k] = Self.fold(k, perDay[day]?[k] ?? 0, v) } // fork-perf: TEMP
         }
         for day in perDay.keys.sorted() {
             lines.append("\(day) total: " + Self.format(perDay[day] ?? [:]))
@@ -844,7 +860,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
                       let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
                       let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { continue }
                 fromFiles.insert(key)
-                for (k, v) in counts { hours[key, default: [:]][k, default: 0] += v }
+                for (k, v) in counts { hours[key, default: [:]][k] = Self.fold(k, hours[key]?[k] ?? 0, v) } // fork-perf: TEMP
             }
         }
         // Migration from the single file: an hour that has no file of its own is adopted and written out at the next flush;
@@ -853,7 +869,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
         legacyOwed = true
         guard let old = try? JSONDecoder().decode([String: [String: Int]].self, from: data) else { return }
         for (hour, counts) in old where !fromFiles.contains(hour) {
-            for (k, v) in counts { hours[hour, default: [:]][k, default: 0] += v }
+            for (k, v) in counts { hours[hour, default: [:]][k] = Self.fold(k, hours[hour]?[k] ?? 0, v) } // fork-perf: TEMP
             dirtyHours.insert(hour)
         }
     }

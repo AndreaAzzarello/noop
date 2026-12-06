@@ -615,6 +615,38 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertEqual(forward.resets, 3)
     }
 
+    func testReportDayTotalTakesTheMaxOfWalFileMaxBytes() {
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        c.bookWalProbe(path: "/db", reading: reading(seq: 1, backfill: 0, maxFrame: 1, wal: 2_000_000), at: date("2026-12-05T10:00:00Z"))
+        c.bookWalProbe(path: "/db", reading: reading(seq: 1, backfill: 0, maxFrame: 1, wal: 5_000_000), at: date("2026-12-05T11:00:00Z"))
+        c.note(.hkObserverWake, by: 2, at: date("2026-12-05T10:00:00Z"))
+        c.note(.hkObserverWake, by: 3, at: date("2026-12-05T11:00:00Z"))
+        let text = c.report()
+        let total = text.split(separator: "\n").first { $0.hasPrefix("2026-12-05 total:") }.map(String.init) ?? ""
+        XCTAssertTrue(total.contains("hkObserverWake=5"), total)               // a count is summed
+        XCTAssertTrue(total.contains("walFileMaxBytes=5000000"), total)        // a size is the largest hour, not 7 MB
+    }
+
+    func testLoadMergeKeepsTheMaxOfWalFileMaxBytes() {
+        let url = tempURL(); defer { cleanup(url) }
+        let a = ForkEnergyCounters(fileURL: url, timeZone: utc)
+        a.bookWalProbe(path: "/db", reading: reading(seq: 1, backfill: 0, maxFrame: 1, wal: 3_000_000), at: date("2026-12-05T10:00:00Z"))
+        a.note(.hkObserverWake, at: date("2026-12-05T10:00:00Z"))
+        a.flush(now: date("2026-12-05T10:30:00Z"))
+        let b = ForkEnergyCounters(fileURL: url, timeZone: utc)   // noted before the first load, so the file merges into memory
+        b.bookWalProbe(path: "/db", reading: reading(seq: 1, backfill: 0, maxFrame: 1, wal: 1_000_000), at: date("2026-12-05T10:00:00Z"))
+        b.note(.hkObserverWake, at: date("2026-12-05T10:00:00Z"))
+        let hour = b.snapshot()["2026-12-05 10"]
+        XCTAssertEqual(hour?["walFileMaxBytes"], 3_000_000)
+        XCTAssertEqual(hour?["hkObserverWake"], 2)
+    }
+
+    func testReportCarriesTheCounterLegend() {
+        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
+        c.note(.hkObserverWake, at: date("2026-12-05T10:00:00Z"))
+        XCTAssertTrue(c.report().contains("walFileMaxBytes = largest -wal seen (max, not sum); fsTouched* = sizes of files modified, not bytes written"))
+    }
+
     func testBookWalProbeBaselinesThenBooksDeltasAndKeepsTheHourlyWalMaximum() {
         let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
         let now = date("2026-12-05T10:00:00Z")
