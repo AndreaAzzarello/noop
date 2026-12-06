@@ -410,7 +410,7 @@ struct NightSummaryCard: View {
     /// fork: the card and the day its figures belong to, from the sessions given.
     private func resolve(recent: [CachedSleepSession], habitualMidsleepSec: Int?, now: Date) -> (summary: NightSummary, nightDay: String?) {
         let today = repo.today
-        let span = SleepView.mainNightSpan(NightSummary.newestWakeDaySessions(recent, now: now) { Repository.dayString(Date(timeIntervalSince1970: Double($0))) }, habitualMidsleepSec: habitualMidsleepSec)
+        let span = NightSummary.lastNightSpan(recent: recent, habitualMidsleepSec: habitualMidsleepSec, now: now)
         let alarms = NightAlarmResolver.resolve(behavior: behavior, now: now)
         let wakeDay = span.map { Repository.dayString(Date(timeIntervalSince1970: Double($0.end))) }
         var inputs = NightSummary.Inputs(

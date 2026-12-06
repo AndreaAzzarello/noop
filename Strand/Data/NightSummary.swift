@@ -155,6 +155,12 @@ struct NightSummary: Equatable {
         return true
     }
 
+    @MainActor
+    static func lastNightSpan(recent: [CachedSleepSession], habitualMidsleepSec: Int?, now: Date) -> (start: Int, end: Int)? {
+        let sessions = newestWakeDaySessions(recent, now: now) { Repository.dayString(Date(timeIntervalSince1970: Double($0))) }
+        return SleepView.mainNightSpan(sessions, habitualMidsleepSec: habitualMidsleepSec)
+    }
+
     static func make(_ i: Inputs) -> NightSummary {
         let minutes = i.sleepIsToday ? i.totalSleepMin.flatMap { $0.isFinite && $0 > 0 ? Int($0.rounded()) : nil } : nil
 
