@@ -3974,6 +3974,90 @@
           }
         }
       }
+    },
+    "Glucose variability and Recovery" : {
+      "comment" : "Trends: title of the card relating nightly glucose variability to next-day Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variabilità glicemica e Recupero"
+          }
+        }
+      }
+    },
+    "No clear trend between a night's glucose variability and the next day's Recovery." : {
+      "comment" : "Trends: the correlation is too weak to state a direction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna tendenza chiara tra la variabilità glicemica di una notte e il Recupero del giorno dopo."
+          }
+        }
+      }
+    },
+    "On nights with higher glucose variability, the next day's Recovery tends to be lower." : {
+      "comment" : "Trends: negative correlation between nightly glucose variability and next-day Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelle notti con variabilità glicemica più alta il Recupero del giorno dopo tende a essere più basso."
+          }
+        }
+      }
+    },
+    "On nights with higher glucose variability, the next day's Recovery tends to be higher." : {
+      "comment" : "Trends: positive correlation between nightly glucose variability and next-day Recovery.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelle notti con variabilità glicemica più alta il Recupero del giorno dopo tende a essere più alto."
+          }
+        }
+      }
+    },
+    "On %lld nights · r = %@" : {
+      "comment" : "Trends: number of nights and the correlation coefficient r.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su %1$lld notti · r = %2$@"
+          }
+        }
+      }
+    },
+    "It is a trend, not a cause." : {
+      "comment" : "Trends: a correlation is not causation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È una tendenza, non una causa."
+          }
+        }
+      }
+    },
+    "%@ On %lld nights, correlation %@. It is a trend, not a cause." : {
+      "comment" : "VoiceOver: the glucose variability and Recovery card. The sentence, number of nights, correlation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Su %2$lld notti, correlazione %3$@. È una tendenza, non una causa."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

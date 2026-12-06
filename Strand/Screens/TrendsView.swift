@@ -330,10 +330,15 @@ struct TrendsView: View {
                         // chart behind an honest "needs N more days" state until enough history exists.
                         TrainingLoadCard(days: repo.days)
                             .staggeredAppear(index: 5)
-                        yearStrip
+                        #if os(iOS)
+                        // fork: nightly glucose variability vs next-day Recovery; hides itself below 14 usable nights.
+                        GlucoseRecoveryTrendCard()
                             .staggeredAppear(index: 6)
-                        exportReportRow
+                        #endif
+                        yearStrip
                             .staggeredAppear(index: 7)
+                        exportReportRow
+                            .staggeredAppear(index: 8)
                     }
                 }
             }

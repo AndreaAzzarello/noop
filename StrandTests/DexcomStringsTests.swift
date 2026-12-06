@@ -39,6 +39,9 @@ final class DexcomStringsTests: XCTestCase {
                 "Stanotte dalle %1$@ alle %2$@: %3$lld%% nell'intervallo, minimo %4$@, massimo %5$@, variabilità %6$lld%%, dati %7$lld%%",
             "Based on %lld%% of the expected readings. Gaps stay empty, nothing is filled in.":
                 "Calcolato sul %lld%% delle letture attese. I buchi restano vuoti, nulla viene interpolato.",
+            "On %lld nights · r = %@": "Su %1$lld notti · r = %2$@",
+            "%@ On %lld nights, correlation %@. It is a trend, not a cause.":
+                "%1$@ Su %2$lld notti, correlazione %3$@. È una tendenza, non una causa.",
             "%@ to %@ · 1 h before the start, 2 h after the end":
                 "%1$@–%2$@ · da 1 h prima dell'inizio a 2 h dopo la fine",
         ]
@@ -52,7 +55,10 @@ final class DexcomStringsTests: XCTestCase {
         for key in ["Glucose", "Updated", "Delayed", "Unavailable", "steady", "Low", "High", "Dexcom glucose",
                     "Outside the US", "Network unavailable.", "Dexcom service unavailable.",
                     "Dexcom refused the sign-in. Link the account again in Settings.",
-                    "Glucose around the workout", "Glucose last night", "Variability", "What is variability?", "in range",
+                    "Glucose around the workout", "Glucose variability and Recovery", "It is a trend, not a cause.",
+                    "No clear trend between a night's glucose variability and the next day's Recovery.",
+                    "On nights with higher glucose variability, the next day's Recovery tends to be lower.",
+                    "On nights with higher glucose variability, the next day's Recovery tends to be higher.", "Glucose last night", "Variability", "What is variability?", "in range",
                     "Show last night on Today", "Close", "Minimum", "Maximum", "Back to baseline", "Not back within 2 h",
                     "Not computable (missing data)", "Still open", "Window still open: readings up to now.",
                     "No Dexcom readings in this window. NOOP collects them only while the app is open and cannot recover more than 24 hours."] {

@@ -1,5 +1,6 @@
 import XCTest
 @testable import Strand
+import WhoopStore
 
 final class GlucoseContextModelTests: XCTestCase {
 
@@ -192,5 +193,87 @@ final class GlucoseContextModelTests: XCTestCase {
         XCTAssertEqual(a.coveragePercent, 70)
         XCTAssertFalse(a.isIncomplete)
         XCTAssertTrue(a.isUsableForComparison)
+    }
+
+    // MARK: Trend
+
+    private func night(_ day: Int, cv: Double, coverage: Int = 100, usable: Bool = true) -> GlucoseContextModel.NightRecord {
+        let stats = GlucoseContextModel.NightStats(inRangePercent: 90, minimum: r(0, 90), maximum: r(0, 110), variabilityPercent: cv)
+        let a = GlucoseContextModel.NightAnalysis(span: Date(timeIntervalSince1970: 0)...Date(timeIntervalSince1970: 3600),
+                                                  readingCount: usable ? 40 : 3, coveragePercent: coverage,
+                                                  stats: usable ? stats : nil)
+        return GlucoseContextModel.NightRecord(day: String(format: "2026-11-%02d", day), analysis: a)
+    }
+
+    private func rec(_ day: Int, _ v: Double) -> (day: String, value: Double) { (String(format: "2026-11-%02d", day), v) }
+
+    /// Variability rising by 1 a night, Recovery falling by `slope` a night, plus a small deterministic wobble.
+    private func series(nights n: Int, slope: Double) -> (nights: [GlucoseContextModel.NightRecord], recovery: [(day: String, value: Double)]) {
+        let nights = (1...n).map { night($0, cv: 10 + Double($0)) }
+        let recovery = (1...n).map { rec($0, 70 + slope * Double($0) + (Double($0 % 3) - 1)) }
+        return (nights, recovery)
+    }
+
+    func testThirteenPairsGiveNoTrendAndFourteenDo() {
+        let thirteen = series(nights: 13, slope: -1)
+        XCTAssertNil(GlucoseContextModel.recoveryTrend(nights: thirteen.nights, recovery: thirteen.recovery))
+        let fourteen = series(nights: 14, slope: -1)
+        let t = GlucoseContextModel.recoveryTrend(nights: fourteen.nights, recovery: fourteen.recovery)
+        XCTAssertEqual(t?.nights, 14)
+        XCTAssertEqual(t?.direction, .lowerRecovery)
+        XCTAssertLessThan(t?.r ?? 0, -0.9)
+    }
+
+    func testRisingRecoveryIsTheOtherBand() {
+        let s = series(nights: 20, slope: 1)
+        XCTAssertEqual(GlucoseContextModel.recoveryTrend(nights: s.nights, recovery: s.recovery)?.direction, .higherRecovery)
+    }
+
+    func testWeakCorrelationReadsAsNoClearTrend() {
+        let nights = (1...16).map { night($0, cv: 10 + Double($0)) }
+        // Recovery unrelated to the variability: alternating values.
+        let recovery = (1...16).map { rec($0, $0 % 2 == 0 ? 60 : 62) }
+        let t = GlucoseContextModel.recoveryTrend(nights: nights, recovery: recovery)
+        XCTAssertEqual(t?.direction, GlucoseContextModel.TrendDirection.none)
+        XCTAssertLessThan(abs(t?.r ?? 1), 0.3)
+    }
+
+    func testIncompleteNightsAndDaysWithoutRecoveryAreLeftOut() {
+        var s = series(nights: 16, slope: -1)
+        // Two nights are incomplete (under 70%) and two mornings have no Recovery: 12 pairs remain.
+        s.nights[0] = night(1, cv: 11, coverage: 60)
+        s.nights[1] = night(2, cv: 12, coverage: 69)
+        s.recovery.removeAll { $0.day == "2026-11-15" || $0.day == "2026-11-16" }
+        XCTAssertNil(GlucoseContextModel.recoveryTrend(nights: s.nights, recovery: s.recovery))
+        // Complete again on one of them: 13. On both: 14 pairs.
+        s.nights[0] = night(1, cv: 11)
+        XCTAssertNil(GlucoseContextModel.recoveryTrend(nights: s.nights, recovery: s.recovery))
+        s.nights[1] = night(2, cv: 12)
+        XCTAssertEqual(GlucoseContextModel.recoveryTrend(nights: s.nights, recovery: s.recovery)?.nights, 14)
+    }
+
+    func testRecoveryIsMatchedToTheWakeDay() {
+        // Night N pairs with the Recovery of day N. Shift the Recovery by one day and only 13 days are in both series.
+        let nights = (1...14).map { night($0, cv: 10 + Double($0)) }
+        let same = (1...14).map { rec($0, 100 - Double($0)) }
+        let shifted = (2...15).map { rec($0, 100 - Double($0 - 1)) }
+        XCTAssertEqual(GlucoseContextModel.recoveryTrend(nights: nights, recovery: same)?.nights, 14)
+        XCTAssertNil(GlucoseContextModel.recoveryTrend(nights: nights, recovery: shifted))
+    }
+
+    @MainActor
+    func testNightRecordsGroupSessionsByWakeDayAndPickTheMainSleep() {
+        func s(_ start: Int, _ end: Int) -> CachedSleepSession {
+            CachedSleepSession(startTs: start, endTs: end, efficiency: 0.9, restingHr: 50, avgHrv: 60, stagesJSON: nil)
+        }
+        // Two nights, 24 h apart, readings every 5 minutes through both.
+        let nightA = s(t0, t0 + 8 * 3600)
+        let nightB = s(t0 + 24 * 3600, t0 + 32 * 3600)
+        let rows = run(from: t0, to: t0 + 32 * 3600, 100)
+        let records = GlucoseContextModel.nightRecords(sessions: [nightA, nightB], habitualMidsleepSec: nil, readings: rows,
+                                                       targets: 70...180) { Repository.dayString(Date(timeIntervalSince1970: Double($0))) }
+        XCTAssertEqual(records.count, 2)
+        XCTAssertEqual(records.map(\.day), records.map(\.day).sorted())
+        XCTAssertTrue(records.allSatisfy { $0.analysis.coveragePercent >= 99 })
     }
 }

@@ -1,4 +1,6 @@
 import Foundation
+import StrandAnalytics
+import WhoopStore
 
 /// fork: the pure arithmetic behind the glucose context views (a workout, a night, the nightly trend). Cross-platform
 /// so it is unit-tested on the macOS host. Nothing here reads a store, interpolates a missing reading or scores anything:
@@ -179,5 +181,71 @@ enum GlucoseContextModel {
         guard mean > 0 else { return nil }
         let variance = values.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(values.count)
         return variance.squareRoot() / mean * 100
+    }
+
+    // MARK: Nightly variability vs next-day Recovery
+
+    /// Pairs needed before any trend is stated. Under 14, a Pearson r below about 0.53 in size cannot be told from noise;
+    /// 14 nights is also the CGM consensus minimum and two full weeks of work and rest.
+    static let trendMinimumNights = 14
+    /// Below this |r| the answer is "no clear trend".
+    static let trendNeutralBand = 0.3
+
+    /// One night, keyed by the day it ended: the day whose Recovery that morning carries.
+    struct NightRecord: Equatable {
+        let day: String
+        let analysis: NightAnalysis
+    }
+
+    enum TrendDirection: Equatable {
+        case none
+        /// Higher variability goes with lower Recovery the next day.
+        case lowerRecovery
+        /// Higher variability goes with higher Recovery the next day.
+        case higherRecovery
+    }
+
+    struct RecoveryTrend: Equatable {
+        let nights: Int
+        let r: Double
+        let direction: TrendDirection
+    }
+
+    /// The nights in `sessions`, one per wake day: the main sleep of each day (the Sleep screen's pick) analysed against the
+    /// readings. A night with no usable sleep span is left out.
+    static func nightRecords(sessions: [CachedSleepSession], habitualMidsleepSec: Int?, readings: [GlucoseReading],
+                             targets: ClosedRange<Int>, wakeDay: (Int) -> String) -> [NightRecord] {
+        var byDay: [String: [CachedSleepSession]] = [:]
+        for s in sessions { byDay[wakeDay(s.endTs), default: []].append(s) }
+        var out: [NightRecord] = []
+        // Sorted once; each night then reads only its own slice, so 90 nights do not scan 90 days of readings 90 times.
+        let sorted = readings.sorted { $0.date < $1.date }
+        for day in byDay.keys.sorted() {
+            guard let span = SleepView.mainNightSpan(byDay[day] ?? [], habitualMidsleepSec: habitualMidsleepSec) else { continue }
+            let from = Date(timeIntervalSince1970: Double(span.start)), to = Date(timeIntervalSince1970: Double(span.end))
+            var lo = 0, hi = sorted.count
+            while lo < hi {
+                let mid = (lo + hi) / 2
+                if sorted[mid].date < from { lo = mid + 1 } else { hi = mid }
+            }
+            var end = lo
+            while end < sorted.count && sorted[end].date <= to { end += 1 }
+            guard let analysis = analyseNight(readings: Array(sorted[lo..<end]), startTs: span.start, endTs: span.end, targets: targets) else { continue }
+            out.append(NightRecord(day: day, analysis: analysis))
+        }
+        return out
+    }
+
+    /// Variability of each night against the Recovery of the morning it ended on. Only nights usable for comparison and
+    /// days that have a Recovery take part. nil under `trendMinimumNights` pairs, or when either series does not vary.
+    static func recoveryTrend(nights: [NightRecord], recovery: [(day: String, value: Double)]) -> RecoveryTrend? {
+        let x = nights.compactMap { n -> (day: String, value: Double)? in
+            guard n.analysis.isUsableForComparison, let v = n.analysis.stats?.variabilityPercent else { return nil }
+            return (n.day, v)
+        }
+        let pairs = CorrelationEngine.alignByDay(x, recovery)
+        guard pairs.count >= trendMinimumNights, let c = CorrelationEngine.pearson(pairs) else { return nil }
+        let direction: TrendDirection = abs(c.r) < trendNeutralBand ? .none : (c.r < 0 ? .lowerRecovery : .higherRecovery)
+        return RecoveryTrend(nights: pairs.count, r: c.r, direction: direction)
     }
 }
