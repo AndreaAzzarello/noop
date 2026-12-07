@@ -254,7 +254,7 @@ struct CalendarMonthPanel: View {
                 .buttonStyle(TapOnlyPressStyle.plain)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint(selectedDayKey == nil ? Text(verbatim: "")
-                                   : Text("Shows this day in Today", tableName: "Fork"))
+                                   : Text("Shows this day's details", tableName: "Fork"))
         }
     }
 

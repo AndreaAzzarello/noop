@@ -1,4 +1,5 @@
 import XCTest
+import WhoopStore
 @testable import Strand
 
 /// Pure model behind the monthly Calendar: grid geometry, the index merge, the month range and the
@@ -240,6 +241,129 @@ final class CalendarMonthModelTests: XCTestCase {
             let parts = c.dateComponents([.year, .month, .day, .hour], from: picked)
             XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour], [2026, 12, 9, 12])
         }
+    }
+
+    // MARK: - Today day detail
+
+    private let fullDay = CalendarDayValues(charge: 70, effort: 50, rest: 80)
+
+    private func dailyRow(sleep: Double? = nil, workouts: Int? = nil) -> DailyMetric {
+        DailyMetric(day: "2026-12-02", totalSleepMin: sleep, efficiency: nil, deepMin: nil, remMin: nil,
+                    lightMin: nil, disturbances: nil, restingHr: nil, avgHrv: nil, recovery: nil, strain: nil,
+                    exerciseCount: workouts)
+    }
+
+    func testDetailShowsThreeMetricsUnderAllAndOnlyTheChosenOneUnderAFilter() {
+        let all = CalendarDayDetailModel.build(values: fullDay, daily: nil, metric: .all, isToday: false)
+        XCTAssertEqual(all.metrics, [.charge, .effort, .rest])
+        for metric in [CalendarMetric.charge, .effort, .rest] {
+            let one = CalendarDayDetailModel.build(values: fullDay, daily: nil, metric: metric, isToday: false)
+            XCTAssertEqual(one.metrics, [metric])
+        }
+    }
+
+    func testDetailSleepAndWorkoutsOnlyUnderAll() {
+        let row = dailyRow(sleep: 432, workouts: 2)
+        let all = CalendarDayDetailModel.build(values: fullDay, daily: row, metric: .all, isToday: false)
+        XCTAssertEqual(all.sleepMinutes, 432)
+        XCTAssertEqual(all.workoutCount, 2)
+        for metric in [CalendarMetric.charge, .effort, .rest] {
+            let one = CalendarDayDetailModel.build(values: fullDay, daily: row, metric: metric, isToday: false)
+            XCTAssertNil(one.sleepMinutes, "\(metric)")
+            XCTAssertNil(one.workoutCount, "\(metric)")
+        }
+    }
+
+    func testDetailHidesWorkoutsWhenZeroOrMissing() {
+        for count in [0, nil] as [Int?] {
+            let m = CalendarDayDetailModel.build(values: fullDay, daily: dailyRow(workouts: count), metric: .all, isToday: false)
+            XCTAssertNil(m.workoutCount, "\(String(describing: count))")
+        }
+        XCTAssertEqual(CalendarDayDetailModel.build(values: fullDay, daily: dailyRow(workouts: 1), metric: .all,
+                                                    isToday: false).workoutCount, 1)
+    }
+
+    func testDetailTodayDropsEffortButKeepsChargeAndRest() {
+        let m = CalendarDayDetailModel.build(values: fullDay, daily: nil, metric: .all, isToday: true)
+        XCTAssertNil(m.values.effort)
+        XCTAssertEqual(m.values.charge, 70)
+        XCTAssertEqual(m.values.rest, 80)
+        XCTAssertTrue(m.isToday)
+        // The same rule the grid cell applies, so the two cannot disagree.
+        let index = CalendarIndex.build(rows: [("2026-12-03", 70, 50)], rest: [("2026-12-03", 80)])
+        let month = CalendarMonthBuilder.build(month: CalendarYearMonth(year: 2026, month: 12), calendar: cal(firstWeekday: 2),
+                                               index: index, todayKey: "2026-12-03")
+        XCTAssertEqual(m.values.effort, month.cells[2].values.effort)
+    }
+
+    func testDetailEmptyStateOnlyForDaysThatAreNotToday() {
+        let none = CalendarDayValues.empty
+        XCTAssertTrue(CalendarDayDetailModel.build(values: none, daily: nil, metric: .all, isToday: false).isEmpty)
+        XCTAssertTrue(CalendarDayDetailModel.build(values: none, daily: dailyRow(workouts: 0), metric: .all, isToday: false).isEmpty)
+        // Today keeps its rows: Effort reads "in progress".
+        XCTAssertFalse(CalendarDayDetailModel.build(values: none, daily: nil, metric: .all, isToday: true).isEmpty)
+        // Anything to show clears it.
+        XCTAssertFalse(CalendarDayDetailModel.build(values: fullDay, daily: nil, metric: .all, isToday: false).isEmpty)
+        XCTAssertFalse(CalendarDayDetailModel.build(values: none, daily: dailyRow(sleep: 400), metric: .all, isToday: false).isEmpty)
+        XCTAssertFalse(CalendarDayDetailModel.build(values: none, daily: dailyRow(workouts: 1), metric: .all, isToday: false).isEmpty)
+        // A filter always keeps its one row.
+        XCTAssertFalse(CalendarDayDetailModel.build(values: none, daily: nil, metric: .charge, isToday: false).isEmpty)
+    }
+
+    func testSleepTextMatchesTheSleepCardFormat() {
+        XCTAssertEqual(CalendarDayDetailModel.sleepText(minutes: 432), "7h 12m")
+        XCTAssertEqual(CalendarDayDetailModel.sleepText(minutes: 59), "0h 59m")
+        XCTAssertEqual(CalendarDayDetailModel.sleepText(minutes: 480), "8h 0m")
+    }
+
+    func testValueTextWording() throws {
+        let en = try bundle("en"), it = try bundle("it")
+        let locEn = Locale(identifier: "en"), locIt = Locale(identifier: "it")
+        XCTAssertEqual(CalendarMonthBuilder.valueText(.charge, value: 68.4, isToday: false, effortScale: .hundred, locale: locEn, bundle: en), "68%")
+        XCTAssertEqual(CalendarMonthBuilder.valueText(.rest, value: nil, isToday: false, effortScale: .hundred, locale: locEn, bundle: en), "No data")
+        XCTAssertEqual(CalendarMonthBuilder.valueText(.effort, value: 47.6, isToday: false, effortScale: .whoop, locale: locEn, bundle: en), "10.0 of 21")
+        XCTAssertEqual(CalendarMonthBuilder.valueText(.effort, value: 47.6, isToday: true, effortScale: .whoop, locale: locEn, bundle: en), "Effort in progress")
+        XCTAssertEqual(CalendarMonthBuilder.valueText(.effort, value: 47.6, isToday: true, effortScale: .whoop, locale: locIt, bundle: it), "Sforzo in corso")
+    }
+
+    func testDayTitleIsTheLongLocalisedDate() {
+        let c = cal(firstWeekday: 2)
+        XCTAssertEqual(CalendarMonthBuilder.dayTitle(dayKey: "2026-12-07", calendar: c, locale: Locale(identifier: "en")),
+                       "Monday, December 7, 2026")
+        XCTAssertEqual(CalendarMonthBuilder.dayTitle(dayKey: "2026-12-07", calendar: c, locale: Locale(identifier: "it")),
+                       "lunedì 7 dicembre 2026")
+        XCTAssertEqual(CalendarMonthBuilder.dayTitle(dayKey: "nonsense", calendar: c, locale: Locale(identifier: "en")), "nonsense")
+    }
+
+    /// The workout count is one plural-varied string: 1 reads singular, 2 plural, in both languages.
+    func testWorkoutCountPluralVariantsInEnglishAndItalian() throws {
+        for (lang, one, two) in [("en", "1 workout", "2 workouts"), ("it", "1 allenamento", "2 allenamenti")] {
+            let b = try bundle(lang)
+            let locale = Locale(identifier: lang)
+            let n1 = 1, n2 = 2
+            XCTAssertEqual(String(localized: "\(n1) workouts", table: "Fork", bundle: b, locale: locale), one, lang)
+            XCTAssertEqual(String(localized: "\(n2) workouts", table: "Fork", bundle: b, locale: locale), two, lang)
+        }
+    }
+
+    /// Every new string of the Today day detail resolves to its Italian text. A literal that drifts from
+    /// its catalogue key would fall back to English without any build error, so each one is pinned here.
+    /// The legend is a view; this covers the key its `.today` branch uses.
+    func testTodayDayDetailStringsResolveInItalian() throws {
+        let b = try bundle("it")
+        let locale = Locale(identifier: "it")
+        let title = "lunedì 7 dicembre 2026"
+        XCTAssertEqual(String(localized: "Show in Today", table: "Fork", bundle: b, locale: locale), "Mostra in Oggi")
+        XCTAssertEqual(String(localized: "Show \(title) in Today", table: "Fork", bundle: b, locale: locale),
+                       "Mostra lunedì 7 dicembre 2026 in Oggi")
+        XCTAssertEqual(String(localized: "No data for this day", table: "Fork", bundle: b, locale: locale),
+                       "Nessun dato per questo giorno")
+        XCTAssertEqual(String(localized: "Tap a day to see its details, then Show in Today.", table: "Fork", bundle: b, locale: locale),
+                       "Tocca un giorno per vederne i dettagli, poi Mostra in Oggi.")
+        XCTAssertEqual(String(localized: "Shows this day's details", table: "Fork", bundle: b, locale: locale),
+                       "Mostra i dettagli di questo giorno")
+        // "Sleep" lives in Localizable, the table the detail row reads.
+        XCTAssertEqual(String(localized: "Sleep", bundle: b, locale: locale), "Sonno")
     }
 
     // MARK: - Bridge to Today's day offset

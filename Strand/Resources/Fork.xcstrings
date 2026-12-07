@@ -982,6 +982,138 @@
         }
       }
     },
+    "%lld workouts" : {
+      "comment" : "Today day picker detail: how many workouts the day has. Only shown when above zero.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 workout"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld workouts"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 allenamento"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld allenamenti"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "No data for this day" : {
+      "comment" : "Today day picker detail: the day has no score, sleep or workout.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data for this day"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dato per questo giorno"
+          }
+        }
+      }
+    },
+    "Show %@ in Today" : {
+      "comment" : "VoiceOver label of the button in the Today day picker. The argument is the day's full date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %@ in Today"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra %@ in Oggi"
+          }
+        }
+      }
+    },
+    "Show in Today" : {
+      "comment" : "Button at the bottom of the Today day picker detail: makes Today show the selected day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Today"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra in Oggi"
+          }
+        }
+      }
+    },
+    "Tap a day to see its details, then Show in Today." : {
+      "comment" : "Calendar legend, opened from the Today day picker: what tapping a day does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a day to see its details, then Show in Today."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca un giorno per vederne i dettagli, poi Mostra in Oggi."
+          }
+        }
+      }
+    },
+    "Shows this day's details" : {
+      "comment" : "VoiceOver hint on a calendar day inside the Today day picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows this day's details"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra i dettagli di questo giorno"
+          }
+        }
+      }
+    },
     "Shows this day in Today" : {
       "comment" : "VoiceOver hint on a calendar day inside the Today day picker.",
       "extractionState" : "manual",

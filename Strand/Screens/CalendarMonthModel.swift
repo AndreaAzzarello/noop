@@ -272,9 +272,71 @@ enum CalendarMonthBuilder {
         }
     }
 
+    /// A day's long title, "Monday 7 December 2026" in `locale`, or the raw key when it is not a day key.
+    static func dayTitle(dayKey: String, calendar: Calendar, locale: Locale) -> String {
+        guard let d = pickerDate(forDayKey: dayKey, calendar: calendar) else { return dayKey }
+        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar,
+                                     timeZone: calendar.timeZone)
+        return d.formatted(style.weekday(.wide).day().month(.wide).year())
+    }
+
+    /// One metric's shown value: the percent for Charge and Rest, "n of max" for Effort on the user's
+    /// scale, "Effort in progress" for today's Effort, and "No data" when the day has none.
+    ///
+    /// Shared by the Trends day summary and the Today day detail so both word a value the same way.
+    static func valueText(_ metric: CalendarMetric, value: Double?, isToday: Bool, effortScale: EffortScale,
+                          locale: Locale, bundle: Bundle = .main) -> String {
+        if metric == .effort, isToday { return String(localized: "Effort in progress", table: "Fork", bundle: bundle) }
+        guard let value else { return String(localized: "No data", table: "Fork", bundle: bundle) }
+        switch metric {
+        case .effort:
+            let max = UnitFormatter.effortScaleMax(effortScale)
+            return "\(UnitFormatter.effortDisplay(value, scale: effortScale)) \(String(localized: "of \(max)", bundle: bundle))"
+        default:
+            return (value / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
+        }
+    }
+
     /// Fill fraction 0...1 of a metric's ring. Effort divides by `StrainScorer.maxStrain`.
     static func fraction(_ value: Double, metric: CalendarMetric) -> Double {
         let top = metric == .effort ? StrainScorer.maxStrain : 100
         return min(max(value / top, 0), 1)
+    }
+}
+
+/// What the Today day picker's detail shows for one day, resolved from values already in memory.
+///
+/// `values` is the SAME `CalendarDayValues` the grid cell draws (from `CalendarIndex.byDay`), so cell and
+/// detail cannot disagree. Sleep and the workout count come from the day's `DailyMetric`.
+struct CalendarDayDetailModel: Equatable {
+    /// The score rows to draw, in ring order. All three under "All", else just the chosen metric.
+    let metrics: [CalendarMetric]
+    let values: CalendarDayValues
+    let isToday: Bool
+    /// Total sleep in minutes (`DailyMetric.totalSleepMin`), only under "All".
+    let sleepMinutes: Double?
+    /// Workouts counted for the day (`DailyMetric.exerciseCount`), only under "All" and only when above 0.
+    let workoutCount: Int?
+    /// True when "All" is chosen and the day has no score, sleep or workout to show.
+    let isEmpty: Bool
+
+    static func build(values: CalendarDayValues, daily: DailyMetric?, metric: CalendarMetric,
+                      isToday: Bool) -> CalendarDayDetailModel {
+        let showsAll = metric == .all
+        // Same rule as the grid cell: today's Effort is still accumulating, so it is never shown as a value.
+        var values = values
+        if isToday { values.effort = nil }
+        let sleep = showsAll ? daily?.totalSleepMin : nil
+        let workouts = showsAll ? daily?.exerciseCount.flatMap { $0 > 0 ? $0 : nil } : nil
+        // Today keeps its rows: Effort reads "in progress", which is information even with nothing else.
+        let isEmpty = showsAll && !isToday && values.isEmpty && sleep == nil && workouts == nil
+        return CalendarDayDetailModel(metrics: showsAll ? [.charge, .effort, .rest] : [metric],
+                                      values: values, isToday: isToday, sleepMinutes: sleep,
+                                      workoutCount: workouts, isEmpty: isEmpty)
+    }
+
+    /// Sleep as "7h 12m", the same wording as the Liquid Today sleep card.
+    static func sleepText(minutes: Double) -> String {
+        "\(Int(minutes) / 60)h \(Int(minutes) % 60)m"
     }
 }

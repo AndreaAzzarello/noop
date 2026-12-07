@@ -46,10 +46,7 @@ struct CalendarDaySheet: View {
     }
 
     private var title: String {
-        guard let d = CalendarMonthBuilder.date(month, day: cell.dayNumber, calendar: calendar) else { return cell.dayKey }
-        let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar,
-                                     timeZone: calendar.timeZone)
-        return d.formatted(style.weekday(.wide).day().month(.wide).year())
+        CalendarMonthBuilder.dayTitle(dayKey: cell.dayKey, calendar: calendar, locale: locale)
     }
 
     private func row(_ metric: CalendarMetric, key: String) -> some View {
@@ -62,7 +59,8 @@ struct CalendarDaySheet: View {
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Spacer(minLength: NoopMetrics.space2)
-                Text(valueText(metric, value))
+                Text(CalendarMonthBuilder.valueText(metric, value: value, isToday: cell.isToday,
+                                                    effortScale: effortScale, locale: locale))
                     .font(StrandFont.bodyNumber)
                     .foregroundStyle(value == nil ? StrandPalette.textTertiary : StrandPalette.textPrimary)
                     .multilineTextAlignment(.trailing)
@@ -80,18 +78,6 @@ struct CalendarDaySheet: View {
             ?? "\(CalendarView.title(metric)), \(String(localized: "No data", table: "Fork"))"))
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(Text("Opens the \(CalendarView.title(metric)) details.", tableName: "Fork"))
-    }
-
-    private func valueText(_ metric: CalendarMetric, _ value: Double?) -> String {
-        if metric == .effort, cell.isToday { return String(localized: "Effort in progress", table: "Fork") }
-        guard let value else { return String(localized: "No data", table: "Fork") }
-        switch metric {
-        case .effort:
-            let max = UnitFormatter.effortScaleMax(effortScale)
-            return "\(UnitFormatter.effortDisplay(value, scale: effortScale)) \(String(localized: "of \(max)"))"
-        default:
-            return (value / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
-        }
     }
 }
 
@@ -117,7 +103,7 @@ struct CalendarInfoSheet: View {
                 case .trends:
                     paragraph(Text("Tap a day to see its scores and open each metric.", tableName: "Fork"))
                 case .today:
-                    paragraph(Text("Tap a day to show it in Today.", tableName: "Fork"))
+                    paragraph(Text("Tap a day to see its details, then Show in Today.", tableName: "Fork"))
                 }
             }
             .padding(NoopMetrics.cardInnerPadding)
