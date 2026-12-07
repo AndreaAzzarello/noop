@@ -4908,6 +4908,20 @@ struct TodayView: View {
         // now), the reclamp's designed same-day end-extension, so the in-progress framing stays honest
         // without a query. Both key halves are captured HERE, before any await, so the snapshot at the tail
         // is keyed by the state this pass actually loaded for.
+        // The day THIS pass loads for, fixed at entry. A day swipe cancels the task, but its awaits still
+        // complete, and the reads below used to re-read the live offset after each one, so a pass that
+        // started for one day could write another day's numbers under the new header. These three locals
+        // shadow the properties of the same name for the whole pass; repo data and the refresh sequence stay
+        // live, and a refresh simply starts a new pass with a new snapshot. `isCurrent()` is the only place
+        // the live offset is read back and it gates the writes of day-keyed state: a pass for a day the
+        // screen has left stops there instead of overwriting the pass that replaced it. It deliberately
+        // ignores `Task.isCancelled`: a pass cancelled by a refresh on the SAME day still holds correct data
+        // for that day and finishes as it always did, so a burst of refreshes cannot leave every pass stopped.
+        let loadOffset = self.selectedDayOffset
+        let selectedDayOffset = loadOffset
+        let selectedDayKey = self.selectedDayKey
+        let selectedLogicalDay = self.selectedLogicalDay
+        func isCurrent() -> Bool { loadOffset == self.selectedDayOffset }
         let loadSeq = repo.refreshSeq
         let loadDayKey = selectedDayKey
         if repo.todayDayScopedLoadedSeq == loadSeq,
@@ -4960,6 +4974,7 @@ struct TodayView: View {
             todayValue: restByDay[selectedDayKey], lastDay: restSeries.last?.day,
             lastValue: restSeries.last?.value, isTodaySelected: selectedDayOffset == 0,
             todayKey: selectedDayKey)
+        guard isCurrent() else { return }
         restScore = restScoreLocal
 
         // Resolve the displayed score row, then map computed rows through durable input provenance so the
@@ -4984,6 +4999,7 @@ struct TodayView: View {
                 metricKey: "sleep_performance"
             )
         }
+        guard isCurrent() else { return }
         provenanceByMetric = provenance
         providerByMetric = providers
 
@@ -5015,6 +5031,7 @@ struct TodayView: View {
                 TrendPoint(date: Date(timeIntervalSince1970: TimeInterval(b.ts)), value: b.bpm,
                            segment: hrSegments[i])
             }
+        guard isCurrent() else { return }
         hrPoints = hrPointsLocal
         // The chart keeps plotting means; only the footer reads the samples behind them (#2032).
         hrDayMin = hrBucketsLocal.map(\.minBpm).min()
@@ -5027,6 +5044,7 @@ struct TodayView: View {
         // under its OWN fresh id, so a read pinned to the canonical "my-whoop" would drop the icon for a
         // re-added strap (the #904/#908 family). nil (no classed sample) hides the icon.
         let stepClassLocal = await repo.stepActivityClassLatest(from: windowStart, to: windowEndInclusive)
+        guard isCurrent() else { return }
         stepActivityClassToday = stepClassLocal
 
         // #860 item 1: the launch auto-land (#605/#739 "snap to the most recent data day when today is
@@ -5072,6 +5090,8 @@ struct TodayView: View {
         } else {
             liveStrainLocal = nil
         }
+        // One check covers this write and the axis below: no `await` sits between them.
+        guard isCurrent() else { return }
         liveTodayStrain = liveStrainLocal
         // Pin the chart axis to the loaded window, today midnight→now, a past day the full 24h, so
         // a gap (e.g. a morning the strap wasn't banking) shows as empty space, not a late start.
@@ -5101,6 +5121,7 @@ struct TodayView: View {
                 CachedSleepSession(startTs: span.start, endTs: span.end,
                                    efficiency: nil, restingHr: nil, avgHrv: nil, stagesJSON: nil)
             }
+        guard isCurrent() else { return }
         sleepToday = sleepTodayLocal
 
         // #932: snapshot everything just computed onto the long-lived `repo`, keyed by the (seq, day) this
@@ -5112,7 +5133,7 @@ struct TodayView: View {
         // skipping here costs nothing but a cache miss. The snapshot is built from the LOCALS captured at
         // each computation point, never from `@State` at tail time: a cancelled sibling pass's interleaved
         // `@State` writes (its awaits still complete) can therefore never leak into this pass's bank.
-        guard loadDayKey == selectedDayKey, !Task.isCancelled else { return }
+        guard loadDayKey == self.selectedDayKey, !Task.isCancelled else { return }
         repo.todayDayScopedCache = TodayDayScopedCache(
             restSpark: restSparkLocal,
             restScore: restScoreLocal,

@@ -17,4 +17,12 @@ final class LiquidLoadMemo {
         self.key = key
         finishedAt = now
     }
+
+    /// Forget the remembered load. A load writes its results progressively, so from the moment one starts
+    /// the screen no longer holds what the last finished key produced; if that load is then abandoned (a
+    /// swipe away and back), the old key must not vouch for the half-written state and skip the reload.
+    func invalidate() {
+        key = nil
+        finishedAt = .distantPast
+    }
 }
