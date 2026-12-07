@@ -1078,6 +1078,84 @@
         }
       }
     },
+    "%lld days with data" : {
+      "comment" : "Calendar month summary: how many days of the shown month have a value.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 day with data"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days with data"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 giorno con dati"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld giorni con dati"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Average %@" : {
+      "comment" : "Calendar month summary: the mean of the chosen metric over the month. The argument is the formatted value, such as 64% or 10.0 of 21.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Media %@"
+          }
+        }
+      }
+    },
+    "No data this month" : {
+      "comment" : "Calendar month summary for a month with no values at all.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data this month"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dato questo mese"
+          }
+        }
+      }
+    },
     "Tap a day to see its details, then Show in Today." : {
       "comment" : "Calendar legend, opened from the Today day picker: what tapping a day does.",
       "extractionState" : "manual",

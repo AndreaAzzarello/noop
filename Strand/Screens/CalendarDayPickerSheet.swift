@@ -52,17 +52,21 @@ struct CalendarDayPickerSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
+            VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
                 CalendarMonthPanel(index: index, calendar: calendar, todayKey: todayKey, effortScale: effortScale,
                                    shownMonth: $shownMonth, metric: $metric,
                                    selectedDayKey: previewKey,
                                    onSelectDay: pick,
                                    onToday: { choose(CalendarMonthBuilder.pickerDate(forDayKey: todayKey, calendar: calendar)) },
-                                   onInfo: { showsInfo = true })
+                                   onInfo: { showsInfo = true },
+                                   style: .roomy)
                 dayDetail
             }
             .padding(NoopMetrics.cardInnerPadding)
         }
+        // The button lives in a bottom inset, so the scroll content stops above it and its last row is never
+        // covered, at any text size.
+        .safeAreaInset(edge: .bottom, spacing: 0) { showInTodayBar }
         .background(StrandPalette.surfaceBase)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Choose a day", tableName: "Fork"))
@@ -82,16 +86,27 @@ struct CalendarDayPickerSheet: View {
                 dayKey: previewKey, title: title, effortScale: effortScale, locale: locale,
                 typeSize: typeSize)
                 .equatable()
-            if previewKey != shownKey {
-                Button {
-                    choose(CalendarMonthBuilder.pickerDate(forDayKey: previewKey, calendar: calendar))
-                } label: {
-                    Text("Show in Today", tableName: "Fork")
-                        .frame(minHeight: NoopMetrics.minTouchTarget)
-                }
-                .buttonStyle(NoopPrimaryButtonStyle())
-                .accessibilityLabel(Text("Show \(title) in Today", tableName: "Fork"))
+        }
+    }
+
+    /// The pinned "Show in Today" button, hidden while the previewed day is the one Today already shows.
+    @ViewBuilder
+    private var showInTodayBar: some View {
+        if let resolved, resolved.key == previewKey, previewKey != shownKey {
+            let title = CalendarMonthBuilder.dayTitle(dayKey: previewKey, calendar: calendar, locale: locale)
+            Button {
+                choose(CalendarMonthBuilder.pickerDate(forDayKey: previewKey, calendar: calendar))
+            } label: {
+                Text("Show in Today", tableName: "Fork")
+                    .frame(minHeight: NoopMetrics.minTouchTarget)
             }
+            .buttonStyle(NoopPrimaryButtonStyle())
+            .accessibilityLabel(Text("Show \(title) in Today", tableName: "Fork"))
+            .padding(.horizontal, NoopMetrics.cardInnerPadding)
+            .padding(.vertical, NoopMetrics.space3)
+            .frame(maxWidth: .infinity)
+            .background(StrandPalette.surfaceBase)
+            .overlay(alignment: .top) { Rectangle().fill(StrandPalette.hairline).frame(height: 1) }
         }
     }
 

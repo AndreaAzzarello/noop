@@ -297,11 +297,60 @@ enum CalendarMonthBuilder {
         }
     }
 
+    /// A month's headline for the calendar: how many of its days carry a value for `metric`, and the mean
+    /// of those values. Read from `index.byDay`, the same values the cells draw, so the line can never
+    /// disagree with the grid. Today's Effort is left out (the cell drops it, the day is still adding to it).
+    /// Under `all` there is no single value, so only the day count is given.
+    static func summary(month: CalendarYearMonth, index: CalendarIndex, metric: CalendarMetric,
+                        todayKey: String) -> CalendarMonthSummary {
+        var days = 0
+        var sum = 0.0
+        // Day keys past the month's length (the 31st of a 30-day month) are simply absent from the index.
+        for day in 1...31 {
+            let key = month.dayKey(day)
+            var values = index.values(for: key)
+            if key == todayKey { values.effort = nil }
+            if metric == .all {
+                if !values.isEmpty { days += 1 }
+            } else if let value = values.value(for: metric) {
+                days += 1
+                sum += value
+            }
+        }
+        return CalendarMonthSummary(daysWithData: days,
+                                    average: metric == .all || days == 0 ? nil : sum / Double(days))
+    }
+
+    /// The summary as one line: "Average 64% · 21 days with data" for a single metric, "21 days with data"
+    /// under "All", and "No data this month" for an empty month. The average is worded by `valueText`, so
+    /// Effort comes out on the user's own scale through `UnitFormatter`, never a hand conversion.
+    static func summaryText(_ summary: CalendarMonthSummary, metric: CalendarMetric, effortScale: EffortScale,
+                            locale: Locale, bundle: Bundle = .main) -> String {
+        guard summary.daysWithData > 0 else {
+            return String(localized: "No data this month", table: "Fork", bundle: bundle)
+        }
+        let count = summary.daysWithData
+        let days = String(localized: "\(count) days with data", table: "Fork", bundle: bundle, locale: locale)
+        guard let average = summary.average else { return days }
+        let value = valueText(metric, value: average, isToday: false, effortScale: effortScale,
+                              locale: locale, bundle: bundle)
+        let averageLine = String(localized: "Average \(value)", table: "Fork", bundle: bundle, locale: locale)
+        return "\(averageLine) · \(days)"
+    }
+
     /// Fill fraction 0...1 of a metric's ring. Effort divides by `StrainScorer.maxStrain`.
     static func fraction(_ value: Double, metric: CalendarMetric) -> Double {
         let top = metric == .effort ? StrainScorer.maxStrain : 100
         return min(max(value / top, 0), 1)
     }
+}
+
+/// One month's day count and mean for the calendar header (see `CalendarMonthBuilder.summary`).
+struct CalendarMonthSummary: Equatable {
+    /// Days of the month with a value for the chosen metric (under "All": with any value).
+    let daysWithData: Int
+    /// Mean on the stored 0-100 axis of the chosen metric, or nil under "All" and for a month with no data.
+    let average: Double?
 }
 
 /// What the Today day picker's detail shows for one day, resolved from values already in memory.

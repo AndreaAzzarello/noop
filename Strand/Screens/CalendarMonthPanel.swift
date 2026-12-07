@@ -77,6 +77,13 @@ final class CalendarIndexMemo {
     }
 }
 
+/// How much room the panel takes. `compact` is the Trends calendar and stays exactly as it was; `roomy` is
+/// Today's day picker: larger cells and rings, Today and the legend button in the header, a month summary
+/// line and a colour legend under the grid.
+enum CalendarPanelStyle {
+    case compact, roomy
+}
+
 /// One month of the Calendar with its header, metric tabs and footer.
 struct CalendarMonthPanel: View {
     let index: CalendarIndex
@@ -90,10 +97,18 @@ struct CalendarMonthPanel: View {
     let onSelectDay: (CalendarCell) -> Void
     let onToday: () -> Void
     let onInfo: () -> Void
+    var style: CalendarPanelStyle = .compact
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.locale) private var locale
     @State private var cache = CalendarMonthCache()
+
+    private var isRoomy: Bool { style == .roomy }
+    private var cellHeight: CGFloat { isRoomy ? NoopMetrics.calendarCellHeightRoomy : NoopMetrics.calendarCellHeight }
+    private var markDiameter: CGFloat {
+        isRoomy ? NoopMetrics.calendarStackedRingDiameterRoomy : NoopMetrics.calendarStackedRingDiameter
+    }
+    private var markStroke: CGFloat { isRoomy ? NoopMetrics.calendarRingStrokeRoomy : NoopMetrics.calendarRingStroke }
 
     private var range: ClosedRange<CalendarYearMonth> {
         CalendarMonthBuilder.monthRange(earliestDay: index.earliestDay, todayKey: todayKey,
@@ -102,8 +117,10 @@ struct CalendarMonthPanel: View {
     private var month: CalendarYearMonth { shownMonth.map { min(max($0, range.lowerBound), range.upperBound) } ?? range.upperBound }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.sectionGap) {
-            monthHeader
+        // Reading order for VoiceOver follows the tree: header, month summary, filter, grid, legend.
+        VStack(alignment: .leading, spacing: isRoomy ? NoopMetrics.cardInnerSpacing : NoopMetrics.sectionGap) {
+            if isRoomy { roomyHeader } else { monthHeader }
+            if isRoomy { summaryLine }
             SegmentedPillControl(CalendarMetric.allCases, selection: $metric,
                                  adaptsToAvailableWidth: true, label: CalendarView.title)
             NoopCard {
@@ -113,7 +130,11 @@ struct CalendarMonthPanel: View {
                 }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-            footer
+            if isRoomy {
+                if metric == .all { legend }
+            } else {
+                footer
+            }
         }
     }
 
@@ -135,6 +156,101 @@ struct CalendarMonthPanel: View {
                     arrows
                 }
             }
+        }
+    }
+
+    /// The roomy header: month menu, Today, the legend button and the month arrows. One row while it
+    /// fits; then the month on its own line with the rest under it; then, at the largest text sizes, each
+    /// group on its own line so nothing is clipped. Every layout keeps the same reading order.
+    private var roomyHeader: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: NoopMetrics.space2) {
+                monthMenu.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: NoopMetrics.space2)
+                todayButton
+                infoButton
+                arrows
+            }
+            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                monthMenu
+                HStack(spacing: NoopMetrics.space2) {
+                    todayButton
+                    infoButton
+                    Spacer(minLength: NoopMetrics.space2)
+                    arrows
+                }
+            }
+            VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+                monthMenu
+                HStack(spacing: NoopMetrics.space2) {
+                    todayButton
+                    infoButton
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: NoopMetrics.space2) {
+                    Spacer(minLength: 0)
+                    arrows
+                }
+            }
+        }
+    }
+
+    /// Selects today (Today's own picker closes on it). A text button at least 44 pt each way, never
+    /// truncated: at large sizes the header moves it to another line instead.
+    private var todayButton: some View {
+        Button { onToday() } label: {
+            Text("Today")
+                .font(StrandFont.headline)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, NoopMetrics.space2)
+                .frame(minWidth: NoopMetrics.minTouchTarget, minHeight: NoopMetrics.minTouchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(todayIsDisabled ? StrandPalette.textTertiary : StrandPalette.accent)
+        .disabled(todayIsDisabled)
+    }
+
+    /// The month's headline from the values already behind the grid, in the chosen filter's metric.
+    private var summaryLine: some View {
+        let summary = CalendarMonthBuilder.summary(month: month, index: index, metric: metric, todayKey: todayKey)
+        return Text(CalendarMonthBuilder.summaryText(summary, metric: metric, effortScale: effortScale, locale: locale))
+            .font(StrandFont.caption)
+            .foregroundStyle(StrandPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What the three rings are, shown under the grid for "All": the same order as the stacked mark, outside
+    /// in. It reads as one VoiceOver element with the legend sheet's own sentence.
+    private var legend: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: NoopMetrics.space3) {
+                legendItem(.charge, StrandPalette.chargeColor)
+                legendItem(.effort, StrandPalette.effortColor)
+                legendItem(.rest, StrandPalette.restColor)
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: NoopMetrics.space1) {
+                legendItem(.charge, StrandPalette.chargeColor)
+                legendItem(.effort, StrandPalette.effortColor)
+                legendItem(.rest, StrandPalette.restColor)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("All shows three rings: Charge outside, Effort in the middle, Rest inside. A missing ring means that score is missing for the day.", tableName: "Fork"))
+    }
+
+    private func legendItem(_ metric: CalendarMetric, _ color: Color) -> some View {
+        HStack(spacing: NoopMetrics.space1 + NoopMetrics.spaceHalf) {
+            Circle()
+                .fill(color)
+                .frame(width: NoopMetrics.space2, height: NoopMetrics.space2)
+            Text(CalendarView.title(metric))
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -224,7 +340,7 @@ struct CalendarMonthPanel: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
         return LazyVGrid(columns: columns, spacing: NoopMetrics.space1) {
             ForEach(0..<shown.leadingBlanks, id: \.self) { i in
-                Color.clear.frame(height: NoopMetrics.calendarCellHeight).id("blank-\(i)")
+                Color.clear.frame(height: cellHeight).id("blank-\(i)")
             }
             ForEach(shown.cells) { cell in
                 dayCell(cell, month: shown.month)
@@ -264,22 +380,23 @@ struct CalendarMonthPanel: View {
             cell: cell, month: month, metric: metric, calendar: calendar, locale: locale, effortScale: effortScale)
         return VStack(spacing: NoopMetrics.spaceHalf) {
             Text("\(cell.dayNumber)")
-                .font(StrandFont.captionNumber)
-                .foregroundStyle(cell.isToday ? StrandPalette.goldDeepText : StrandPalette.textSecondary)
+                .font(isRoomy ? StrandFont.bodyNumber : StrandFont.captionNumber)
+                .foregroundStyle(cell.isToday ? StrandPalette.goldDeepText
+                                 : (isRoomy ? StrandPalette.textPrimary : StrandPalette.textSecondary))
                 .padding(.horizontal, NoopMetrics.space1 + NoopMetrics.spaceHalf)
                 .background {
                     if cell.isToday { Capsule().fill(StrandPalette.accent) }
                 }
-            CalendarCellMark(values: cell.values, metric: metric)
+            CalendarCellMark(values: cell.values, metric: metric, diameter: markDiameter, stroke: markStroke)
         }
-        .frame(maxWidth: .infinity, minHeight: NoopMetrics.calendarCellHeight)
+        .frame(maxWidth: .infinity, minHeight: cellHeight)
         .background {
             if isSelected {
                 RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous)
                     .fill(StrandPalette.surfaceOverlay)
                     .overlay {
                         RoundedRectangle(cornerRadius: NoopMetrics.space2, style: .continuous)
-                            .strokeBorder(StrandPalette.accent, lineWidth: 1.5)
+                            .strokeBorder(StrandPalette.accent, lineWidth: isRoomy ? 2 : 1.5)
                     }
             }
         }
@@ -308,15 +425,20 @@ struct CalendarMonthPanel: View {
             .foregroundStyle(todayIsDisabled ? StrandPalette.textTertiary : StrandPalette.accent)
             .disabled(todayIsDisabled)
             Spacer()
-            Button { onInfo() } label: {
-                Image(systemName: "info.circle")
-                    .font(StrandFont.headline)
-                    .frame(width: NoopMetrics.minTouchTarget, height: NoopMetrics.minTouchTarget)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(StrandPalette.textSecondary)
-            .accessibilityLabel(Text("About the calendar", tableName: "Fork"))
+            infoButton
         }
+    }
+
+    /// Opens the calendar legend. Shared by the compact footer and the roomy header.
+    private var infoButton: some View {
+        Button { onInfo() } label: {
+            Image(systemName: "info.circle")
+                .font(StrandFont.headline)
+                .frame(width: NoopMetrics.minTouchTarget, height: NoopMetrics.minTouchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(StrandPalette.textSecondary)
+        .accessibilityLabel(Text("About the calendar", tableName: "Fork"))
     }
 }

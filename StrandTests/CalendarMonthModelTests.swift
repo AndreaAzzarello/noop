@@ -316,6 +316,56 @@ final class CalendarMonthModelTests: XCTestCase {
         XCTAssertEqual(CalendarDayDetailModel.sleepText(minutes: 480), "8h 0m")
     }
 
+    private func summaryIndex() -> CalendarIndex {
+        var a = CalendarDayValues(); a.charge = 60; a.effort = 40
+        var b = CalendarDayValues(); b.charge = 70; b.effort = 60
+        var c = CalendarDayValues(); c.rest = 80
+        var other = CalendarDayValues(); other.charge = 10
+        return CalendarIndex(byDay: ["2026-11-03": a, "2026-11-10": b, "2026-11-30": c, "2026-10-31": other],
+                             earliestDay: "2026-10-31", revision: 0)
+    }
+
+    func testMonthSummaryCountsAndAveragesTheShownMonthOnly() {
+        let nov = CalendarYearMonth(year: 2026, month: 11)
+        let index = summaryIndex()
+        func s(_ metric: CalendarMetric, today: String = "2026-12-07") -> CalendarMonthSummary {
+            CalendarMonthBuilder.summary(month: nov, index: index, metric: metric, todayKey: today)
+        }
+        XCTAssertEqual(s(.charge), CalendarMonthSummary(daysWithData: 2, average: 65))
+        XCTAssertEqual(s(.effort), CalendarMonthSummary(daysWithData: 2, average: 50))
+        XCTAssertEqual(s(.rest), CalendarMonthSummary(daysWithData: 1, average: 80))
+        // "All" counts a day once if it has any value, and gives no average.
+        XCTAssertEqual(s(.all), CalendarMonthSummary(daysWithData: 3, average: nil))
+        // Today's Effort is dropped, as in the cell; its other values still count.
+        XCTAssertEqual(s(.effort, today: "2026-11-10"), CalendarMonthSummary(daysWithData: 1, average: 40))
+        XCTAssertEqual(s(.charge, today: "2026-11-10"), CalendarMonthSummary(daysWithData: 2, average: 65))
+        // A month with nothing.
+        XCTAssertEqual(CalendarMonthBuilder.summary(month: CalendarYearMonth(year: 2026, month: 9), index: index,
+                                                    metric: .charge, todayKey: "2026-12-07"),
+                       CalendarMonthSummary(daysWithData: 0, average: nil))
+    }
+
+    func testMonthSummaryTextWording() throws {
+        let en = try bundle("en"), it = try bundle("it")
+        let locEn = Locale(identifier: "en"), locIt = Locale(identifier: "it")
+        func text(_ s: CalendarMonthSummary, _ metric: CalendarMetric, _ scale: EffortScale = .hundred,
+                  _ loc: Locale = Locale(identifier: "en"), _ b: Bundle? = nil) -> String {
+            CalendarMonthBuilder.summaryText(s, metric: metric, effortScale: scale, locale: loc, bundle: b ?? en)
+        }
+        XCTAssertEqual(text(.init(daysWithData: 21, average: nil), .all), "21 days with data")
+        XCTAssertEqual(text(.init(daysWithData: 1, average: nil), .all), "1 day with data")
+        XCTAssertEqual(text(.init(daysWithData: 0, average: nil), .all), "No data this month")
+        XCTAssertEqual(text(.init(daysWithData: 2, average: 65), .charge), "Average 65% · 2 days with data")
+        XCTAssertEqual(text(.init(daysWithData: 21, average: nil), .all, .hundred, locIt, it), "21 giorni con dati")
+        XCTAssertEqual(text(.init(daysWithData: 1, average: nil), .all, .hundred, locIt, it), "1 giorno con dati")
+        XCTAssertEqual(text(.init(daysWithData: 0, average: nil), .all, .hundred, locIt, it), "Nessun dato questo mese")
+        XCTAssertEqual(text(.init(daysWithData: 2, average: 65), .charge, .hundred, locIt, it), "Media 65% · 2 giorni con dati")
+        // The Effort mean goes through valueText, so it is on the user's scale.
+        let whoop = CalendarMonthBuilder.valueText(.effort, value: 47.6, isToday: false, effortScale: .whoop, locale: locEn, bundle: en)
+        XCTAssertEqual(text(.init(daysWithData: 3, average: 47.6), .effort, .whoop), "Average \(whoop) · 3 days with data")
+        XCTAssertEqual(whoop, "10.0 of 21")
+    }
+
     func testValueTextWording() throws {
         let en = try bundle("en"), it = try bundle("it")
         let locEn = Locale(identifier: "en"), locIt = Locale(identifier: "it")

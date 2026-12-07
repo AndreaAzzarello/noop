@@ -64,17 +64,23 @@ struct CalendarStackedRings: View {
 struct CalendarCellMark: View {
     let values: CalendarDayValues
     let metric: CalendarMetric
+    /// The mark's frame and ring stroke. The defaults are the compact grid's (Trends); the roomy calendar
+    /// passes its larger size and heavier stroke.
+    var diameter: CGFloat = NoopMetrics.calendarStackedRingDiameter
+    var stroke: CGFloat = NoopMetrics.calendarRingStroke
 
     var body: some View {
         switch metric {
         case .all:
-            CalendarStackedRings(values: values)
+            CalendarStackedRings(values: values, diameter: diameter, stroke: stroke)
         case .charge, .effort, .rest:
             let value = values.value(for: metric)
+            // A single ring sits inside the same frame as the stacked mark, a fixed inset smaller.
+            let inset = NoopMetrics.calendarStackedRingDiameter - NoopMetrics.calendarRingDiameter
             CalendarRing(fraction: value.map { CalendarMonthBuilder.fraction($0, metric: metric) },
-                         color: Self.color(metric, value: value))
-                .frame(width: NoopMetrics.calendarStackedRingDiameter,
-                       height: NoopMetrics.calendarStackedRingDiameter)
+                         color: Self.color(metric, value: value),
+                         diameter: diameter - inset, stroke: stroke)
+                .frame(width: diameter, height: diameter)
         }
     }
 

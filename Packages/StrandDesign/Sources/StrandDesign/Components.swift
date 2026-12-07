@@ -106,6 +106,11 @@ public enum NoopMetrics {
     public static let calendarStackedRingDiameter: CGFloat = 30
     public static let calendarRingStroke: CGFloat = 3
     public static let calendarRingGap: CGFloat = 1
+    /// The roomy calendar (Today's day picker): a taller cell, a larger mark and a heavier stroke. A column
+    /// is 44 pt wide on the narrowest supported phone, so 36 pt leaves a margin of 4 pt either side.
+    public static let calendarCellHeightRoomy: CGFloat = 62
+    public static let calendarStackedRingDiameterRoomy: CGFloat = 36
+    public static let calendarRingStrokeRoomy: CGFloat = 4
 }
 
 // MARK: - Screen padding
