@@ -4863,6 +4863,8 @@ struct TodayView: View {
         provenanceByMetric = c.provenanceByMetric
         providerByMetric = c.providerByMetric
         hrPoints = c.hrPoints
+        hrDayMin = c.hrDayMin
+        hrDayMax = c.hrDayMax
         stepActivityClassToday = c.stepActivityClassToday
         liveTodayStrain = c.liveTodayStrain
         hrZoomDomain = Self.reclampHrZoom(hrZoomDomain, oldAxis: hrAxis, newAxis: c.hrAxis)
@@ -5034,8 +5036,10 @@ struct TodayView: View {
         guard isCurrent() else { return }
         hrPoints = hrPointsLocal
         // The chart keeps plotting means; only the footer reads the samples behind them (#2032).
-        hrDayMin = hrBucketsLocal.map(\.minBpm).min()
-        hrDayMax = hrBucketsLocal.map(\.maxBpm).max()
+        let hrDayMinLocal = hrBucketsLocal.map(\.minBpm).min()
+        let hrDayMaxLocal = hrBucketsLocal.map(\.maxBpm).max()
+        hrDayMin = hrDayMinLocal
+        hrDayMax = hrDayMaxLocal
 
         // #316 / @63, the selected day's representative activity class for the Steps tile icon. Reads the
         // day's step samples (now carrying `activityClass` after the v19 column) and takes the LAST non-nil
@@ -5140,6 +5144,8 @@ struct TodayView: View {
             provenanceByMetric: provenance,
             providerByMetric: providers,
             hrPoints: hrPointsLocal,
+            hrDayMin: hrDayMinLocal,
+            hrDayMax: hrDayMaxLocal,
             stepActivityClassToday: stepClassLocal,
             liveTodayStrain: liveStrainLocal,
             hrAxis: newAxis,
@@ -5502,6 +5508,10 @@ struct TodayDayScopedCache {
     let provenanceByMetric: [String: String]
     let providerByMetric: [String: ScoreInputProvider]
     let hrPoints: [TrendPoint]
+    /// The day's HR extremes behind the chart's footer. They belong with `hrPoints`: a restore that put the
+    /// points back without them left the previous day's min/max under the restored day's curve.
+    let hrDayMin: Double?
+    let hrDayMax: Double?
     let stepActivityClassToday: Int?
     let liveTodayStrain: Double?
     let hrAxis: ClosedRange<Date>
