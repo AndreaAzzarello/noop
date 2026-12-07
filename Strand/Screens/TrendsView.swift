@@ -669,7 +669,7 @@ struct TrendsView: View {
         // own rich labels (title + chart series + footer stats) are surfaced by the link's button element,
         // with a hint that a tap opens the detail.
         NavigationLink(value: TabRoute.metric("recovery")) { card }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(TapOnlyPressStyle.liquid)
             .accessibilityHint(Text(String(localized: "Opens the full Charge metric.")))
     }
 
@@ -779,7 +779,7 @@ struct TrendsView: View {
         // Each small-multiple taps through to its own metric detail (like Today's cards / Explore's rows),
         // with the liquid press settle. The chart itself is left uncluttered — no vessel over it (task).
         NavigationLink(value: TabRoute.metric(metricKey)) { card }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(TapOnlyPressStyle.liquid)
             .accessibilityHint(Text(String(localized: "Opens the full \(accessibilityTitle) metric.")))
     }
 
@@ -818,7 +818,7 @@ struct TrendsView: View {
         }
         // The card stays as it was and becomes the entry to the monthly calendar.
         return NavigationLink(value: TabRoute.calendar) { card }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(TapOnlyPressStyle.liquid)
             .accessibilityHint(Text("Opens the monthly calendar.", tableName: "Fork"))
     }
 

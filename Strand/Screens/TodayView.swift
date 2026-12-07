@@ -2219,7 +2219,7 @@ struct TodayView: View {
                         .background(NoopPanelSurface(cornerRadius: 14))
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapOnlyPressStyle.plain)
                     .accessibilityLabel("How Charge is calculated. The method behind the score.")
                 }
                 .padding(NoopMetrics.screenPadding)
@@ -2466,7 +2466,7 @@ struct TodayView: View {
                 ForEach(cards) { card in
                     if let route = card.route {
                         NavigationLink(value: route) { hostedCard(for: card) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(TapOnlyPressStyle.plain)
                     } else {
                         hostedCard(for: card)
                     }
@@ -2799,7 +2799,7 @@ struct TodayView: View {
         NavigationLink(value: route) {
             pinnedCardRowBody(icon: icon, tint: tint, title: title, subtitle: subtitle, value: value)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyPressStyle.plain)
     }
 
     /// The same row, but it runs `action` instead of pushing a route (#1862).
@@ -2812,7 +2812,7 @@ struct TodayView: View {
         Button(action: action) {
             pinnedCardRowBody(icon: icon, tint: tint, title: title, subtitle: subtitle, value: value)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyPressStyle.plain)
     }
 
     @ViewBuilder
@@ -3021,7 +3021,7 @@ struct TodayView: View {
         Group {
             if let route {
                 NavigationLink(value: route) { metricRowBody(icon, label, value, unit, tint, linked: true) }
-                    .buttonStyle(LiquidPressStyle())
+                    .buttonStyle(TapOnlyPressStyle.liquid)
             } else {
                 metricRowBody(icon, label, value, unit, tint, linked: false)
             }
@@ -3297,14 +3297,14 @@ struct TodayView: View {
                 NavigationLink(value: detailRoute) {
                     ring().contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapOnlyPressStyle.plain)
                 .accessibilityLabel(Self.domainDetailAccessibilityLabel(domain))
                 .accessibilityAddTraits(.isButton)
             } else if let onOpenBreakdown {
                 Button(action: onOpenBreakdown) {
                     ring().contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapOnlyPressStyle.plain)
                 .accessibilityLabel(Self.domainLabel(domain))
                 .accessibilityHint("See what shaped your Charge")
                 .accessibilityAddTraits(.isButton)
@@ -4200,7 +4200,7 @@ struct TodayView: View {
                         }
                         // The Workouts list's own rows use this, not .plain: it is the iOS twin of
                         // Android's liquidPress, so the tile settles inward on press on both platforms.
-                        .buttonStyle(LiquidPressStyle())
+                        .buttonStyle(TapOnlyPressStyle.liquid)
                     }
                 }
             }

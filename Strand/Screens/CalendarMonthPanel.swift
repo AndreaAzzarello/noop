@@ -251,7 +251,7 @@ struct CalendarMonthPanel: View {
             dayCellContent(cell, month: month)
         } else {
             Button { onSelectDay(cell) } label: { dayCellContent(cell, month: month) }
-                .buttonStyle(.plain)
+                .buttonStyle(TapOnlyPressStyle.plain)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint(selectedDayKey == nil ? Text(verbatim: "")
                                    : Text("Shows this day in Today", tableName: "Fork"))

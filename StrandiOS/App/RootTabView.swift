@@ -701,7 +701,7 @@ private struct MoreRow: View {
                     .padding(.leading, 16)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyPressStyle.plain)
     }
 }
 
