@@ -252,8 +252,10 @@ final class DexcomGlucoseStoreTests: DexcomTestCase {
         let error = await store.link(username: "publisher", password: "pw", region: .ous)
         XCTAssertNil(error)
         func probe() -> [String: Int] {
-            counters.snapshot().values.reduce(into: [:]) { acc, hour in
-                for key in ["dexcomCatchUpRows", "dexcomCatchUpSpanMin"] { if let v = hour[key] { acc[key] = v } }
+            // Hours oldest first, as `report` folds them: the third answer lands in the next hour (23:03 UTC),
+            // and a Dictionary's own order is random per process.
+            counters.snapshot().sorted { $0.key < $1.key }.reduce(into: [:]) { acc, entry in
+                for key in ["dexcomCatchUpRows", "dexcomCatchUpSpanMin"] { if let v = entry.value[key] { acc[key] = v } }
             }
         }
         XCTAssertTrue(probe().isEmpty, "the link's own request is not a catch-up")
