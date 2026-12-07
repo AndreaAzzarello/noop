@@ -61,6 +61,11 @@ final class IntelligenceEngine: ObservableObject {
     /// the very next pass cannot re-arm a second time (the Android twin is hard-bounded to exactly one
     /// re-pass; this mirrors it). Reset by any pass whose heal finds nothing, restoring the budget.
     private var healRearmedThisCycle = false
+    /// fork-perf: TEMP: what the previous pass's sleep heal was a function of, and whether it removed nothing; and the
+    /// manual-workout rescore attempts that did not improve a row. Both only feed counters, never a decision.
+    private var healMeasureLast: HealInputsSignature?
+    private var healMeasureLastDroppedNothing = false
+    private var manualRepeatTracker = ManualRescoreRepeatTracker()
 
     /// #1005 BATTERY: in-memory per-day reuse for `analyzeRecent`'s pass-1 loop, keyed by day → (per-day
     /// cache key, the scored `DayScan`). On a heavy user (21 nights, ~178 k HR rows/night, a 1.26 GB store)
@@ -3112,12 +3117,15 @@ final class IntelligenceEngine: ObservableObject {
             return "[\(s.startTs) -> \(s.endTs)] min=\((s.endTs - s.effectiveStartTs) / 60) segs=\(segs) json=\(json.utf8.count)"
         }
         var healDropped: [CachedSleepSession] = []
+        let forkHealStart = Date() // fork-perf: TEMP
+        var forkHealable: [String: [CachedSleepSession]] = [:] // fork-perf: TEMP
         for healId in healDeviceIds {
             let storedSessions = (try? await store.sleepSessions(deviceId: healId, from: windowStart,
                                                                  to: now, limit: 4000)) ?? []
             let healable = storedSessions.filter {
                 (oldestDay...newestDay).contains(AnalyticsEngine.dayString($0.endTs, offsetSec: tzOffset))
             }
+            forkHealable[healId] = healable // fork-perf: TEMP
             let witness = SleepSessionDedup.healWitness(for: healId, computedId: computedId, keptStarts: keptStarts)
             let sweep = SleepSessionDedup.dedupe(healable, freshStarts: witness)
             for stale in sweep.dropped {
@@ -3129,6 +3137,23 @@ final class IntelligenceEngine: ObservableObject {
                 }
             }
             healDropped.append(contentsOf: sweep.dropped)
+        }
+        // fork-perf: TEMP: would this sweep have been skippable, i.e. the same inputs as the previous pass and that pass
+        // removed nothing? Measure only: the sweep above ran regardless and nothing reads this result.
+        do {
+            let counters = ForkEnergyCounters.shared
+            counters.note(.rescoreHealLoopMs, by: max(0, Int(Date().timeIntervalSince(forkHealStart) * 1000)))
+            let current = HealInputsSignature.make(deviceIds: healDeviceIds, sessionsByDevice: forkHealable,
+                                                   keptStarts: keptStarts, oldestDay: oldestDay, newestDay: newestDay)
+            switch HealSkipMeasure.verdict(previous: healMeasureLast, previousDroppedNothing: healMeasureLastDroppedNothing,
+                                           current: current, backfilledIsEmpty: backfilledByDevice.isEmpty) {
+            case .skippable: counters.note(.rescoreHealSkippable)
+            case .sessionsChanged: counters.note(.rescoreHealNeeded); counters.note(.rescoreHealSessionsChanged)
+            case .witnessChanged: counters.note(.rescoreHealNeeded); counters.note(.rescoreHealWitnessChanged)
+            case .first, .priorDropped, .backfilled: counters.note(.rescoreHealNeeded)
+            }
+            healMeasureLast = current
+            healMeasureLastDroppedNothing = healDropped.isEmpty
         }
         // #1284: log the sweep ALWAYS, even at zero removals — a heal that collapsed rows was previously
         // silent (the line below only fired on a non-empty drop), so from the strap log alone it was
@@ -3389,6 +3414,8 @@ final class IntelligenceEngine: ObservableObject {
                                        effortMethod: StrainScorer.Method = .edwards) async {
         let now = Int(Date().timeIntervalSince1970)
         let since = now - 14 * 86_400
+        let forkManualStart = Date() // fork-perf: TEMP
+        defer { ForkEnergyCounters.shared.note(.rescoreManualMs, by: max(0, Int(Date().timeIntervalSince(forkManualStart) * 1000))) } // fork-perf: TEMP
         // A manual workout is saved under the ACTIVE strap's id (`Repository.saveManualWorkout`) and a 5/MG banks
         // its HR there too, while this engine's `deviceId` is the canonical "my-whoop". Reading only the canonical
         // id never found such a row or its HR, so its kcal stayed nil while the detail view (which reads the
@@ -3403,6 +3430,8 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
         let hrMax = Double(profile.hrMax)
+        manualRepeatTracker.prune(keeping: Set(candidates.map { // fork-perf: TEMP
+            ManualRescoreRepeatTracker.rowKey(owner: $0.owner, startTs: $0.row.startTs, sport: $0.row.sport) }))
         var updated: [String: [WorkoutRow]] = [:]
         var eligible = 0, scoredCount = 0
         // A manual row is eligible when it looks under-scored (negligible kcal, #137) OR it's missing strain (the
@@ -3416,12 +3445,24 @@ final class IntelligenceEngine: ObservableObject {
                 lists.append((try? await store.hrSamples(deviceId: id, from: row.startTs, to: row.endTs, limit: 20_000)) ?? [])
             }
             let samples = ManualWorkoutRescore.mergeFirstWins(lists)
-            guard let s = ManualWorkoutRescore.scored(windowSamples: samples, profile: up, hrMax: hrMax,
-                                                      restingHR: restingHR,
-                                                      effortMethod: effortMethod),
-                  ManualWorkoutRescore.improves(s, over: row.energyKcal, currentStrain: row.strain,
-                                                allowStrainOnlyFill: true)
-            else { continue }
+            let scoredResult = ManualWorkoutRescore.scored(windowSamples: samples, profile: up, hrMax: hrMax,
+                                                           restingHR: restingHR,
+                                                           effortMethod: effortMethod)
+            let didImprove = scoredResult.map {
+                ManualWorkoutRescore.improves($0, over: row.energyKcal, currentStrain: row.strain,
+                                              allowStrainOnlyFill: true)
+            } ?? false
+            // fork-perf: TEMP: was this attempt identical to the last one that did not improve this row? Measure only.
+            let forkObservation = manualRepeatTracker.attempt(
+                rowKey: ManualRescoreRepeatTracker.rowKey(owner: owner, startTs: row.startTs, sport: row.sport),
+                signature: ManualRescoreRepeatTracker.signature(
+                    samples: samples, startTs: row.startTs, endTs: row.endTs, energyKcal: row.energyKcal,
+                    strain: row.strain, restingHR: restingHR, hrMax: hrMax, effortMethod: "\(effortMethod)",
+                    profileKey: up.cacheKey),
+                improved: didImprove)
+            ForkEnergyCounters.shared.note(.rescoreManualEligible)
+            ForkEnergyCounters.shared.note(forkObservation == .repeatAttempt ? .rescoreManualRepeat : .rescoreManualFresh)
+            guard didImprove, let s = scoredResult else { continue }
             scoredCount += 1
             // Never lower a summed kcal: only take the recomputed kcal when it genuinely beats the stored
             // value; a strain-only fill (merged row) keeps the existing summed energyKcal.

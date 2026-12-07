@@ -248,6 +248,16 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // nights whose raw inputs were unchanged, how many came out identical, how many differed, and how many could not be
         // compared (new data, or no earlier entry). Measure only: nothing reuses the old values.
         case rescoreHabitualDrop, rescoreHabitualDaysSame, rescoreHabitualDaysChanged, rescoreHabitualDaysUnattributable // fork-perf: TEMP
+        // fork-perf: TEMP: the banked-sleep heal (#899). Per pass: whether its inputs (stored sessions, bank-recency witness,
+        // device ids, day window) equalled the previous pass's AND that pass removed nothing, so the sweep would have been a
+        // no-op (skippable), or not (needed), and for the "needed" ones whether the stored sessions or only the witness moved.
+        // `rescoreHealLoopMs` is the sweep loop's wall time (reads, dedup, deletes), without the refresh around it.
+        case rescoreHealSkippable, rescoreHealNeeded, rescoreHealSessionsChanged, rescoreHealWitnessChanged // fork-perf: TEMP
+        case rescoreHealLoopMs // fork-perf: TEMP
+        // fork-perf: TEMP: the manual-workout rescore (#137). Wall ms of the whole call, the rows it found eligible, and how
+        // many of those attempts repeated the last one that did not improve the row (same stored row, same heart rate in its
+        // window, same scoring inputs) against attempts with something new.
+        case rescoreManualMs, rescoreManualEligible, rescoreManualRepeat, rescoreManualFresh // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
