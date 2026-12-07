@@ -45,17 +45,17 @@ struct TestCentreView: View {
 
     // WHOOP 5/MG developer controls. These use the same persisted keys as the former Settings card;
     // moving the UI does not reset an opt-in or lose the ability to undo a persistent strap write.
-    @AppStorage(PuffinExperiment.defaultsKey) private var puffinExperiments = false
-    @AppStorage(PuffinFrameRecorder.enabledKey) private var puffinCapture = false
-    @AppStorage(PuffinExperiment.deepDataKey) private var deepDataEnabled = false
-    @AppStorage(PuffinExperiment.broadcastHrKey) private var broadcastHrEnabled = false
-    @AppStorage(PuffinExperiment.ecgRawDataKey) private var ecgRawDataEnabled = false
+    @ScopedAppStorage(PuffinExperiment.defaultsKey) private var puffinExperiments = false
+    @ScopedAppStorage(PuffinFrameRecorder.enabledKey) private var puffinCapture = false
+    @ScopedAppStorage(PuffinExperiment.deepDataKey) private var deepDataEnabled = false
+    @ScopedAppStorage(PuffinExperiment.broadcastHrKey) private var broadcastHrEnabled = false
+    @ScopedAppStorage(PuffinExperiment.ecgRawDataKey) private var ecgRawDataEnabled = false
 
     /// The strap model the user last picked, the same key SettingsView's showFiveMGControls gate reads.
-    @AppStorage("selectedWhoopModel") private var selectedWhoopModelRaw = WhoopModel.whoop4.rawValue
+    @ScopedAppStorage("selectedWhoopModel") private var selectedWhoopModelRaw = WhoopModel.whoop4.rawValue
 
     // #polar-debug: the Polar strap-identity diagnostic toggle. Only rendered when a Polar strap is paired.
-    @AppStorage(AppModel.polarDebugLoggingKey) private var polarDebugLogging = false
+    @ScopedAppStorage(AppModel.polarDebugLoggingKey) private var polarDebugLogging = false
 
     /// The model NOOP auto-detects for a PAIRED Polar strap, from its stored advertised name (no live
     /// connection needed) — e.g. "Polar H10 identified — PMD ecg,acc; HRV via standard R-R". `nil` when no
@@ -66,9 +66,9 @@ struct TestCentreView: View {
     }
 
     // #1284 residual 3: experimental Oura 0x49-onset keying, only offered when an Oura ring is paired.
-    @AppStorage(AppModel.ouraOnsetKeyingKey) private var ouraOnsetKeying = false
+    @ScopedAppStorage(AppModel.ouraOnsetKeyingKey) private var ouraOnsetKeying = false
     // Packed-notification A/B: the official app's SetNotification mask `ff` vs NOOP's `3f`, next connect.
-    @AppStorage(AppModel.ouraNotifyMaskFullKey) private var ouraNotifyMaskFull = false
+    @ScopedAppStorage(AppModel.ouraNotifyMaskFullKey) private var ouraNotifyMaskFull = false
     private var ouraPaired: Bool { model.deviceRegistry?.devices.contains { $0.brand == "Oura" } ?? false }
 
     /// The profile the 0x20 write experiment prefills from. Values are OVERRIDABLE in the field below:
@@ -146,8 +146,8 @@ struct TestCentreView: View {
     // Section 4: Experimental algorithms. Bound to the SAME PuffinExperiment keys the Android card writes, so
     // the platforms stay in lockstep. The PPG-HR sub-lag interpolation variant and the HRV-readiness readout,
     // both default OFF.
-    @AppStorage(PuffinExperiment.ppgHrSubLagInterpKey) private var ppgHrSubLagInterpEnabled = false
-    @AppStorage(PuffinExperiment.hrvReadinessKey) private var hrvReadinessEnabled = false
+    @ScopedAppStorage(PuffinExperiment.ppgHrSubLagInterpKey) private var ppgHrSubLagInterpEnabled = false
+    @ScopedAppStorage(PuffinExperiment.hrvReadinessKey) private var hrvReadinessEnabled = false
 
     /// True when the connected strap is a 5/MG, so the 5/MG experimental block shows. Mirrors the
     /// SettingsView gate (#22): a confident 4.0 owner never sees controls that cannot touch their strap.
@@ -219,7 +219,8 @@ struct TestCentreView: View {
                 let modes = TestCentreLayout.visibleModes(is5MG: is5MG)
                 ForEach(Array(modes.enumerated()), id: \.element.id) { idx, mode in
                     if idx > 0 { Divider().overlay(StrandPalette.hairline) }
-                    TestModeRow(mode: mode, report: report)
+                    TestModeRow(mode: mode, report: report, live: live, model: model)
+                        .equatable() // fork-perf: a parent re-run no longer re-runs all the rows
                 }
             }
         }
@@ -892,11 +893,19 @@ struct TestCentreView: View {
 
 /// One domain-test-mode row: icon + title + status + blurb, a toggle wired to TestCentre, and a Report
 /// action. Toggling calls TestCentre.activate/deactivate (the single prefs namespace).
-private struct TestModeRow: View {
+private struct TestModeRow: View, Equatable {
     let mode: TestMode
     @ObservedObject var report: TestCentreReport
-    @EnvironmentObject var live: LiveState
-    @EnvironmentObject var model: AppModel
+    // fork-perf: plain references, NOT `@EnvironmentObject`. The row's body never reads a published LiveState or
+    // AppModel value (the readout panels observe `live` themselves; the Share action and the captured-days task only
+    // call into them), so observing them re-ran this body on every unrelated publish, and `TestMode` is not
+    // Equatable, so every parent re-run did too. Own state (`on`, `captured`, `report`) still invalidates it.
+    let live: LiveState
+    let model: AppModel
+
+    nonisolated static func == (lhs: TestModeRow, rhs: TestModeRow) -> Bool {
+        lhs.mode.id == rhs.mode.id && lhs.report === rhs.report && lhs.live === rhs.live && lhs.model === rhs.model
+    }
     @State private var on: Bool = false
     @State private var captured: Int? // fork-perf: refreshed by the task below, never computed in body
 

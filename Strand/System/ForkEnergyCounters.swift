@@ -239,6 +239,25 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // fork-perf: TEMP: the newest catch-up request that brought readings: how many rows it returned and the minutes between
         // its oldest and newest reading. Two latest values (see `latestCounters`), never a glucose value or a timestamp.
         case dexcomCatchUpRows, dexcomCatchUpSpanMin // fork-perf: TEMP
+        // fork-perf: TEMP: where the day-cycle integration spends a re-score pass, WALL milliseconds summed over its windows:
+        // the boundary recovery reads, the three per-window probes (heart-rate fingerprint, step coverage, step revision), and
+        // the two cache-miss branches (heart-rate load, step pages). Plus the windows seen and how many missed each cache.
+        case rescoreS2DcRecoverMs, rescoreS2DcHrProbeMs, rescoreS2DcCoverageMs, rescoreS2DcRevisionMs // fork-perf: TEMP
+        case rescoreS2DcMissMs, rescoreS2DcWindows, rescoreS2DcLoadMiss, rescoreS2DcCycleMiss // fork-perf: TEMP
+        // fork-perf: TEMP: the day cache dropped because ONLY the learned sleep traits moved (the midnight drop), and, for the
+        // nights whose raw inputs were unchanged, how many came out identical, how many differed, and how many could not be
+        // compared (new data, or no earlier entry). Measure only: nothing reuses the old values.
+        case rescoreHabitualDrop, rescoreHabitualDaysSame, rescoreHabitualDaysChanged, rescoreHabitualDaysUnattributable // fork-perf: TEMP
+        // fork-perf: TEMP: the banked-sleep heal (#899). Per pass: whether its inputs (stored sessions, bank-recency witness,
+        // device ids, day window) equalled the previous pass's AND that pass removed nothing, so the sweep would have been a
+        // no-op (skippable), or not (needed), and for the "needed" ones whether the stored sessions or only the witness moved.
+        // `rescoreHealLoopMs` is the sweep loop's wall time (reads, dedup, deletes), without the refresh around it.
+        case rescoreHealSkippable, rescoreHealNeeded, rescoreHealSessionsChanged, rescoreHealWitnessChanged // fork-perf: TEMP
+        case rescoreHealLoopMs // fork-perf: TEMP
+        // fork-perf: TEMP: the manual-workout rescore (#137). Wall ms of the whole call, the rows it found eligible, and how
+        // many of those attempts repeated the last one that did not improve the row (same stored row, same heart rate in its
+        // window, same scoring inputs) against attempts with something new.
+        case rescoreManualMs, rescoreManualEligible, rescoreManualRepeat, rescoreManualFresh // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.

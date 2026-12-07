@@ -89,6 +89,9 @@ import WhoopStore
         return output
     }
 
+    /// fork-perf: TEMP: monotonic nanoseconds, for the per-probe cost tally of `compute`.
+    private static func perfNanos() -> UInt64 { DispatchTime.now().uptimeNanoseconds }
+
     static func compute(nights: [Night], editedRows: [CachedSleepSession], store: WhoopStore,
                         candidates: [(owner: String, priority: Int)], physiologyOwners: [String],
                         workouts: [WorkoutRow], windowStart: Int,
@@ -137,6 +140,7 @@ import WhoopStore
             wakeDayById[winner.id] = night.daily.day; ownerById[winner.id] = night.owner
         }
 
+        let perfRecoverStart = perfNanos() // fork-perf: TEMP
         let recovered: [PersistedBoundary]
         do {
             let productionReader = BoundaryRecoveryReader(
@@ -159,6 +163,7 @@ import WhoopStore
                           workoutCountByWakeDay: [:], onsetByWakeDay: [:], firstWakeDay: nil,
                           markerUpdate: .preserve)
         }
+        let perfRecoverNs = perfNanos() - perfRecoverStart // fork-perf: TEMP
         for item in recovered {
             boundaries.append(item.boundary); wakeDayById[item.boundary.sleepId] = item.wakeDay
             ownerById[item.boundary.sleepId] = item.owner; sleepContexts.append(item.sleepContext)
@@ -188,6 +193,9 @@ import WhoopStore
         var steps: [String: Int] = [:], onsets: [String: Int] = [:]
         var strains: [String: Double] = [:], calories: [String: Double] = [:]
         var workoutCounts: [String: Int] = [:]
+        // fork-perf: TEMP: wall time of each store-probe family and of the cache-miss branches, summed over the windows.
+        var perfHrNs: UInt64 = 0, perfCoverageNs: UInt64 = 0, perfRevisionNs: UInt64 = 0, perfMissNs: UInt64 = 0
+        var perfLoadMiss = 0, perfCycleMiss = 0
         windowLoop: for window in windows {
             guard let day = wakeDayById[window.sleepId], let fallback = ownerById[window.sleepId] else { continue }
             do {
@@ -207,18 +215,21 @@ import WhoopStore
             // reused (6–12 s of a 16 s pass). The index-only count and newest timestamp per owner witness
             // the heart rate the same way the day cache does, so a closed cycle is scored once.
             var hrWitness: [String] = []
+            let perfHrStart = perfNanos() // fork-perf: TEMP
             if hrEndInclusive >= window.onset {
                 for owner in owners {
                     let fp = try? await store.hrFingerprint(deviceId: owner, from: window.onset, to: hrEndInclusive)
                     hrWitness.append("\(owner)=\(fp.map { "\($0.count):\($0.maxTs)" } ?? "unread")")
                 }
             }
+            perfHrNs += perfNanos() - perfHrStart // fork-perf: TEMP
             let loadKey = "\(window.onset)-\(window.endExclusive)|\(hrWitness.joined(separator: ","))"
                 + "|rhr=\(restingHR)|max=\(effectiveMaxHR.map { "\($0)" } ?? "nil")|\(effortMethod)|\(profile.cacheKey)"
             let load: CachedLoad
             if let hit = cache.loads[window.sleepId], hit.key == loadKey, !hrWitness.contains(where: { $0.hasSuffix("=unread") }) {
                 load = hit
             } else {
+                let perfMissStart = perfNanos() // fork-perf: TEMP
                 var hrByTimestamp: [Int: HRSample] = [:]
                 if hrEndInclusive >= window.onset {
                     for owner in owners {
@@ -235,6 +246,7 @@ import WhoopStore
                     calories: cycleHR.isEmpty ? nil : Calories.estimateDayCalories(
                         cycleHR, profile: profile, hrmax: effectiveMaxHR, restingHR: restingHR))
                 cache.loads[window.sleepId] = load
+                perfMissNs += perfNanos() - perfMissStart; perfLoadMiss += 1 // fork-perf: TEMP
             }
             if let strain = load.strain { strains[day] = strain }
             if let kcal = load.calories { calories[day] = kcal }
@@ -252,6 +264,7 @@ import WhoopStore
             workoutCounts[day] = Set(persistedWorkoutKeys + freshDetectedKeys).count
             var ranked = priorities; ranked[fallback] = ranked[fallback] ?? ranked.values.min() ?? 0
             var coverage: [PhysiologicalSteps.OwnerCoverage] = []
+            let perfCoverageStart = perfNanos() // fork-perf: TEMP
             for (owner, priority) in ranked {
                 let span = try await store.stepTimestampCoverage(
                     deviceId: owner, from: window.onset, to: window.endExclusive)
@@ -260,6 +273,7 @@ import WhoopStore
                         endExclusive: min(last + 1, window.endExclusive), priority: priority))
                 }
             }
+            perfCoverageNs += perfNanos() - perfCoverageStart // fork-perf: TEMP
             let segments = PhysiologicalSteps.ownerSegmentsFromCoverage(
                 window, coverage: coverage, fallbackOwner: fallback)
             guard !segments.isEmpty else { continue }
@@ -268,11 +282,13 @@ import WhoopStore
                 "\(segment.owner):\(segment.onset)-\(active && index == segments.count - 1 ? 0 : segment.endExclusive)"
             }.joined(separator: ",")
             var revisions: [String] = []
+            let perfRevisionStart = perfNanos() // fork-perf: TEMP
             for segment in segments {
                 let revision = await store.stepDataRevisionSignature(
                     deviceId: segment.owner, from: segment.onset, to: segment.endExclusive)
                 revisions.append("\(segment.owner)=\(revision)")
             }
+            perfRevisionNs += perfNanos() - perfRevisionStart // fork-perf: TEMP
             let contextSignature = sleepContexts.filter { $0.end > window.onset && $0.start < window.endExclusive }
                 .sorted { $0.start < $1.start }.map { sleep in
                     "\(sleep.start)-\(sleep.end):" + sleep.stages.sorted { $0.start < $1.start }
@@ -287,6 +303,7 @@ import WhoopStore
                 + "|days=\(dayWitness)"
             var cached = cache.cycles[window.sleepId]
             if cached?.key != key {
+                let perfMissStart = perfNanos() // fork-perf: TEMP
                 var count = SleepAwareStepCounter.Count.empty, pages = 0, samples = 0, evaluated = false
                 for (index, segment) in segments.enumerated() {
                     let hasClasses = try await store.hasStepActivityClasses(
@@ -316,6 +333,7 @@ import WhoopStore
                 }
                 cached = CachedCycle(key: key, count: count, pages: pages, samples: samples, evaluated: evaluated)
                 cache.cycles[window.sleepId] = cached
+                perfMissNs += perfNanos() - perfMissStart; perfCycleMiss += 1 // fork-perf: TEMP
             }
             guard let result = cached, result.evaluated else { continue }
             let scaled = Int((Double(result.count.totalTicks) / max(ticksPerStep, 0.5)).rounded())
@@ -335,6 +353,16 @@ import WhoopStore
                 continue windowLoop
             }
         }
+        // fork-perf: TEMP: one note per compute() call. Wall time, so waiting on the store is in each figure.
+        let perfCounters = ForkEnergyCounters.shared
+        perfCounters.note(.rescoreS2DcRecoverMs, by: Int(perfRecoverNs / 1_000_000))
+        perfCounters.note(.rescoreS2DcHrProbeMs, by: Int(perfHrNs / 1_000_000))
+        perfCounters.note(.rescoreS2DcCoverageMs, by: Int(perfCoverageNs / 1_000_000))
+        perfCounters.note(.rescoreS2DcRevisionMs, by: Int(perfRevisionNs / 1_000_000))
+        perfCounters.note(.rescoreS2DcMissMs, by: Int(perfMissNs / 1_000_000))
+        perfCounters.note(.rescoreS2DcWindows, by: windows.count)
+        perfCounters.note(.rescoreS2DcLoadMiss, by: perfLoadMiss)
+        perfCounters.note(.rescoreS2DcCycleMiss, by: perfCycleMiss)
         let recoveredMarkers = recovered.map { SourcedMarker(deviceId: computedId($0.owner),
             point: MetricPoint(day: $0.wakeDay, key: onsetKey, value: Double($0.boundary.onset))) }
         return Result(stepsByWakeDay: steps, strainByWakeDay: strains, caloriesByWakeDay: calories,
