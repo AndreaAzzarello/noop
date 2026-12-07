@@ -1162,9 +1162,19 @@ final class IntelligenceEngine: ObservableObject {
         // otherwise stay silent on the very case it exists to explain.
         var dayCacheConfigDropped = false
         var dayCacheConfigMoved = ""
+        // fork-perf: TEMP: when only the learned sleep traits moved (the midnight drop), keep what the dropped cache held for
+        // each night, to MEASURE afterwards how many nights the re-score actually changed. Never read for a decision.
+        var habitualPrior: [String: (key: String, outputs: PersistedDayOutputs)] = [:]
         if dayCacheConfigSig != dayScanCacheConfigSig {
             dayCacheConfigMoved = Self.changedConfigField(previous: dayScanCacheConfigSig,
                                                           current: dayCacheConfigSig)
+            if HabitualDropMeasure.isHabitualOnly(moved: dayCacheConfigMoved) { // fork-perf: TEMP
+                habitualPrior = dayScanCache.mapValues { entry in
+                    (key: entry.key, outputs: PersistedDayOutputs(daily: entry.scan.result.daily,
+                                                                  cachedSleep: entry.scan.result.cachedSleep,
+                                                                  restScore: entry.scan.result.restScore))
+                }
+            }
             dayScanCache.removeAll()
             scoringReuseBase = nil
             sleepPersistedKeyByDay.removeAll()
@@ -1172,6 +1182,7 @@ final class IntelligenceEngine: ObservableObject {
             dayCacheConfigDropped = true
         }
         let inDayScanCache = dayScanCache
+        let habitualPriorSnapshot = habitualPrior // fork-perf: TEMP
         // fork-perf: the session low-water mark. Snapshot FIRST, then ask what changed since the last completed pass: a row
         // landing in between is counted by both this pass and the next, never by neither. nil proves nothing (first
         // pass, an UPDATE or DELETE on a scored stream, another store) and every night is fingerprinted as before.
@@ -1209,6 +1220,8 @@ final class IntelligenceEngine: ObservableObject {
             // #2073: WHY a night missed, tallied by cause. The reuse count alone cannot separate "today's
             // heart rate grew" from "something shared by all 21 keys moved", and those need different fixes.
             var dayCacheMissBy: [String: Int] = [:]
+            var habitualSame = 0, habitualChanged = 0, habitualUnattributable = 0 // fork-perf: TEMP
+            var habitualChangedDays: [String] = [] // fork-perf: TEMP
             // #2073: a cache dropped wholesale leaves NO entry to compare, so without this the tally would
             // stay silent and the line would read reused=0/21 with nothing saying why.
             if dayCacheConfigDropped { dayCacheMissBy["configDropped(\(dayCacheConfigMoved))"] = 1 }
@@ -1942,6 +1955,17 @@ final class IntelligenceEngine: ObservableObject {
                                    hrvOverCounted: hrvOverCounted,
                                    primarySessionRHR: primarySessionRHR,
                                    primarySessionRHRCoverage: primarySessionRHRCoverage)
+                if !habitualPriorSnapshot.isEmpty { // fork-perf: TEMP: measure only, see `habitualPrior`
+                    let prior = habitualPriorSnapshot[day]
+                    switch HabitualDropMeasure.verdict(
+                        priorKey: prior?.key, priorOutputs: prior?.outputs, freshKey: dayCacheKey,
+                        freshOutputs: PersistedDayOutputs(daily: res.daily, cachedSleep: res.cachedSleep,
+                                                          restScore: res.restScore)) {
+                    case .same: habitualSame += 1
+                    case .changed: habitualChanged += 1; habitualChangedDays.append(day)
+                    case .unattributable: habitualUnattributable += 1
+                    }
+                }
                 // #1005: cache this freshly-scored scan under its per-day key (only when the day was
                 // cache-eligible this pass, i.e. a registered WHOOP owner with no trace active). Reused
                 // days `continue`d above and never reach here, so the cache only ever holds fresh scans.
@@ -1986,6 +2010,17 @@ final class IntelligenceEngine: ObservableObject {
                                    + "size=\(dayScanCacheLocal.count) days=\(maxDays)\(missBy)"
                                    + (dayCacheLowWaterSkipped > 0 ? " lowWaterSkipped=\(dayCacheLowWaterSkipped)" : ""))
             ForkEnergyCounters.shared.note(.rescoreLowWaterSkipped, by: dayCacheLowWaterSkipped) // fork-perf: TEMP
+            if !habitualPriorSnapshot.isEmpty { // fork-perf: TEMP
+                ForkEnergyCounters.shared.note(.rescoreHabitualDrop)
+                ForkEnergyCounters.shared.note(.rescoreHabitualDaysSame, by: habitualSame)
+                ForkEnergyCounters.shared.note(.rescoreHabitualDaysChanged, by: habitualChanged)
+                ForkEnergyCounters.shared.note(.rescoreHabitualDaysUnattributable, by: habitualUnattributable)
+                if let line = HabitualDropMeasure.logLine(same: habitualSame, changed: habitualChanged,
+                                                          unattributable: habitualUnattributable,
+                                                          changedDays: habitualChangedDays) {
+                    skippedDayLines.append(line)
+                }
+            }
             // #1538: where the pass actually goes. `prep` is the nine windowed store reads plus the
             // session matching between them; `score` is `analyzeDay`. The two do not sum to the pass
             // total — pass 2, the baseline folds and the reconciliation are outside this loop — so read

@@ -244,6 +244,10 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // the two cache-miss branches (heart-rate load, step pages). Plus the windows seen and how many missed each cache.
         case rescoreS2DcRecoverMs, rescoreS2DcHrProbeMs, rescoreS2DcCoverageMs, rescoreS2DcRevisionMs // fork-perf: TEMP
         case rescoreS2DcMissMs, rescoreS2DcWindows, rescoreS2DcLoadMiss, rescoreS2DcCycleMiss // fork-perf: TEMP
+        // fork-perf: TEMP: the day cache dropped because ONLY the learned sleep traits moved (the midnight drop), and, for the
+        // nights whose raw inputs were unchanged, how many came out identical, how many differed, and how many could not be
+        // compared (new data, or no earlier entry). Measure only: nothing reuses the old values.
+        case rescoreHabitualDrop, rescoreHabitualDaysSame, rescoreHabitualDaysChanged, rescoreHabitualDaysUnattributable // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
