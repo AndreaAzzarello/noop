@@ -538,6 +538,61 @@ struct LiquidPressStyle: ButtonStyle {
     }
 }
 
+/// A button style whose action fires ONLY on a completed tap. A swipe or a scroll that starts over the label
+/// moves the finger, so `TapGesture` fails and nothing opens; the press look follows the finger and resets the
+/// moment it drifts past a few points. The two gestures are `simultaneousGesture` because the label may carry
+/// child gestures of its own (splash, scrub) that would beat a plain parent gesture. The press state is a
+/// `@GestureState` local to the card, so no parent view re-renders during a gesture. macOS keeps the native
+/// button (keyboard, focus) with the existing look.
+struct TapOnlyPressStyle: PrimitiveButtonStyle {
+    enum Feedback { case liquid, plain }
+
+    let feedback: Feedback
+
+    static var liquid: TapOnlyPressStyle { TapOnlyPressStyle(feedback: .liquid) }
+    static var plain: TapOnlyPressStyle { TapOnlyPressStyle(feedback: .plain) }
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        #if os(iOS)
+        TapOnlyPressBody(configuration: configuration, feedback: feedback)
+        #else
+        switch feedback {
+        case .liquid: Button(configuration).buttonStyle(LiquidPressStyle())
+        case .plain: Button(configuration).buttonStyle(.plain)
+        }
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct TapOnlyPressBody: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let feedback: TapOnlyPressStyle.Feedback
+
+    @GestureState private var pressed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How far (points) the finger may drift before the press look is dropped.
+    private static let pressTolerance: CGFloat = 10
+
+    var body: some View {
+        let showsPress = pressed && feedback == .liquid
+        configuration.label
+            .scaleEffect(showsPress && !reduceMotion ? 0.975 : 1)
+            .opacity(showsPress ? 0.86 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: showsPress)
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { configuration.trigger() })
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: .infinity, maximumDistance: Self.pressTolerance)
+                    .updating($pressed) { _, state, _ in state = true }
+            )
+            .accessibilityAddTraits(.isButton)
+    }
+}
+#endif
+
 /// A number that animates to its value: SwiftUI interpolates `animatableData`, so the shown integer rolls
 /// smoothly frame-by-frame whenever `value` changes inside a `withAnimation` block.
 struct CountUpNumber: View, Animatable {

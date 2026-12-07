@@ -1148,7 +1148,7 @@ struct LiquidTodayView: View {
         NavigationLink(value: route) {
             cardLinkBody(title: title, sub: sub, value: value, tint: tint, frac: frac)
         }
-        .buttonStyle(LiquidPressStyle())
+        .buttonStyle(TapOnlyPressStyle.liquid)
     }
 
     /// The same row, running `action` instead of pushing (#1862). Coach is the one dashboard card that
