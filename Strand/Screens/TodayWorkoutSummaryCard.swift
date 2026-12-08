@@ -166,7 +166,7 @@ private struct TodayWorkoutSummaryContent: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(TapOnlyPressStyle.liquid)
 
             if TodayWorkoutSummary.isEditable(featured) {
                 Button {
@@ -320,7 +320,7 @@ private struct TodayWorkoutSummaryContent: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(LiquidPressStyle())
+        .buttonStyle(TapOnlyPressStyle.liquid)
     }
 
     // MARK: Loading (off the render path)

@@ -52,7 +52,7 @@ struct TodayFeatureStackView: View {
     /// The Night card opens the Sleep chart (`TabRoute.sleep`, registered by every stack that hosts a Today root).
     private func sleepLink<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         NavigationLink(value: TabRoute.sleep) { content() }
-            .buttonStyle(LiquidPressStyle())
+            .buttonStyle(TapOnlyPressStyle.liquid)
     }
 }
 

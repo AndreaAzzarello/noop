@@ -1995,7 +1995,7 @@ struct TodayView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyPressStyle.plain)
         .accessibilityLabel("Start a live session. Beta. Silent strap coaching against today's Charge.")
     }
 
@@ -2364,7 +2364,7 @@ struct TodayView: View {
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TapOnlyPressStyle.plain)
             .accessibilityLabel("Synthesis. \(status)")
             .accessibilityHint("Collapse")
         } else {
@@ -2391,7 +2391,7 @@ struct TodayView: View {
                     .contentShape(Rectangle())
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TapOnlyPressStyle.plain)
             .accessibilityLabel("Synthesis. \(status)")
             .accessibilityHint("Expand for the full read")
         }
@@ -2415,7 +2415,7 @@ struct TodayView: View {
                 .overlay(Capsule(style: .continuous).stroke(readinessColor(readiness.level).opacity(0.32), lineWidth: 1))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyPressStyle.plain)
         .accessibilityLabel("Readiness: \(word)")
         .accessibilityHint("See your full readiness")
     }

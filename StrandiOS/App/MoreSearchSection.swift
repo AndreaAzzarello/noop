@@ -82,7 +82,7 @@ struct MoreSearchSection: View {
                 Rectangle().fill(StrandPalette.hairline).frame(height: 1).padding(.leading, 16)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapOnlyPressStyle.plain)
         .accessibilityElement(children: .combine)
     }
 

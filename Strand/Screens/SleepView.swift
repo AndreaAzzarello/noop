@@ -346,8 +346,9 @@ struct SleepView: View {
         }
         // The settle-inward every tappable liquid card gets (`InsightsView.whatMovesYouLink`,
         // `LabBookView`, `TodayView`). `.plain` would leave an edge tap with no feedback at all, where
-        // Android's `Modifier.clickable` ripples.
-        .buttonStyle(LiquidPressStyle())
+        // Android's `Modifier.clickable` ripples. Tap-only, so a swipe or scroll that starts on the card
+        // does not open Alarms.
+        .buttonStyle(TapOnlyPressStyle.liquid)
     }
 
     // MARK: - 0. REST HERO — scenic backdrop + sleep-performance gauge (Bevel)
