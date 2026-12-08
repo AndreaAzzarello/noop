@@ -572,9 +572,18 @@ private struct TapOnlyPressBody: View {
     let configuration: PrimitiveButtonStyleConfiguration
     let feedback: TapOnlyPressStyle.Feedback
 
+    /// The inner no-op button that owns the press look: the liquid settle-inward, or the system `.plain`
+    /// dim, so a `.plain` site keeps the feedback it had before it became tap-only.
+    @ViewBuilder
+    private var pressLook: some View {
+        switch feedback {
+        case .liquid: Button(action: {}) { configuration.label }.buttonStyle(TapOnlyPressLook())
+        case .plain: Button(action: {}) { configuration.label }.buttonStyle(.plain)
+        }
+    }
+
     var body: some View {
-        Button(action: {}) { configuration.label }
-            .buttonStyle(TapOnlyPressLook(feedback: feedback))
+        pressLook
             .contentShape(Rectangle())
             .simultaneousGesture(TapGesture().onEnded { configuration.trigger() })
             .accessibilityAction { configuration.trigger() }
@@ -582,19 +591,16 @@ private struct TapOnlyPressBody: View {
     }
 }
 
-/// The press look of `TapOnlyPressBody`: the native button's own pressed state, which the system resets as
-/// soon as the touch turns into a scroll. `.plain` draws nothing.
+/// The liquid press look of `TapOnlyPressBody`: the native button's own pressed state, which the system
+/// resets as soon as the touch turns into a scroll.
 private struct TapOnlyPressLook: ButtonStyle {
-    let feedback: TapOnlyPressStyle.Feedback
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        let showsPress = configuration.isPressed && feedback == .liquid
         configuration.label
-            .scaleEffect(showsPress && !reduceMotion ? 0.975 : 1)
-            .opacity(showsPress ? 0.86 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: showsPress)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
+            .opacity(configuration.isPressed ? 0.86 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }
 }
 #endif
