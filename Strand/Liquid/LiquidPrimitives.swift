@@ -539,11 +539,13 @@ struct LiquidPressStyle: ButtonStyle {
 }
 
 /// A button style whose action fires ONLY on a completed tap. A swipe or a scroll that starts over the label
-/// moves the finger, so `TapGesture` fails and nothing opens; the press look follows the finger and resets the
-/// moment it drifts past a few points. The two gestures are `simultaneousGesture` because the label may carry
-/// child gestures of its own (splash, scrub) that would beat a plain parent gesture. The press state is a
-/// `@GestureState` local to the card, so no parent view re-renders during a gesture. macOS keeps the native
-/// button (keyboard, focus) with the existing look.
+/// moves the finger, so `TapGesture` fails and nothing opens. The press look comes from an inner native
+/// `Button` (with a no-op action): a ScrollView knows how to cancel a native button's touch once the finger
+/// pans, so a vertical scroll that starts over the label still scrolls and the pressed state resets. The real
+/// action rides a `simultaneousGesture(TapGesture())` because the label may carry child gestures of its own
+/// (splash, scrub) that would beat a plain parent gesture. Do NOT add a never-ending `LongPressGesture` to
+/// track the press: it holds the touch and stops the ScrollView panning. VoiceOver activation is routed to
+/// the real action explicitly. macOS keeps the native button (keyboard, focus) with the existing look.
 struct TapOnlyPressStyle: PrimitiveButtonStyle {
     enum Feedback { case liquid, plain }
 
@@ -570,25 +572,29 @@ private struct TapOnlyPressBody: View {
     let configuration: PrimitiveButtonStyleConfiguration
     let feedback: TapOnlyPressStyle.Feedback
 
-    @GestureState private var pressed = false
+    var body: some View {
+        Button(action: {}) { configuration.label }
+            .buttonStyle(TapOnlyPressLook(feedback: feedback))
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded { configuration.trigger() })
+            .accessibilityAction { configuration.trigger() }
+            .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// The press look of `TapOnlyPressBody`: the native button's own pressed state, which the system resets as
+/// soon as the touch turns into a scroll. `.plain` draws nothing.
+private struct TapOnlyPressLook: ButtonStyle {
+    let feedback: TapOnlyPressStyle.Feedback
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// How far (points) the finger may drift before the press look is dropped.
-    private static let pressTolerance: CGFloat = 10
-
-    var body: some View {
-        let showsPress = pressed && feedback == .liquid
+    func makeBody(configuration: Configuration) -> some View {
+        let showsPress = configuration.isPressed && feedback == .liquid
         configuration.label
             .scaleEffect(showsPress && !reduceMotion ? 0.975 : 1)
             .opacity(showsPress ? 0.86 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: showsPress)
-            .contentShape(Rectangle())
-            .simultaneousGesture(TapGesture().onEnded { configuration.trigger() })
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: .infinity, maximumDistance: Self.pressTolerance)
-                    .updating($pressed) { _, state, _ in state = true }
-            )
-            .accessibilityAddTraits(.isButton)
     }
 }
 #endif
