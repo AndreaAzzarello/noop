@@ -6,7 +6,7 @@ import WhoopStore
 // MARK: - Today day picker
 //
 // The sheet behind Today's date title. It shows the same ring calendar as Trends. A tap on a day only
-// selects it and shows its detail underneath; "Show in Today" then reports the day through Today's own
+// selects it and shows its detail underneath; "Show this day" then reports the day through Today's own
 // day-picker binding, whose setter turns the date into a day offset and closes the sheet. Nothing here
 // reads or writes anything beyond the shared, memoised day index and the in-memory `repo.days`.
 
@@ -47,7 +47,7 @@ struct CalendarDayPickerSheet: View {
 
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
 
-    /// The day Today shows right now; "Show in Today" hides when the preview is already this day.
+    /// The day Today shows right now; "Show this day" hides when the preview is already this day.
     private var shownKey: String { Repository.localDayKey(selection) }
 
     var body: some View {
@@ -75,7 +75,7 @@ struct CalendarDayPickerSheet: View {
         .task(id: repo.refreshSeq) { await load() }
     }
 
-    /// The detail card and its "Show in Today" button, drawn once the day's row has been resolved.
+    /// The detail card and its "Show this day" button, drawn once the day's row has been resolved.
     @ViewBuilder
     private var dayDetail: some View {
         if let resolved, resolved.key == previewKey {
@@ -89,7 +89,7 @@ struct CalendarDayPickerSheet: View {
         }
     }
 
-    /// The pinned "Show in Today" button, hidden while the previewed day is the one Today already shows.
+    /// The pinned "Show this day" button, hidden while the previewed day is the one Today already shows.
     @ViewBuilder
     private var showInTodayBar: some View {
         if let resolved, resolved.key == previewKey, previewKey != shownKey {
@@ -97,11 +97,11 @@ struct CalendarDayPickerSheet: View {
             Button {
                 choose(CalendarMonthBuilder.pickerDate(forDayKey: previewKey, calendar: calendar))
             } label: {
-                Text("Show in Today", tableName: "Fork")
+                Text("Show this day", tableName: "Fork")
                     .frame(minHeight: NoopMetrics.minTouchTarget)
             }
             .buttonStyle(NoopPrimaryButtonStyle())
-            .accessibilityLabel(Text("Show \(title) in Today", tableName: "Fork"))
+            .accessibilityLabel(Text("Show \(title)", tableName: "Fork"))
             .padding(.horizontal, NoopMetrics.cardInnerPadding)
             .padding(.vertical, NoopMetrics.space3)
             .frame(maxWidth: .infinity)

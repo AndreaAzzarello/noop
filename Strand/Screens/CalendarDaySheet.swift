@@ -103,7 +103,7 @@ struct CalendarInfoSheet: View {
                 case .trends:
                     paragraph(Text("Tap a day to see its scores and open each metric.", tableName: "Fork"))
                 case .today:
-                    paragraph(Text("Tap a day to see its details, then Show in Today.", tableName: "Fork"))
+                    paragraph(Text("Tap a day to see its details, then Show this day.", tableName: "Fork"))
                 }
             }
             .padding(NoopMetrics.cardInnerPadding)

@@ -1042,6 +1042,24 @@
         }
       }
     },
+    "Show %@" : {
+      "comment" : "VoiceOver label of the button in the Today day picker. The argument is the day's full date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra %@"
+          }
+        }
+      }
+    },
     "Show %@ in Today" : {
       "comment" : "VoiceOver label of the button in the Today day picker. The argument is the day's full date.",
       "extractionState" : "manual",
@@ -1074,6 +1092,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra in Oggi"
+          }
+        }
+      }
+    },
+    "Show this day" : {
+      "comment" : "Button at the bottom of the Today day picker detail: makes Today show the selected day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show this day"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra questo giorno"
           }
         }
       }
@@ -1170,6 +1206,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tocca un giorno per vederne i dettagli, poi Mostra in Oggi."
+          }
+        }
+      }
+    },
+    "Tap a day to see its details, then Show this day." : {
+      "comment" : "Calendar legend, opened from the Today day picker: what tapping a day does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a day to see its details, then Show this day."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca un giorno per vederne i dettagli, poi Mostra questo giorno."
           }
         }
       }

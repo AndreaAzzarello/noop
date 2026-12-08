@@ -405,13 +405,14 @@ final class CalendarMonthModelTests: XCTestCase {
         let b = try bundle("it")
         let locale = Locale(identifier: "it")
         let title = "lunedì 7 dicembre 2026"
-        XCTAssertEqual(String(localized: "Show in Today", table: "Fork", bundle: b, locale: locale), "Mostra in Oggi")
-        XCTAssertEqual(String(localized: "Show \(title) in Today", table: "Fork", bundle: b, locale: locale),
-                       "Mostra lunedì 7 dicembre 2026 in Oggi")
+        XCTAssertEqual(String(localized: "Show this day", table: "Fork", bundle: b, locale: locale),
+                       "Mostra questo giorno")
+        XCTAssertEqual(String(localized: "Show \(title)", table: "Fork", bundle: b, locale: locale),
+                       "Mostra lunedì 7 dicembre 2026")
         XCTAssertEqual(String(localized: "No data for this day", table: "Fork", bundle: b, locale: locale),
                        "Nessun dato per questo giorno")
-        XCTAssertEqual(String(localized: "Tap a day to see its details, then Show in Today.", table: "Fork", bundle: b, locale: locale),
-                       "Tocca un giorno per vederne i dettagli, poi Mostra in Oggi.")
+        XCTAssertEqual(String(localized: "Tap a day to see its details, then Show this day.", table: "Fork", bundle: b, locale: locale),
+                       "Tocca un giorno per vederne i dettagli, poi Mostra questo giorno.")
         XCTAssertEqual(String(localized: "Shows this day's details", table: "Fork", bundle: b, locale: locale),
                        "Mostra i dettagli di questo giorno")
         // "Sleep" lives in Localizable, the table the detail row reads.
