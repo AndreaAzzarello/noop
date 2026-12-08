@@ -1,4 +1,6 @@
+import SwiftUI
 import XCTest
+import StrandDesign
 import WhoopStore
 @testable import Strand
 
@@ -453,5 +455,45 @@ final class CalendarMonthModelTests: XCTestCase {
             XCTAssertEqual(TodayView.pickedDayOffset(pickedDate: picked, anchorLogicalDay: anchor), 0)
             XCTAssertEqual(LiquidTodayView.pickedDayOffset(pickedDate: picked, anchorLogicalDay: anchor), 0)
         }
+    }
+
+    // MARK: - Charge ring colour (roomy Today calendar)
+
+    /// Dynamic palette colours are new instances on every call, so they are compared by their resolved
+    /// components, in both appearances.
+    @available(macOS 14.0, iOS 17.0, *)
+    private func assertSameColor(_ a: Color, _ b: Color, file: StaticString = #filePath, line: UInt = #line) {
+        for scheme in [ColorScheme.light, .dark] {
+            var env = EnvironmentValues()
+            env.colorScheme = scheme
+            XCTAssertEqual(a.resolve(in: env), b.resolve(in: env), "\(scheme)", file: file, line: line)
+        }
+    }
+
+    /// The compact (Trends) calendar keeps its flat Charge colour whatever the score is.
+    @available(macOS 14.0, iOS 17.0, *)
+    func testChargeRingColorStaysFlatWhenNotFollowingScore() {
+        for value in [nil, 10, 55, 90] as [Double?] {
+            assertSameColor(CalendarStackedRings.chargeRingColor(value: value, followsScore: false),
+                            StrandPalette.chargeColor)
+        }
+    }
+
+    /// The roomy calendar uses the Today recovery ramp, through the one `CalendarCellMark.color` resolver,
+    /// and falls back to the flat colour for a day with no Charge.
+    @available(macOS 14.0, iOS 17.0, *)
+    func testChargeRingColorFollowsRecoveryScaleWhenRoomy() {
+        for value in [5.0, 35.0, 60.0, 82.0, 100.0] {
+            assertSameColor(CalendarStackedRings.chargeRingColor(value: value, followsScore: true),
+                            StrandPalette.recoveryColor(value))
+            assertSameColor(CalendarStackedRings.chargeRingColor(value: value, followsScore: true),
+                            CalendarCellMark.color(.charge, value: value))
+        }
+        assertSameColor(CalendarStackedRings.chargeRingColor(value: nil, followsScore: true),
+                        StrandPalette.chargeColor)
+        // A low and a high day must not share a colour (the ring tracks the score, it is not flat).
+        let env = EnvironmentValues()
+        XCTAssertNotEqual(CalendarStackedRings.chargeRingColor(value: 20, followsScore: true).resolve(in: env),
+                          CalendarStackedRings.chargeRingColor(value: 90, followsScore: true).resolve(in: env))
     }
 }

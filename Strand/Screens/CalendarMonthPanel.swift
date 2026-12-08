@@ -226,13 +226,13 @@ struct CalendarMonthPanel: View {
     private var legend: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: NoopMetrics.space3) {
-                legendItem(.charge, StrandPalette.chargeColor)
+                legendItem(.charge, Self.chargeLegendStyle)
                 legendItem(.effort, StrandPalette.effortColor)
                 legendItem(.rest, StrandPalette.restColor)
                 Spacer(minLength: 0)
             }
             VStack(alignment: .leading, spacing: NoopMetrics.space1) {
-                legendItem(.charge, StrandPalette.chargeColor)
+                legendItem(.charge, Self.chargeLegendStyle)
                 legendItem(.effort, StrandPalette.effortColor)
                 legendItem(.rest, StrandPalette.restColor)
             }
@@ -242,10 +242,16 @@ struct CalendarMonthPanel: View {
         .accessibilityLabel(Text("All shows three rings: Charge outside, Effort in the middle, Rest inside. A missing ring means that score is missing for the day.", tableName: "Fork"))
     }
 
-    private func legendItem(_ metric: CalendarMetric, _ color: Color) -> some View {
+    /// The Charge dot follows the recovery scale (red to green) instead of one fixed colour, because the
+    /// roomy rings now take each day's real Charge colour. The scale comes from the same palette as Today.
+    private static var chargeLegendStyle: LinearGradient {
+        LinearGradient(gradient: StrandPalette.recoveryGradient, startPoint: .leading, endPoint: .trailing)
+    }
+
+    private func legendItem<S: ShapeStyle>(_ metric: CalendarMetric, _ style: S) -> some View {
         HStack(spacing: NoopMetrics.space1 + NoopMetrics.spaceHalf) {
             Circle()
-                .fill(color)
+                .fill(style)
                 .frame(width: NoopMetrics.space2, height: NoopMetrics.space2)
             Text(CalendarView.title(metric))
                 .font(StrandFont.caption)
@@ -387,7 +393,8 @@ struct CalendarMonthPanel: View {
                 .background {
                     if cell.isToday { Capsule().fill(StrandPalette.accent) }
                 }
-            CalendarCellMark(values: cell.values, metric: metric, diameter: markDiameter, stroke: markStroke)
+            CalendarCellMark(values: cell.values, metric: metric, diameter: markDiameter, stroke: markStroke,
+                             chargeFollowsScore: isRoomy)
         }
         .frame(maxWidth: .infinity, minHeight: cellHeight)
         .background {

@@ -41,11 +41,21 @@ struct CalendarStackedRings: View {
     var diameter: CGFloat = NoopMetrics.calendarStackedRingDiameter
     var stroke: CGFloat = NoopMetrics.calendarRingStroke
     var gap: CGFloat = NoopMetrics.calendarRingGap
+    /// When true the outer Charge ring takes the day's recovery colour, as the Today hero does. Off by
+    /// default so the compact (Trends) calendar keeps its flat Charge colour.
+    var chargeFollowsScore: Bool = false
+
+    /// The colour of the outer Charge ring: the single `CalendarCellMark.color` resolver when it follows the
+    /// score, the flat Charge colour otherwise.
+    static func chargeRingColor(value: Double?, followsScore: Bool) -> Color {
+        followsScore ? CalendarCellMark.color(.charge, value: value) : StrandPalette.chargeColor
+    }
 
     var body: some View {
         let step = (stroke + gap) * 2
         ZStack {
-            ring(values.charge, .charge, StrandPalette.chargeColor, diameter)
+            ring(values.charge, .charge,
+                 Self.chargeRingColor(value: values.charge, followsScore: chargeFollowsScore), diameter)
             ring(values.effort, .effort, StrandPalette.effortColor, diameter - step)
             ring(values.rest, .rest, StrandPalette.restColor, diameter - step * 2)
         }
@@ -68,11 +78,14 @@ struct CalendarCellMark: View {
     /// passes its larger size and heavier stroke.
     var diameter: CGFloat = NoopMetrics.calendarStackedRingDiameter
     var stroke: CGFloat = NoopMetrics.calendarRingStroke
+    /// Forwarded to the "All" stacked rings; the roomy Today calendar turns it on.
+    var chargeFollowsScore: Bool = false
 
     var body: some View {
         switch metric {
         case .all:
-            CalendarStackedRings(values: values, diameter: diameter, stroke: stroke)
+            CalendarStackedRings(values: values, diameter: diameter, stroke: stroke,
+                                 chargeFollowsScore: chargeFollowsScore)
         case .charge, .effort, .rest:
             let value = values.value(for: metric)
             // A single ring sits inside the same frame as the stacked mark, a fixed inset smaller.
