@@ -28,9 +28,18 @@ struct GlucoseTodayCard: View {
     var body: some View {
         let _ = ForkBgBodies.note("GlucoseTodayCard") // fork-perf: TEMP
         if DexcomPrefs.showsCard(enabled: enabled, linked: store.isLinked) {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-                let _ = ForkBgBodies.note("GlucoseTodayCard.timeline") // fork-perf: TEMP
-                content(now: context.date)
+            // fork-perf: the 30 s timeline only runs while the scene is active. The app stays alive in the background
+            // (BLE), and a periodic TimelineView kept ticking there: 120 bodies an hour, all night. Inactive, one static
+            // frame is drawn (the `LiquidSky` pattern) and the timeline restarts when the scene becomes active again.
+            Group {
+                if scenePhase == .active {
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        let _ = ForkBgBodies.note("GlucoseTodayCard.timeline") // fork-perf: TEMP
+                        content(now: context.date)
+                    }
+                } else {
+                    content(now: Date())
+                }
             }
             .task(id: scenePhase == .active) {
                 guard scenePhase == .active else { return }

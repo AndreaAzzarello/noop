@@ -196,9 +196,11 @@ final class DexcomGlucoseStore: ObservableObject {
 
     private func succeed(with fresh: [GlucoseReading]) {
         let now = clock()
-        readings = Self.merge(readings, fresh, now: now)
+        // fork-perf: assigned only when they change. An @Published write publishes even for an equal value.
+        let merged = Self.merge(readings, fresh, now: now)
+        if merged != readings { readings = merged }
         lastFetch = now
-        lastError = nil
+        if lastError != nil { lastError = nil }
         failures = 0
         nextDue = DexcomCardState.nextFetch(now: now, lastReading: readings.last?.date, failures: 0, lastError: nil)
         refreshStatus()
@@ -207,7 +209,7 @@ final class DexcomGlucoseStore: ObservableObject {
     private func fail(_ error: DexcomShareError) {
         let now = clock()
         counters?.note(.dexcomError)
-        lastError = error
+        if lastError != error { lastError = error } // fork-perf: no publish for an equal value
         failures += 1
         if error.isAccountError {
             defaults.set(true, forKey: DexcomPrefs.authBlockedKey)
