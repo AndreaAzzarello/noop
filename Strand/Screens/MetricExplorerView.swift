@@ -1319,7 +1319,10 @@ struct MetricDetailView: View {
                             ZStack {
                                 // The big hero vessel stays live (animated) — the one sloshing gauge on the
                                 // screen, exactly like the hero gauges on Today.
-                                LiquidVessel(value: heroAnimatedFraction, tint: domain.bright, animated: true)
+                                // Rest takes its violet accent: `restBright` stays blue by design, and the vessel
+                                // must match the violet Rest ring that opened this screen.
+                                LiquidVessel(value: heroAnimatedFraction,
+                                             tint: domain == .rest ? domain.color : domain.bright, animated: true)
                                     .frame(width: 188, height: 188)
                                     .accessibilityHidden(true)
                                 VStack(spacing: 2) {
