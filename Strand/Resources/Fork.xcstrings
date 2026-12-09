@@ -4322,6 +4322,54 @@
           }
         }
       }
+    },
+    "From strap HR" : {
+      "comment" : "Overline of the HR Zones card in the Workouts list when every figure comes from the strap's own heart rate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da FC fascia"
+          }
+        }
+      }
+    },
+    "Whoop import + strap HR" : {
+      "comment" : "Overline of the HR Zones card in the Workouts list when some sessions use the imported split and others the strap's heart rate.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Whoop + FC fascia"
+          }
+        }
+      }
+    },
+    "Share of zone time from the strap's heart rate, duration-weighted across sessions (approximate)." : {
+      "comment" : "Footnote of the HR Zones card in the Workouts list, strap-derived figures only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quota del tempo in zona dalla frequenza cardiaca della fascia, pesata sulla durata delle sessioni (approssimata)."
+          }
+        }
+      }
+    },
+    "Share of zone time: imported split where available, otherwise from the strap's heart rate (approximate)." : {
+      "comment" : "Footnote of the HR Zones card in the Workouts list when imported and strap-derived figures are mixed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quota del tempo in zona: split importato dove c'è, altrimenti dalla frequenza cardiaca della fascia (approssimata)."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -60,6 +60,11 @@ struct WorkoutsView: View {
     @State private var loaded: Bool
     @State private var loadMemo = LoadSeqMemo() // fork-perf: skip an unchanged reload on re-entry
     @State private var seededInitialRange = false
+    // fork: zone minutes derived from the strap HR for sessions without an imported split, memoised per
+    // (startTs, endTs, zone fingerprint). `derivedTried` also records windows that carried no HR so they
+    // are not read again on every pass.
+    @State private var derivedZones: [String: [Double]] = [:]
+    @State private var derivedTried: Set<String> = []
     /// Current (the most recent sessions) or Archived (everything older). A view split only: archived rows
     /// stay in the database and are one tap away.
     @State private var scope: Scope = .current
@@ -213,7 +218,10 @@ struct WorkoutsView: View {
                 // whole window.
                 let windowRows = Self.scopedRows(unscopedRows, scope: scope)
                 let groups = sportGroups(from: windowRows)
-                let zonesSummary = WorkoutZones.summary(from: windowRows)
+                // fork: import split when present, otherwise the strap-derived one (same rule as the detail).
+                let zonesSummary = WorkoutZonesDerived.summary(
+                    from: windowRows, derived: derivedZones,
+                    fingerprint: HRZoneMinutes.fingerprint(profile.hrZoneSet))
 
                 workoutActionRow
                 scopeBar
@@ -224,7 +232,7 @@ struct WorkoutsView: View {
                 heatmapSection()
                 breakdownSection(groups: groups, rows: windowRows)
                 if let z = zonesSummary {
-                    zonesSection(z, totalSessions: windowRows.count)
+                    zonesSection(z.summary, totalSessions: windowRows.count, origin: z.origin) // fork: origin
                 }
                 recoveryTrendSection
                 sessionsSection(rows: windowRows)
@@ -266,6 +274,11 @@ struct WorkoutsView: View {
         // full read is needed to show the older sessions.
         .onChange(of: range) { newRange in
             Task { await expandWindowIfNeeded(for: newRange == .all ? .all : effectiveRange) }
+        }
+        // fork: derive the missing zone splits from the strap HR, off the main thread, only while this
+        // screen is open. One read per session, newest first, capped; results land in one state update.
+        .task(id: "\(repo.refreshSeq)|\(HRZoneMinutes.fingerprint(profile.hrZoneSet))|\(unscopedRows.count)|\(scope)") {
+            await deriveMissingZones()
         }
         .task(id: recoveryTrendInputKey(rows: trendRows)) {
             await loadRecoveryTrend(rows: trendRows)
@@ -1145,10 +1158,35 @@ struct WorkoutsView: View {
 
     // MARK: - HR zones (imported per-workout zone split, one card)
 
-    private func zonesSection(_ z: WorkoutZones.Summary, totalSessions: Int) -> some View {
+    // fork: derive the zone split of sessions that have no imported one, from the strap's own HR.
+    private func deriveMissingZones() async {
+        guard !usesPreviewRows else { return }
+        let zoneSet = profile.hrZoneSet
+        let fp = HRZoneMinutes.fingerprint(zoneSet)
+        let rows = Self.scopedRows(sessions(for: effectiveRange), scope: scope)
+        let todo = WorkoutZonesDerived.rowsToDerive(from: rows, tried: derivedTried, fingerprint: fp)
+        guard !todo.isEmpty else { return }
+        var found: [String: [Double]] = [:]
+        var tried: Set<String> = []
+        for row in todo {
+            if Task.isCancelled { return }
+            let k = WorkoutZonesDerived.key(startTs: row.startTs, endTs: row.endTs, fingerprint: fp)
+            tried.insert(k)
+            if let m = await repo.workoutZoneMinutes(from: row.startTs, to: row.endTs,
+                                                     zoneSet: zoneSet, source: row.source) {
+                found[k] = m
+            }
+        }
+        if Task.isCancelled { return }
+        derivedZones.merge(found) { _, new in new }
+        derivedTried.formUnion(tried)
+    }
+
+    private func zonesSection(_ z: WorkoutZones.Summary, totalSessions: Int,
+                              origin: WorkoutZonesDerived.Origin) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             SectionHeader("HR Zones",
-                          overline: "Whoop import",
+                          overline: WorkoutZonesDerived.overline(origin), // fork: was the fixed "Whoop import"
                           trailing: totalSessions == 1
                               ? String(localized: "\(z.sessionsWithZones) of 1 session")
                               : String(localized: "\(z.sessionsWithZones) of \(totalSessions) sessions"))
@@ -1183,7 +1221,7 @@ struct WorkoutsView: View {
                             zoneStat(i + 1, minutes: z.minutes[i], total: z.totalMinutes)
                         }
                     }
-                    Text("Share of imported zone time, duration-weighted across sessions (approximate).")
+                    WorkoutZonesDerived.footnote(origin) // fork: wording follows the origin
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
