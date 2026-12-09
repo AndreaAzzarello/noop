@@ -355,7 +355,9 @@ struct CalendarMonthPanel: View {
         .id(shown.month)
         .transition(reduceMotion ? .identity : .opacity)
         .contentShape(Rectangle())
-        .gesture(
+        // Simultaneous, not exclusive: an exclusive drag here wins over the enclosing ScrollView's pan and
+        // freezes vertical scrolling whenever the finger starts on the grid.
+        .simultaneousGesture(
             DragGesture(minimumDistance: NoopMetrics.space6)
                 .onEnded { value in
                     let dx = value.translation.width
