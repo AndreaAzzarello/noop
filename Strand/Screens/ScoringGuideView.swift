@@ -25,12 +25,12 @@ enum ScoreSection: String, CaseIterable, Identifiable {
 
     /// The accent each section uses — the SAME Reset score token its Today hero ring draws with, so a
     /// section reads as that score's colour. No gold / strain / sleep-purple: Charge = chargeColor green,
-    /// Effort = effortColor blue accent, Rest = restColor slate (Design Reset, 2026-06-23).
+    /// Effort = effortColor blue accent, Rest = restColor (violet in Titanium, indigo-blue in Classic).
     var accent: Color {
         switch self {
         case .charge: return StrandPalette.chargeColor     // Charge hero ring — green
         case .effort: return StrandPalette.effortColor     // Effort hero ring — blue accent
-        case .rest:   return StrandPalette.restColor       // Rest hero ring — slate
+        case .rest:   return StrandPalette.restColor       // Rest hero ring — violet (Titanium)
         }
     }
 
