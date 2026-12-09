@@ -42,7 +42,7 @@ enum ZoneMinutesWeek {
         max(60, days.map { $0.zones.reduce(0, +) }.max() ?? 0)
     }
 
-    /// "45 min" / "1 h 05 min".
+    /// "45 min" / "1 h 5 min".
     static func minutesLabel(_ minutes: Double) -> String {
         let total = Int(minutes.rounded())
         if total < 60 { return String(localized: "\(total) min", table: "Fork") }

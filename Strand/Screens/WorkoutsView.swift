@@ -65,6 +65,7 @@ struct WorkoutsView: View {
     // are not read again on every pass.
     @State private var derivedZones: [String: [Double]] = [:]
     @State private var derivedTried: Set<String> = []
+    @State private var derivedTriedSeq = -1 // a refresh forgets "no HR" results, so late-synced HR is picked up
     /// Current (the most recent sessions) or Archived (everything older). A view split only: archived rows
     /// stay in the database and are one tap away.
     @State private var scope: Scope = .current
@@ -1164,6 +1165,10 @@ struct WorkoutsView: View {
         let zoneSet = profile.hrZoneSet
         let fp = HRZoneMinutes.fingerprint(zoneSet)
         let rows = Self.scopedRows(sessions(for: effectiveRange), scope: scope)
+        if derivedTriedSeq != repo.refreshSeq {
+            derivedTriedSeq = repo.refreshSeq
+            derivedTried = Set(derivedZones.keys)
+        }
         let todo = WorkoutZonesDerived.rowsToDerive(from: rows, tried: derivedTried, fingerprint: fp)
         guard !todo.isEmpty else { return }
         var found: [String: [Double]] = [:]
