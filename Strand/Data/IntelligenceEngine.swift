@@ -4,6 +4,7 @@ import Combine
 import WhoopProtocol
 import WhoopStore
 import StrandAnalytics
+import StrandImport // fork-perf: TEMP (HealthWriteback.nightIsStillOpen for the heal measure)
 
 /// On-device "intelligence": computes recovery / day-strain / sleep from the raw strap streams using
 /// the same model shape WHOOP uses (HRV vs personal baseline ~60%, resting HR ~20%, sleep ~15%,
@@ -3143,8 +3144,27 @@ final class IntelligenceEngine: ObservableObject {
         do {
             let counters = ForkEnergyCounters.shared
             counters.note(.rescoreHealLoopMs, by: max(0, Int(Date().timeIntervalSince(forkHealStart) * 1000)))
+            // A night still being written is rewritten in place every pass from newly synced heart rate, so it is new
+            // input and not a repeat: keep it out of `sessionsChanged`. Same rule as the Apple Health write-back
+            // (`HealthWriteback.nightIsStillOpen`): the row ends within 20 min of the newest strap heart rate.
+            // The read is narrowed to the span that can matter: a row ending 2 h or more ago is closed whatever the heart
+            // rate says, and an older newest sample than this window gives the same "open" answer as no sample.
+            let forkHrFrom = now - HealthWriteback.openNightMaxHoldSeconds - HealthWriteback.openNightMarginSeconds
+            var forkNewestHr = 0
+            for healId in healDeviceIds {
+                if let fp = try? await store.hrFingerprint(deviceId: healId, from: forkHrFrom, to: now) {
+                    forkNewestHr = max(forkNewestHr, fp.maxTs)
+                }
+            }
+            var forkOpenStarts = Set<Int>()
+            for rows in forkHealable.values {
+                for row in rows where HealthWriteback.nightIsStillOpen(endTs: row.endTs, newestHeartRateTs: forkNewestHr, now: now) {
+                    forkOpenStarts.insert(row.startTs)
+                }
+            }
             let current = HealInputsSignature.make(deviceIds: healDeviceIds, sessionsByDevice: forkHealable,
-                                                   keptStarts: keptStarts, oldestDay: oldestDay, newestDay: newestDay)
+                                                   keptStarts: keptStarts, openStarts: forkOpenStarts,
+                                                   oldestDay: oldestDay, newestDay: newestDay)
             switch HealSkipMeasure.verdict(previous: healMeasureLast, previousDroppedNothing: healMeasureLastDroppedNothing,
                                            current: current, backfilledIsEmpty: backfilledByDevice.isEmpty) {
             case .skippable: counters.note(.rescoreHealSkippable)

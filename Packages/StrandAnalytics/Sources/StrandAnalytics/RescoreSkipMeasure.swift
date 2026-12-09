@@ -38,14 +38,17 @@ public struct HealInputsSignature: Equatable, Sendable {
     public let witness: UInt64
 
     /// `sessionsByDevice` are the rows that ENTER the sweep (already filtered to the heal window). Row order does not
-    /// matter, a row's every stored field does.
+    /// matter, a row's every stored field does, except for `openStarts`: a night still being written is rewritten in
+    /// place every pass (later end, more stages) from newly synced heart rate, which is new input and not a re-run of
+    /// the same one. Those rows are left out of `sessions` so `sessionsChanged` reports closed nights only.
     public static func make(deviceIds: [String], sessionsByDevice: [String: [CachedSleepSession]],
-                            keptStarts: Set<Int>, oldestDay: String, newestDay: String) -> HealInputsSignature {
+                            keptStarts: Set<Int>, openStarts: Set<Int> = [],
+                            oldestDay: String, newestDay: String) -> HealInputsSignature {
         var sessionsHash = SkipMeasureHash.offset
         for id in deviceIds.sorted() {
             SkipMeasureHash.mix(&sessionsHash, id)
             var sum: UInt64 = 0
-            let rows = sessionsByDevice[id] ?? []
+            let rows = (sessionsByDevice[id] ?? []).filter { !openStarts.contains($0.startTs) }
             for row in rows {
                 var h = SkipMeasureHash.offset
                 SkipMeasureHash.mix(&h, row.startTs); SkipMeasureHash.mix(&h, row.endTs)
@@ -59,6 +62,10 @@ public struct HealInputsSignature: Equatable, Sendable {
         var witnessHash = SkipMeasureHash.offset
         for start in keptStarts.sorted() { SkipMeasureHash.mix(&witnessHash, start) }
         SkipMeasureHash.mix(&witnessHash, keptStarts.count)
+        // The open nights are out of `sessions` (they grow in place), so their identity is kept here: a night opening or
+        // closing still shows up as a change.
+        for start in openStarts.sorted() { SkipMeasureHash.mix(&witnessHash, start) }
+        SkipMeasureHash.mix(&witnessHash, openStarts.count)
         SkipMeasureHash.mix(&witnessHash, oldestDay); SkipMeasureHash.mix(&witnessHash, newestDay)
         for id in deviceIds.sorted() { SkipMeasureHash.mix(&witnessHash, id) }
         return HealInputsSignature(sessions: sessionsHash, witness: witnessHash)

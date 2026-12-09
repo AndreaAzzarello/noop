@@ -10,9 +10,49 @@ final class RescoreSkipMeasureTests: XCTestCase {
                            userEdited: edited)
     }
     private func sig(_ rows: [CachedSleepSession], kept: Set<Int> = [1_700_000_000], ids: [String] = ["a", "a-noop"],
-                     newest: String = "2026-12-06") -> HealInputsSignature {
-        HealInputsSignature.make(deviceIds: ids, sessionsByDevice: ["a-noop": rows], keptStarts: kept,
+                     open: Set<Int> = [], newest: String = "2026-12-06") -> HealInputsSignature {
+        HealInputsSignature.make(deviceIds: ids, sessionsByDevice: ["a-noop": rows], keptStarts: kept, openStarts: open,
                                  oldestDay: "2026-11-16", newestDay: newest)
+    }
+
+    /// Characterisation (passes before the openStarts change too): the dedup sweep is idempotent. The same rows swept
+    /// twice give the same result, and a sweep over the already cleaned rows (what the next pass reads) removes
+    /// nothing and keeps the same set, so the signature repeats and the verdict is `.skippable`. This is why the hourly
+    /// `.sessionsChanged` was never a sweep that re-removes rows: only the stored rows differ.
+    func testSweepOnTheSameInputsTwiceRemovesNothingAndIsSkippable() {
+        // The first two rows overlap by 18 800 s, so the first sweep does drop one of them.
+        let rows = [session(), session(1_700_010_000, end: 1_700_030_000), session(1_700_100_000, end: 1_700_128_800)]
+        let first = SleepSessionDedup.dedupe(rows, freshStarts: [1_700_000_000])
+        let again = SleepSessionDedup.dedupe(rows, freshStarts: [1_700_000_000])
+        XCTAssertEqual(first.dropped.count, 1)
+        XCTAssertEqual(first.kept.map(\.startTs), again.kept.map(\.startTs))
+        XCTAssertEqual(first.dropped.map(\.startTs), again.dropped.map(\.startTs))
+        let second = SleepSessionDedup.dedupe(first.kept, freshStarts: [1_700_000_000])
+        XCTAssertTrue(second.dropped.isEmpty)
+        XCTAssertEqual(first.kept.map(\.startTs), second.kept.map(\.startTs))
+        let s = sig(first.kept)
+        XCTAssertEqual(HealSkipMeasure.verdict(previous: s, previousDroppedNothing: second.dropped.isEmpty,
+                                               current: sig(second.kept), backfilledIsEmpty: true), .skippable)
+    }
+
+    /// A night still being written grows in place (same startTs, later end, more stages). Declared open, it must not
+    /// read as `.sessionsChanged`; a closed row that changes still must.
+    func testOnlyAClosedRowChangingCountsAsSessionsChanged() {
+        let closed = session(1_700_100_000, end: 1_700_128_800)
+        let open = 1_700_000_000
+        let before = sig([session(open), closed], open: [open])
+        let grown = session(open, end: 1_700_030_000, json: "[{\"stage\":\"deep\"},{\"stage\":\"rem\"}]")
+        let after = sig([grown, closed], open: [open])
+        XCTAssertEqual(before.sessions, after.sessions)
+        XCTAssertEqual(HealSkipMeasure.verdict(previous: before, previousDroppedNothing: true, current: after,
+                                               backfilledIsEmpty: true), .skippable)
+        let closedChanged = sig([session(open), session(1_700_100_000, end: 1_700_129_000)], open: [open])
+        XCTAssertEqual(HealSkipMeasure.verdict(previous: before, previousDroppedNothing: true, current: closedChanged,
+                                               backfilledIsEmpty: true), .sessionsChanged)
+        // The same grown row, NOT declared open, is still a sessions change.
+        XCTAssertNotEqual(sig([session(open), closed]).sessions, sig([grown, closed]).sessions)
+        // An open row appearing or closing stays visible through the witness.
+        XCTAssertNotEqual(sig([session(open), closed], open: [open]).witness, sig([session(open), closed]).witness)
     }
 
     func testSessionSignatureIgnoresRowOrderButSeesEveryField() {
