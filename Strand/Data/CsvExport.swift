@@ -7,6 +7,7 @@ import UIKit
 import UniformTypeIdentifiers
 import WhoopStore
 import StrandImport
+import StrandAnalytics // fork: HRZoneMinutes key prefix
 
 /// Settings → Backup & restore → "Export CSV…": serialize the merged WHOOP history (imported wins
 /// per day — exactly what the dashboards show; Apple Health rows are deliberately EXCLUDED so a
@@ -25,6 +26,12 @@ import StrandImport
 /// inline rather than depending on Repository's private merge helpers, so the export is decoupled
 /// from the dashboard read path.
 enum CsvExport {
+    /// fork: metricSeries keys the sidecar exports. Fork-only derived caches (`fork_hrzone_*`, the daily
+    /// zone minutes) are recomputed from the stored HR, so they never leave the device in the CSV zip.
+    static func sidecarKeys(_ keys: [String]) -> [String] {
+        keys.filter { !HRZoneMinutes.isForkSeriesKey($0) }
+    }
+
     enum ExportResult {
         case exported(URL)
         case cancelled
@@ -103,7 +110,7 @@ enum CsvExport {
             var sidecar: [String: [MetricPoint]] = [:]
             for id in importedIds + computedIds {
                 var points: [MetricPoint] = []
-                for key in (try await store.metricKeys(deviceId: id)) {
+                for key in Self.sidecarKeys(try await store.metricKeys(deviceId: id)) { // fork: skip derived caches
                     points += try await store.metricSeries(deviceId: id, key: key, from: fromDay, to: toDay)
                 }
                 if !points.isEmpty { sidecar[id] = points }
