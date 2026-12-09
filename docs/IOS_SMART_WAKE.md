@@ -2,7 +2,7 @@
 
 ## Status
 
-The iOS Smart Wake path is implemented on `feature/ios-smart-wake` as an opt-in feature:
+The iOS Smart Wake path is implemented on `fork-main` as an opt-in feature:
 
 - It consumes only readable WHOOP 5.0 standard Heart Rate Measurement notifications (GATT 0x2A37): heart rate at about 1 Hz and, when present, the RR intervals of the same packet.
 - Two pure rules run in the window and the first to fire wins:

@@ -2,7 +2,7 @@ name: Build NOOP TestFlight
 
 # Weekly upstream check (Sunday) plus a monthly renewal.
 # GitHub scheduled workflows run only from the repository's default branch.
-# This workflow is intentionally kept on feature/ios-smart-wake; therefore
+# This workflow is intentionally kept on fork-main; therefore
 # schedule runs become active only if that branch is made the default branch.
 on:
   workflow_dispatch:
@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          fork_sha="$(git ls-remote https://github.com/AndreaAzzarello/noop.git refs/heads/feature/ios-smart-wake | awk '{print $1}')"
+          fork_sha="$(git ls-remote https://github.com/AndreaAzzarello/noop.git refs/heads/fork-main | awk '{print $1}')"
           upstream_sha="$(git ls-remote https://github.com/ryanbr/noop.git refs/heads/main | awk '{print $1}')"
           if [[ ! "$fork_sha" =~ ^[0-9a-f]{40}$ || ! "$upstream_sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo '::error::Could not resolve the fork feature branch or upstream main'
