@@ -235,3 +235,35 @@ Not touched: `Strand/BLE/**`, `WidgetSnapshot.swift`, `NOOPWidget.swift`, `Smart
 | `Strand/Screens/SmartWakeAlarmListView.swift` | editor, conflict type and two helpers made internal; the row moved to `SmartWakeAlarmRow` |
 
 Fork files added: `SmartWakeAlarmsScreen.swift`, `SmartWakeAlarmRow.swift`, `NightSummaryFigureTests.swift`.
+
+## Session 11: weekly minutes in heart-rate zones (G01)
+
+Fork-only files, no upstream file edited for them:
+
+| File | What it is |
+|---|---|
+| `Packages/StrandAnalytics/Sources/StrandAnalytics/HRZoneMinutes.swift` (+ `HRZoneMinutesTests.swift`) | pure helpers: day minutes via `HRZones.timeInZone`, zone-set fingerprint, refresh selection, Monday-first weekly summary with the 4-closed-week average |
+| `Packages/WhoopStore/Sources/WhoopStore/ForkMetricSeriesPrefix.swift` (+ `ForkMetricSeriesPrefixTests.swift`) | `WhoopStore.metricSeriesPrefix(deviceId:keyPrefix:from:to:)`, an extension: one key-range query for every `fork_hrzone_*` point, so no upstream store file changes |
+
+| `Strand/Data/IntelligenceEngine+ZoneMinutes.swift` | sink filled by the scoring loop and the post-pass finish step: persists day minutes, backfills at most 7 days per pass off the main thread |
+| `Strand/Data/WorkoutZonesDerived.swift` (+ `WorkoutZonesDerivedTests.swift`) | Workouts-list HR Zones summary: imported split, else strap-derived minutes, with origin wording |
+| `Strand/Screens/ZoneMinutesWeekCard.swift` (+ `ZoneMinutesWeekTests.swift`) | the weekly zone-minutes card (Trends and Today host) |
+| `StrandTests/CsvExportSidecarKeysTests.swift` | pins the CSV sidecar filter |
+
+Storage: `metricSeries` rows under the computed id with keys `fork_hrzone_m1`…`m5`, `fork_hrzone_fp`, `fork_hrzone_n` (no migration, `dayCacheConfigSig` untouched).
+
+Upstream files touched (all marked `// fork`):
+
+| File | Change |
+|---|---|
+| `Strand/Data/IntelligenceEngine.swift` | +18 lines: sink and zone set created before the day loop, one `add` per day inside the 35-day window, `forkZoneFinish` awaited after `onPersisted`. No `fork-perf: TEMP` line touched |
+| `Strand/Data/Repository.swift` | `zoneMinutesByDay(days:)`, one prefix query per computed id |
+| `Strand/Data/CsvExport.swift` | `sidecarKeys` filter: `fork_hrzone_*` never enters the CSV sidecar |
+| `Strand/Screens/WorkoutsView.swift` | strap-derived zones per session (newest 60 per window, memoised per zone fingerprint), origin overline and footnote |
+| `Strand/Screens/TrendsView.swift` | the card after the week-in-review block |
+| `Strand/Screens/HostedCards.swift` | case `trends.zoneMinutes`: title, origin, no route, icon, tint. Default selection stays empty |
+| `Strand/Screens/TodayView.swift`, `Strand/Liquid/LiquidTodayView.swift` | one dispatch line each for the hosted card |
+| `Strand/Resources/Fork.xcstrings` | new `table: "Fork"` keys (Italian; English only for plurals) |
+| `StrandTests/HostedCardPrefsTests.swift` | the "every hosted card has a route" check excludes the interactive zone-minutes card |
+
+Parity: no Kotlin twin. The Android `HostedCard` has no `trends.zoneMinutes`, so Android drops that id when it restores a `.noopbak`. The persisted rows ride the backup as an inert derived cache.
