@@ -90,7 +90,7 @@ jobs:
   validate:
     name: Validate Smart Wake and iOS build (no TestFlight upload)
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'validate'
-    runs-on: [self-hosted, macOS, ARM64, noop-mini]
+    runs-on: xcode-27
     timeout-minutes: 120
     permissions:
       contents: read
