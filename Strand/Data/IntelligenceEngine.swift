@@ -1196,6 +1196,9 @@ final class IntelligenceEngine: ObservableObject {
         let reuseLowWater: Int? = (try? await store.scoringLowWater(since: scoringReuseBase)) ?? nil
 
         let forkPreMs = max(0, ForkEnergyCounters.cpuNowMillis() - forkPre0) // fork-perf: TEMP
+        // fork: G01 zone minutes — filled by the scan loop below, drained by `forkZoneFinish` at the end.
+        let forkZoneSink = HRZoneDaySink()
+        let forkZoneSet = profile.hrZoneSet
         let (scanned, skippedDayLines, updatedDayScanCache):
             ([DayScan], [String], [String: (key: String, scan: DayScan, witness: AnalyzeRecentDayCache.ReuseWitness?)]) = await Task.detached(priority: .utility) {
             var out: [DayScan] = []
@@ -1515,6 +1518,12 @@ final class IntelligenceEngine: ObservableObject {
                     dayHr = slice
                 } else {
                     dayHr = (try? await store.hrSamples(deviceId: owner, from: dayMid, to: dayEnd, limit: 200_000)) ?? []
+                }
+                // fork: G01 — zone minutes from the day HR already in memory. Only the days the weekly card
+                // reads: history-repair and heal passes run this loop over thousands of days.
+                if offset < Self.forkZoneWindowDays {
+                    forkZoneSink.add(day: day, minutes: HRZoneMinutes.dayMinutes(hr: dayHr, zoneSet: forkZoneSet),
+                                     count: dayHr.count)
                 }
                 let daySteps: [StepSample]
                 if let slice = AnalyticsEngine.daySliceFromNight(steps, nightLo: from, nightHi: to,
@@ -3266,6 +3275,15 @@ final class IntelligenceEngine: ObservableObject {
         // New-data debt does not invalidate the repair writes that just succeeded (#2606).
         // Cancellation and persistence failures still leave the repair flags unset.
         if !Task.isCancelled { onPersisted?() }
+        // fork: G01 — persist the zone minutes the scan loop collected and backfill a bounded batch (at most 7
+        // days). It runs AFTER scores, the UI refresh, the watermark and `onPersisted`, so none of those wait on
+        // it and a cancellation during the batch cannot leave the repair flags unset. It is still awaited inside
+        // this pass, so the existing pass claim (`passClaimed`, released by the `defer` above) serialises it with
+        // the next pass; a cancelled batch just resumes on the next one.
+        await forkZoneFinish(store: store, computedId: computedId, sink: forkZoneSink, zoneSet: forkZoneSet,
+                             nowLocalMidnight: nowLocalMidnight, now: now, tzOffset: tzOffset,
+                             devices: regDevices, activeId: regActiveId, registry: registry,
+                             fallbackDeviceId: ownerFallbackId)
     }
 
     /// fork-perf: whether a night's sleep sessions have to be written this pass. A night taken from the day cache under the key
