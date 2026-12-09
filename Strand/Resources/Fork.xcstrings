@@ -4370,6 +4370,234 @@
           }
         }
       }
+    },
+    "Time in heart-rate zones" : {
+      "comment" : "Title of the weekly zone-minutes card (Trends and the Today hosted card).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo nelle zone di FC"
+          }
+        }
+      }
+    },
+    "Zone minutes appear after the next scoring pass." : {
+      "comment" : "Zone-minutes card empty state: nothing has been computed yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I minuti in zona compaiono dopo il prossimo calcolo."
+          }
+        }
+      }
+    },
+    "Zones 1-3" : {
+      "comment" : "Zone-minutes card tile title: heart-rate zones 1 to 3 together.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone 1-3"
+          }
+        }
+      }
+    },
+    "Zones 4-5" : {
+      "comment" : "Zone-minutes card tile title: heart-rate zones 4 and 5 together.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zone 4-5"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "comment" : "Zone-minutes card: a duration under one hour, in minutes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld h %lld min" : {
+      "comment" : "Zone-minutes card: a duration of one hour or more. Hours, then minutes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
+    "4-week average: %@" : {
+      "comment" : "Zone-minutes tile caption. The argument is a duration such as 2 h 05 min.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "media 4 sett.: %@"
+          }
+        }
+      }
+    },
+    "4-week average not available yet" : {
+      "comment" : "Zone-minutes tile caption when no closed, complete week exists yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "media 4 sett. non ancora disponibile"
+          }
+        }
+      }
+    },
+    "%@ in zones 1-3" : {
+      "comment" : "Zone-minutes selected-day row. The argument is a duration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in Zone 1-3"
+          }
+        }
+      }
+    },
+    "%@ in zones 4-5" : {
+      "comment" : "Zone-minutes selected-day row. The argument is a duration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in Zone 4-5"
+          }
+        }
+      }
+    },
+    "%@, %@ in zones 1-3, %@ in zones 4-5" : {
+      "comment" : "VoiceOver label of a day bar in the zone-minutes card. The date, then two durations.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ in Zone 1-3, %3$@ in Zone 4-5"
+          }
+        }
+      }
+    },
+    "Whole-day minutes, not only workouts." : {
+      "comment" : "Zone-minutes card footnote: the figures cover the whole day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuti dell'intera giornata, non solo degli allenamenti."
+          }
+        }
+      }
+    },
+    "Average over %lld closed weeks. Incomplete or empty weeks are left out." : {
+      "comment" : "Zone-minutes card footnote: how many closed weeks the 4-week average covers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Average over 1 closed week. Incomplete or empty weeks are left out."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Average over %lld closed weeks. Incomplete or empty weeks are left out."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Media su 1 settimana chiusa. Le settimane incomplete o vuote non contano."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Media su %lld settimane chiuse. Le settimane incomplete o vuote non contano."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld days without data yet" : {
+      "comment" : "Zone-minutes card footnote: days of the shown week whose zone minutes are not computed yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 day without data yet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days without data yet"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 giorno senza dato"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld giorni senza dato"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

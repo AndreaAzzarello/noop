@@ -65,6 +65,9 @@ enum HostedCard: String, CaseIterable, Identifiable {
     case trendRestingHR = "trends.restingHr"
     /// Trends tab · "Effort" — the trailing-month Effort trend, on the wearer's chosen scale (#268).
     case trendEffort = "trends.effort"
+    /// fork: Trends tab · "Time in heart-rate zones" — weekly minutes in zones 1-3 / 4-5 (G01). Fork-only:
+    /// the Android `HostedCard` has no such id, so Android drops it when it restores a `.noopbak`.
+    case trendZoneMinutes = "trends.zoneMinutes"
 
     var id: String { rawValue }
 
@@ -83,6 +86,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .trendHRV: return String(localized: "Heart rate variability")
         case .trendRestingHR: return String(localized: "Resting heart rate")
         case .trendEffort: return String(localized: "Effort")
+        case .trendZoneMinutes: return String(localized: "Time in heart-rate zones", table: "Fork") // fork
         }
     }
 
@@ -92,7 +96,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         switch self {
         case .sleepMarks, .asleepDuration, .stagesVsTypical, .nightDetail, .sleepDebt, .stages, .hoursVsNeeded, .consistency: return String(localized: "Sleep")
         case .stressToday: return String(localized: "Stress")
-        case .trendHRV, .trendRestingHR, .trendEffort: return String(localized: "Trends")
+        case .trendHRV, .trendRestingHR, .trendEffort, .trendZoneMinutes: return String(localized: "Trends")
         }
     }
 
@@ -110,6 +114,8 @@ enum HostedCard: String, CaseIterable, Identifiable {
     var route: TabRoute? {
         switch self {
         case .sleepMarks: return nil
+        // fork: interactive (day taps, week arrows), so like `sleepMarks` no navigation behind the press.
+        case .trendZoneMinutes: return nil
         case .asleepDuration, .stagesVsTypical, .nightDetail, .sleepDebt, .stages,
              .hoursVsNeeded, .consistency: return .sleep
         case .stressToday: return .stress
@@ -136,6 +142,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .trendHRV: return "waveform.path.ecg"
         case .trendRestingHR: return "heart"
         case .trendEffort: return "bolt.fill"
+        case .trendZoneMinutes: return "chart.bar.xaxis" // fork
         }
     }
 
@@ -147,6 +154,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .trendHRV: return StrandPalette.metricPurple
         case .trendRestingHR: return StrandPalette.metricRose
         case .trendEffort: return StrandPalette.effortColor
+        case .trendZoneMinutes: return StrandPalette.hrZoneColor(4) // fork
         }
     }
 

@@ -319,6 +319,9 @@ struct TrendsView: View {
                         // The Charge / Effort / Rest trio, presented in NOOP's pip language.
                         weekInReview(charge: metrics.recovery, effort: metrics.strain, rest: metrics.rest)
                             .staggeredAppear(index: 1)
+                        // fork: weekly minutes in HR zones 1-3 / 4-5 (G01), from the scoring pass's daily cache.
+                        ZoneMinutesWeekCard()
+                            .staggeredAppear(index: 1)
                         rangeBar(recovery: metrics.recovery)
                             .staggeredAppear(index: 2)
                         heroRecovery(recovery: metrics.recovery)

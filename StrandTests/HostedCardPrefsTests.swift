@@ -52,12 +52,15 @@ final class HostedCardPrefsTests: XCTestCase {
         // The tap-to-log card must NOT navigate: its buttons are its purpose, and a wrapper would put a
         // second meaning behind the same press.
         XCTAssertNil(HostedCard.sleepMarks.route)
-        for card in HostedCard.allCases where card != .sleepMarks {
+        // fork: the zone-minutes card is interactive too (day taps, week arrows), so it opens nothing either.
+        XCTAssertNil(HostedCard.trendZoneMinutes.route)
+        XCTAssertEqual(HostedCard.trendZoneMinutes.rawValue, "trends.zoneMinutes")
+        for card in HostedCard.allCases where card != .sleepMarks && card != .trendZoneMinutes {
             XCTAssertNotNil(card.route, "\(card.rawValue) taps through to nothing")
         }
         // Sleep-origin cards land on the Sleep tab.
         let sleepOrigin = String(localized: "Sleep")
-        for card in HostedCard.allCases where card.origin == sleepOrigin && card != .sleepMarks {
+        for card in HostedCard.allCases where card.origin == sleepOrigin && card != .sleepMarks && card != .trendZoneMinutes {
             XCTAssertEqual(card.route, .sleep, "\(card.rawValue) should open Sleep")
         }
         // Named explicitly, as the Kotlin twin names it: the generic checks above would still pass if

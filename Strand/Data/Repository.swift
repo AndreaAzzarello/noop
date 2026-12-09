@@ -3378,6 +3378,25 @@ final class Repository: ObservableObject {
         return minutes.contains(where: { $0 > 0 }) ? minutes : nil
     }
 
+    /// fork: the daily HR-zone minutes the scoring pass persisted (`fork_hrzone_*`), one query per computed
+    /// id, the active id winning a day over the canonical one. A day lacking any of its keys is absent;
+    /// the caller compares each record's fingerprint with the current zone set.
+    func zoneMinutesByDay(days: Int = 400) async -> [String: HRZoneMinutes.DayRecord] {
+        guard let store = await ensureStore() else { return [:] }
+        let now = Date()
+        let to = Self.localDayKey(now)
+        let from = Self.localDayKey(now.addingTimeInterval(-Double(days) * 86_400))
+        var byDay: [String: [String: Double]] = [:]
+        for id in computedReadIds {
+            let points = (try? await store.metricSeriesPrefix(deviceId: id, keyPrefix: HRZoneMinutes.seriesKeyPrefix,
+                                                              from: from, to: to)) ?? []
+            var perId: [String: [String: Double]] = [:]
+            for p in points { perId[p.day, default: [:]][p.key] = p.value }
+            for (day, kv) in perId where byDay[day] == nil { byDay[day] = kv }
+        }
+        return HRZoneMinutes.records(from: byDay)
+    }
+
     /// HRR for one workout (#516), derived from the final five minutes of recorded effort plus the five
     /// post-workout minutes. This is a narrow read (at most ~10 minutes), not a whole-workout scan, and the
     /// pure engine owns every eligibility/coverage guard. Missing post-workout HR therefore returns nil
