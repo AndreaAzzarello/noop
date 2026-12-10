@@ -2061,7 +2061,7 @@ struct LiquidTodayView: View {
     // Measured strap count ?: imported Apple Health count ?: motion estimate — the same precedence the
     // detail routing follows below, so the tapped-through source always matches the number shown (#377).
     private var stepCount: Double? {
-        displayDay?.steps.map(Double.init) ?? importedStepsDay.map(Double.init) ?? stepsEst
+        ForkGoals.steps(strap: displayDay?.steps, imported: importedStepsDay, estimate: stepsEst) // fork
     }
 
     private var stepsDetailMetric: MetricDescriptor? {
