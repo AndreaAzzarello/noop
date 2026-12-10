@@ -1,4 +1,5 @@
 import XCTest
+import WhoopProtocol
 @testable import Strand
 
 /// Pins the pure rules behind the extra workout-detail tiles: which source wins for steps, that an empty
@@ -211,5 +212,40 @@ final class WorkoutWindowMetricsTests: XCTestCase {
         XCTAssertEqual(whoop?.value, UnitFormatter.effortDisplay(50, scale: .whoop))
         XCTAssertEqual(whoop?.value, "10.5")
         XCTAssertEqual(whoop?.scale, .whoop)
+    }
+
+    // MARK: Movement (G14)
+
+    private typealias Tally = AutoWorkoutMotionGate.Tally
+
+    func testMovementIsNilBelowHalfCoverage() {
+        XCTAssertNil(WorkoutWindowMetrics.movingShare(Tally(seconds: 100, covered: 49, moving: 49)))
+        XCTAssertNil(WorkoutWindowMetrics.movingShare(Tally(seconds: 100, covered: 0, moving: 0)))
+    }
+
+    func testMovementAtExactlyHalfCoverageIsShown() {
+        XCTAssertEqual(WorkoutWindowMetrics.movingShare(Tally(seconds: 100, covered: 50, moving: 25)), 0.5)
+    }
+
+    func testMovementEmptyWindowIsNil() {
+        XCTAssertNil(WorkoutWindowMetrics.movingShare(Tally(seconds: 0, covered: 0, moving: 0)))
+    }
+
+    func testFullyCoveredButNeverMovingIsARealZero() {
+        XCTAssertEqual(WorkoutWindowMetrics.movingShare(Tally(seconds: 60, covered: 60, moving: 0)), 0)
+    }
+
+    func testMovementShareIsOfCoveredSecondsNotTheWholeWindow() {
+        XCTAssertEqual(WorkoutWindowMetrics.movingShare(Tally(seconds: 100, covered: 80, moving: 60)), 0.75)
+    }
+
+    /// End to end through `tally`: activity-class seconds and the gravity fallback both feed the share.
+    func testMovementFromActivityClassAndGravityFallback() {
+        let steps = (0..<10).map { StepSample(ts: 1_000 + $0, counter: $0, activityClass: $0 < 4 ? 1 : 0) }
+        let tally = AutoWorkoutMotionGate.tally(steps: steps, gravity: [], start: 1_000, end: 1_009)
+        XCTAssertEqual(tally, Tally(seconds: 10, covered: 10, moving: 4))
+        XCTAssertEqual(WorkoutWindowMetrics.movingShare(tally), 0.4)
+        let none = AutoWorkoutMotionGate.tally(steps: [], gravity: [], start: 1_000, end: 1_009)
+        XCTAssertNil(WorkoutWindowMetrics.movingShare(none))
     }
 }

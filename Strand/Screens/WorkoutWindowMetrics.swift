@@ -1,4 +1,5 @@
 import Foundation
+import WhoopProtocol
 import WhoopStore
 
 // MARK: - Workout detail: extra readouts for the session window
@@ -162,6 +163,36 @@ enum WorkoutWindowMetrics {
     static func effort(strain: Double?, scale: EffortScale) -> Effort? {
         guard let strain, strain.isFinite else { return nil }
         return Effort(value: UnitFormatter.effortDisplay(strain, scale: scale), scale: scale)
+    }
+
+    // MARK: Movement (G14)
+
+    /// UserDefaults key of the experimental "Movement" tile; absent means off.
+    static let movementKey = "noop.fork.workoutMovement"
+
+    /// Share of the session's covered seconds spent moving, 0...1. nil when under half of the window has
+    /// motion data (the gate's own coverage floor): no strap, not synced yet, an imported session. A real 0
+    /// (fully covered, never moving) stays 0.
+    static func movingShare(_ t: AutoWorkoutMotionGate.Tally) -> Double? {
+        guard t.seconds > 0, t.covered > 0,
+              t.covered * AutoWorkoutMotionGate.minCoverageDenominator
+                  >= t.seconds * AutoWorkoutMotionGate.minCoverageNumerator else { return nil }
+        return Double(t.moving) / Double(t.covered)
+    }
+
+    /// One bounded read over the session window, the same sources as the auto-detect gate. Detail-only, never
+    /// on a refresh or list path.
+    static func loadMovement(row: WorkoutRow, repo: Repository) async -> Double? {
+        guard row.endTs > row.startTs, let store = await repo.storeHandle() else { return nil }
+        var steps: [StepSample] = []
+        let ids = await MainActor.run { repo.importedReadIds }
+        for id in ids {   // active strap first: it wins a shared timestamp in `tally`
+            steps += (try? await store.stepSamples(deviceId: id, from: row.startTs, to: row.endTs, limit: 200_000)) ?? []
+        }
+        let gravity = await repo.gravitySamplesUnion(
+            from: row.startTs - AutoWorkoutMotionGate.gravitySmoothS - 1, to: row.endTs)
+        return movingShare(AutoWorkoutMotionGate.tally(steps: steps, gravity: gravity,
+                                                       start: row.startTs, end: row.endTs))
     }
 
     // MARK: Loading
