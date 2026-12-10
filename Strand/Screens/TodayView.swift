@@ -1473,7 +1473,7 @@ struct TodayView: View {
                 // Fallback only: the summary normally follows the rings (`.hero`), see todaySection.
                 if !sectionOrder.contains(.hero) {
                     glucoseSlot(.top)
-                    TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: false) // fork
+                    TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: false, steps: resolvedSteps) // fork
                 }
                 // The "still building" and "new here?" prompts are about getting today's scores going,
                 // so they stay anchored to today rather than reappearing on every navigated past day.
@@ -1932,7 +1932,7 @@ struct TodayView: View {
         case .hero:
             classicHeroSection
             glucoseSlot(.afterHero)
-            TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: false) // fork
+            TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: false, steps: resolvedSteps) // fork
         case .liveSession:
             if liveSessionsBeta { liveSessionStartSection }
         case .synthesis:
@@ -2675,6 +2675,13 @@ struct TodayView: View {
         }
     }
 
+    /// fork: the selected day's steps, resolved once for the Steps card value and the goals card.
+    private var resolvedSteps: Double? {
+        ForkGoals.steps(strap: displayDay?.steps,
+                        imported: appleDays.last(where: { $0.day == selectedDayKey })?.steps,
+                        estimate: stepsEstByDay[selectedDayKey].map(Double.init))
+    }
+
     /// Resolve a dashboard card's CURRENT display value from the values Today already loads, with its unit
     /// suffix appended. Returns ", " when the value isn't available yet, never a fabricated number. Reuses
     /// the same reads the Key-Metrics tiles use (displayDay vitals, restScore / sleep duration, the pinned
@@ -2750,10 +2757,7 @@ struct TodayView: View {
         case .steps:
             // #843/#813, same-day real count only (strap @57 or same-day phone import); never the latest
             // imported row or the sparkline tail (both went stale). Else fall through to the estimate.
-            let appleStepsForDay = appleDays.last(where: { $0.day == selectedDayKey })?.steps
-            let steps = ForkGoals.steps(strap: d?.steps, imported: appleStepsForDay,
-                                        estimate: stepsEstByDay[selectedDayKey].map(Double.init)) // fork
-            return steps.map { intString($0) } ?? "—"
+            return resolvedSteps.map { intString($0) } ?? "—" // fork
         case .calories:
             return withUnit(caloriesValue(appleDays.last))
         case .stress:

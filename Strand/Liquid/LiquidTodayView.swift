@@ -378,7 +378,7 @@ struct LiquidTodayView: View {
                     // `TodayFeatureStack`; it follows the rings (`.hero`) below, and sits here only when they are hidden.
                     if !sectionOrder.contains(.hero) {
                         glucoseSlot(.top)
-                        TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true)
+                        TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true, steps: stepCount) // fork
                     }
                     // #today-layout (parity with Android): every Today section — the Charge/Effort/Rest hero
                     // and Start-session included — renders in the user's saved order. Reorder via the Arrange
@@ -391,7 +391,7 @@ struct LiquidTodayView: View {
                             heroCard
                             if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
                             glucoseSlot(.afterHero)
-                            TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true) // fork
+                            TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true, steps: stepCount) // fork
                         case .liveSession: if liveSessionsBeta { liveSessionStartRow }
                         case .synthesis:
                             synthesisSection

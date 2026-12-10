@@ -267,3 +267,19 @@ Upstream files touched (all marked `// fork`):
 | `StrandTests/HostedCardPrefsTests.swift` | the "every hosted card has a route" check excludes the interactive zone-minutes card |
 
 Parity: no Kotlin twin. The Android `HostedCard` has no `trends.zoneMinutes`, so Android drops that id when it restores a `.noopbak`. The persisted rows ride the backup as an inert derived cache.
+
+## G04 personal goals (steps / zones 4-5 / strength)
+
+Upstream files touched (numbers from `git diff fork-main --numstat` on the `feature/ios-g04` branch):
+
+| File | Change |
+|---|---|
+| `Strand/Screens/TodayView.swift` | +12/-9: `resolvedSteps` (the one steps funnel of the Classic Today, through `ForkGoals.steps`), the Steps card value and the two `TodayFeatureStackView` call sites read it; the Steps `StatTile` calls `ForkGoals.steps` with `estimate: nil` to keep the "real" tier apart from the estimate |
+| `Strand/Liquid/LiquidTodayView.swift` | +3/-3: `stepCount` goes through `ForkGoals.steps`; the two stack call sites pass `steps: stepCount` |
+| `Strand/Screens/SettingsView.swift` | +1: `ForkGoalsSettingsSection()` after the custom HR zones block |
+| `Strand/Screens/WorkoutSelectionScreen.swift` | +2/-2: the "Strength" tag uses `KnownWorkoutType.isStrength`. **Visible change: Powerlifting now gets the "Strength" tag** (before, only strength, bodybuilding and weightlifting did) |
+| `Packages/StrandDesign/Sources/StrandDesign/SportIcon.swift` | +9: `KnownWorkoutType.isStrength` (strength, bodybuilding, weightlifting, powerlifting). Pure; no parity twin needed |
+
+Fork-only: `ForkGoals`, `ForkGoalsCard`, `ForkGoalsSettingsSection`, `TodayFeatureStackView` (new required `steps:`), `Fork.xcstrings`, the tests.
+
+Storage: three `UserDefaults` Ints (`noop.fork.goals.steps`, `.zoneHighMin`, `.strengthSessions`; 0 = off), written only by the settings steppers. Not in the `.noopbak` whitelist (no Kotlin twin). The card reads 14 days of zone minutes and 8 days of workouts, each only while its goal is on, on `refreshSeq`.

@@ -1,4 +1,5 @@
 import XCTest
+import StrandAnalytics
 import WhoopStore
 @testable import Strand
 
@@ -47,6 +48,24 @@ final class ForkGoalsTests: XCTestCase {
         XCTAssertEqual(over.value, 12_000)
         XCTAssertTrue(over.isMet)
         XCTAssertEqual(try XCTUnwrap(ForkGoals.progress(-3, goal: 8)).value, 0)
+    }
+
+    func testZoneHighIsTheZoneCardTotalAndFlagsAMinimumWhileDaysAreMissing() throws {
+        let rec = HRZoneMinutes.DayRecord(minutes: [0, 0, 0, 20, 10], fingerprint: 1, sampleCount: 10)
+        let records = ["2026-12-07": rec, "2026-12-08": rec]
+        let wed = try XCTUnwrap(HRZoneMinutes.week(containing: "2026-12-09", records: records,
+                                                   currentFingerprint: 1, today: "2026-12-09"))
+        let row = try XCTUnwrap(ForkGoals.zoneHigh(week: wed, goal: 75))
+        XCTAssertEqual(row.progress.value, wed.totalHigh)
+        XCTAssertEqual(row.progress.value, 60)
+        XCTAssertTrue(row.isMinimum)   // Wednesday has no record yet
+        // A closed week with every day recorded is exact.
+        let all = Dictionary(uniqueKeysWithValues: (7...13).map { ("2026-12-\(String(format: "%02d", $0))", rec) })
+        let full = try XCTUnwrap(HRZoneMinutes.week(containing: "2026-12-09", records: all,
+                                                    currentFingerprint: 1, today: "2026-12-20"))
+        XCTAssertFalse(try XCTUnwrap(ForkGoals.zoneHigh(week: full, goal: 75)).isMinimum)
+        XCTAssertNil(ForkGoals.zoneHigh(week: wed, goal: 0))
+        XCTAssertNil(ForkGoals.zoneHigh(week: nil, goal: 75))
     }
 
     func testStrengthLabelsIncludeImportsAndExcludeOtherSports() {

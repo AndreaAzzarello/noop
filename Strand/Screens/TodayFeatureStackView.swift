@@ -18,6 +18,9 @@ struct TodayFeatureStackView: View {
     let sleepDay: DailyMetric?
     /// False on the classic Today, which keeps its own detected-workout card above the sections.
     let includesDetection: Bool
+    /// The Steps card's value for the selected day, resolved by the hosting screen (`ForkGoals.steps`), so the
+    /// goals card cannot disagree with it. Required: every host must pass it.
+    let steps: Double?
 
     @EnvironmentObject private var suggestion: AutoWorkoutSuggestionModel
     @StateObject private var keys = DefaultsKeys([PuffinExperiment.autoDetectWorkoutsKey])
@@ -47,6 +50,8 @@ struct TodayFeatureStackView: View {
                 }
             }
         }
+        // Goals are about now (today's steps, this week), so a past day does not show them.
+        if isViewingToday { ForkGoalsCard(steps: steps) }
     }
 
     /// The Night card opens the Sleep chart (`TabRoute.sleep`, registered by every stack that hosts a Today root).

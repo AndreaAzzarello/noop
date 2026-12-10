@@ -37,6 +37,14 @@ enum ForkGoals {
         goal > 0 ? Progress(value: max(0, value), goal: goal) : nil
     }
 
+    /// Zones 4-5 minutes of the week against its goal, from the same `HRZoneMinutes.week` the zone card
+    /// shows (so the two figures are one). `isMinimum` while a day of the week has no record yet: the total
+    /// is then a lower bound, as that card says. nil while the week is not loaded or the goal is off.
+    static func zoneHigh(week: HRZoneMinutes.WeekSummary?, goal: Int) -> (progress: Progress, isMinimum: Bool)? {
+        guard let week, let progress = progress(week.totalHigh, goal: goal) else { return nil }
+        return (progress, week.missingDays > 0)
+    }
+
     /// Whether a stored sport label is a strength session (free-text labels from imports included).
     static func isStrength(sport: String) -> Bool {
         KnownWorkoutType.resolving(sport)?.isStrength == true
