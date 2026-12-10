@@ -10,6 +10,7 @@ struct NOOPWidgetBundle: WidgetBundle {
     var body: some Widget {
         NOOPWidget()
         NOOPPlusWidget()
+        ForkGoalsWidget()   // fork: personal goals
         NOOPLiveActivity()
         CoachBriefWidget()
         HeartRateWidget()

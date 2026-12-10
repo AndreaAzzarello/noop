@@ -912,6 +912,42 @@
           }
         }
       }
+    },
+    "Goals": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Goals" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Obiettivi" } }
+      }
+    },
+    "Steps today, zones 4-5 minutes and strength sessions this week, against your goals.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Steps today, zones 4-5 minutes and strength sessions this week, against your goals." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Passi di oggi, minuti nelle zone 4-5 e sedute di forza della settimana, rispetto ai tuoi obiettivi." } }
+      }
+    },
+    "Set goals in Settings": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Set goals in Settings" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Imposta gli obiettivi in Impostazioni" } }
+      }
+    },
+    "Steps today": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Steps today" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Passi oggi" } }
+      }
+    },
+    "Zones 4-5 this week": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Zones 4-5 this week" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Zone 4-5 questa settimana" } }
+      }
+    },
+    "Strength sessions this week": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Strength sessions this week" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sedute di forza questa settimana" } }
+      }
     }
   },
   "version": "1.0"
