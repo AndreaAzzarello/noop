@@ -119,6 +119,15 @@ public enum KnownWorkoutType: String, CaseIterable, Sendable {
     case motorRacing = "Motor racing"
     case other = "Other"
 
+    /// The one definition of a strength session, shared by the workout picker's "Strength" tag and the
+    /// goals count so the two cannot drift.
+    public var isStrength: Bool {
+        switch self {
+        case .strength, .bodybuilding, .weightlifting, .powerlifting: return true
+        default: return false
+        }
+    }
+
     /// Case-insensitive exact match against a stored/free-typed sport label.
     public static func exact(matching name: String) -> KnownWorkoutType? {
         let q = name.trimmingCharacters(in: .whitespaces)

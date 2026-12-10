@@ -3,6 +3,16 @@ import XCTest
 
 final class WorkoutTypeIconTests: XCTestCase {
 
+    func testIsStrengthCoversTheLiftingTypesAndNothingElse() {
+        let expected: Set<KnownWorkoutType> = [.strength, .bodybuilding, .weightlifting, .powerlifting]
+        XCTAssertEqual(Set(KnownWorkoutType.allCases.filter(\.isStrength)), expected)
+        // Free-text labels from imports resolve into the set; crossfit and functional-only labels do not.
+        XCTAssertEqual(KnownWorkoutType.resolving("Strength Training")?.isStrength, true)
+        XCTAssertEqual(KnownWorkoutType.resolving("Traditional Strength Training")?.isStrength, true)
+        XCTAssertNotEqual(KnownWorkoutType.resolving("Crossfit")?.isStrength, true)
+        XCTAssertNotEqual(KnownWorkoutType.resolving("Functional Fitness")?.isStrength, true)
+    }
+
     /// The WHOOP-parity sports (#2260). Resolution is token-based, so a new catalogue name silently
     /// falls to the generic icon unless a token already covers it; these are the ones that should not.
     func testWhoopParitySportsResolveToARealIcon() {
