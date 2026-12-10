@@ -294,3 +294,22 @@ Storage: three `UserDefaults` Ints (`noop.fork.goals.steps`, `.zoneHighMin`, `.s
 Fork-only: `StrandiOSShared/ForkGoalsWidgetSnapshot.swift`, `StrandiOS/Widgets/ForkGoalsWidgetPublisher.swift`, `StrandiOSWidgets/ForkGoalsWidget.swift`, `StrandTests/ForkGoalsWidgetSnapshotTests.swift`, six keys in `StrandiOSWidgets/ForkWidgets.xcstrings`. `ForkGoalsCard` and `ForkGoalsSettingsSection` (fork files) gain an iOS-only publish call.
 
 Storage: own App Group key `noop.fork.widget.goals`; the `@AppStorage` goal keys are unchanged and copied out by the publisher. No queries: the Today card hands over the figures it shows, Settings only a goal change. Steps show "—" after midnight, the week rows after Monday, until Today is shown again.
+
+## G14: Movement tile in the workout detail (experimental, default off)
+
+Upstream files touched (every added line marked `// fork: G14`):
+
+| File | Change |
+|---|---|
+| `Strand/Screens/WorkoutDetailView.swift` | +6: `@AppStorage` flag, `@State movingShare`, one `async let` in `load()` (read only while the flag is on), its assignment, and `WorkoutMovementTile` right after `WorkoutEffortTile` |
+| `Strand/Screens/SettingsView.swift` | +1: `WorkoutMovementSettingsCard()` after `liveSessionsCard` in `experimentalCard` |
+
+Fork files edited: `Strand/Screens/WorkoutWindowMetrics.swift` (`movingShare`, `loadMovement`, `movementKey`), `Strand/Screens/WorkoutExtraTiles.swift` (`WorkoutMovementTile`, `WorkoutMovementSettingsCard`), `StrandTests/WorkoutWindowMetricsTests.swift`, five keys in `Strand/Resources/Fork.xcstrings`. No new file, so no `project.yml` change.
+
+Measure: share of covered seconds spent moving, from `AutoWorkoutMotionGate.tally` (the G20 definition: activity class on 5.0/MG, gravity fallback otherwise). Shown only when at least half of the session has motion data; no tile otherwise, never a zero placeholder. One bounded read over the session window when the detail opens; nothing in the refresh loop or the Workouts list.
+
+`WorkoutMovementSettingsCard` builds on `StrandCard` with the same layout as Settings' sections, because `SettingsSection` is `private` to `SettingsView.swift`.
+
+Storage: one `UserDefaults` Bool, `noop.fork.workoutMovement`, default off, not in the `.noopbak` whitelist.
+
+Parity: no Kotlin twin, nothing persisted. The vault spec's dynAccel mean/percentiles and Kotlin twin were dropped by decision.
