@@ -4443,6 +4443,90 @@
         }
       }
     },
+    "Goals" : {
+      "comment" : "Settings: overline of the personal goals block.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiettivi"
+          }
+        }
+      }
+    },
+    "Steps per day" : {
+      "comment" : "Settings: label of the daily steps goal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passi al giorno"
+          }
+        }
+      }
+    },
+    "Minutes in zones 4-5 per week" : {
+      "comment" : "Settings: label of the weekly heart-rate zones 4-5 minutes goal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuti in zone 4-5 a settimana"
+          }
+        }
+      }
+    },
+    "Strength sessions per week" : {
+      "comment" : "Settings: label of the weekly strength sessions goal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedute di forza a settimana"
+          }
+        }
+      }
+    },
+    "Suggested: %@" : {
+      "comment" : "Settings: hint under a goal. The argument is a suggested target such as 8,000.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerito: %@"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "comment" : "Settings: value shown for a goal that is turned off (0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spento"
+          }
+        }
+      }
+    },
+    "Set a goal to 0 to turn it off. Goals stay on this device." : {
+      "comment" : "Settings: footnote under the personal goals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta un obiettivo a 0 per spegnerlo. Gli obiettivi restano su questo dispositivo."
+          }
+        }
+      }
+    },
     "%lld-wk avg: %@" : {
       "comment" : "Zone-minutes tile caption. First argument: how many closed weeks the average covers (1-4). Second: a duration such as 2 h 05 min.",
       "extractionState" : "manual",

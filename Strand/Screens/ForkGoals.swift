@@ -7,6 +7,22 @@ import WhoopStore
 
 enum ForkGoals {
 
+    /// UserDefaults keys of the three goals (Int, 0 = off). Pinned by a test: renaming one silently
+    /// resets everybody's goal.
+    enum Keys {
+        static let steps = "noop.fork.goals.steps"
+        static let zoneHighMinutes = "noop.fork.goals.zoneHighMin"
+        static let strengthSessions = "noop.fork.goals.strengthSessions"
+    }
+
+    /// Input ceilings of the settings steppers. A week holds 10,080 minutes and nobody sits in zones 4-5
+    /// for a fifth of it; these only stop a runaway stepper, they are not recommendations.
+    enum Limits {
+        static let steps = 100_000
+        static let zoneHighMinutes = 1_500
+        static let strengthSessions = 21
+    }
+
     /// A goal with its current value. `goal` is always > 0: an off goal (0) has no progress at all.
     struct Progress: Equatable {
         let value: Double

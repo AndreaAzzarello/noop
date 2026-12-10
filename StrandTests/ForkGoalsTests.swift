@@ -27,6 +27,12 @@ final class ForkGoalsTests: XCTestCase {
                                    calendar: cal)
     }
 
+    func testStorageKeysAreStable() {
+        XCTAssertEqual(ForkGoals.Keys.steps, "noop.fork.goals.steps")
+        XCTAssertEqual(ForkGoals.Keys.zoneHighMinutes, "noop.fork.goals.zoneHighMin")
+        XCTAssertEqual(ForkGoals.Keys.strengthSessions, "noop.fork.goals.strengthSessions")
+    }
+
     func testProgressIsHiddenWhenTheGoalIsOff() {
         XCTAssertNil(ForkGoals.progress(5_000, goal: 0))
         XCTAssertNil(ForkGoals.progress(5_000, goal: -1))

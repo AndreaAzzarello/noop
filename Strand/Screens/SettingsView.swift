@@ -477,6 +477,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                ForkGoalsSettingsSection() // fork
                 rowDivider
                 FormRow(label: "Day cycle") {
                     Picker("Day starts", selection: Binding(
