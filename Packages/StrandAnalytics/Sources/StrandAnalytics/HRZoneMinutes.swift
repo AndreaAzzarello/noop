@@ -132,6 +132,18 @@ public enum HRZoneMinutes {
     public static func lowMinutes(_ zones: [Double]) -> Double { zones.prefix(3).reduce(0, +) }
     public static func highMinutes(_ zones: [Double]) -> Double { zones.dropFirst(3).prefix(2).reduce(0, +) }
 
+    /// Minutes in zone 3 that equal 100 activity points; zones 4-5 count double (the WHO 150 moderate /
+    /// 75 vigorous minutes a week guideline). Zones 1-2 score nothing. A transparent guide, not a
+    /// measurement, and unrelated to any vendor's proprietary score.
+    public static let activityPointsFullMinutes = 150.0
+
+    /// Activity points for the given zone minutes (zones 1...5), linear and uncapped, so the points of a
+    /// week are the sum of its days and N sessions in one day all count.
+    public static func activityPoints(_ zones: [Double]) -> Double {
+        let weighted = (zones.count > 2 ? zones[2] : 0) + 2 * highMinutes(zones)
+        return weighted / activityPointsFullMinutes * 100
+    }
+
     public enum DayState: Equatable, Sendable {
         /// After `today`: nothing to show yet.
         case future
@@ -171,6 +183,11 @@ public enum HRZoneMinutes {
         public let averageWeeks: Int
         /// Days of THIS week still missing a record (not future).
         public var missingDays: Int { days.filter { $0.state == .notComputed }.count }
+        /// Activity points over the computed days (G29). Days without a record add nothing, so with
+        /// `missingDays > 0` this is a lower bound, never an average.
+        public var activityPoints: Double {
+            days.reduce(0) { $0 + ($1.hasData ? HRZoneMinutes.activityPoints($1.zones) : 0) }
+        }
     }
 
     /// Minutes for the Monday-first week containing `day`, with the 4-closed-week average.

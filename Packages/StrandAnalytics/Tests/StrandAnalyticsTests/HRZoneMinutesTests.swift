@@ -247,6 +247,27 @@ final class HRZoneMinutesTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(w.averageLow), 70, accuracy: 1e-9)
     }
 
+    // MARK: activity points (G29)
+
+    func testActivityPointsWeightZonesAndIgnoreZonesOneAndTwo() {
+        XCTAssertEqual(HRZoneMinutes.activityPoints([500, 500, 0, 0, 0]), 0)
+        XCTAssertEqual(HRZoneMinutes.activityPoints([0, 0, 150, 0, 0]), 100, accuracy: 1e-9)
+        XCTAssertEqual(HRZoneMinutes.activityPoints([0, 0, 0, 75, 0]), 100, accuracy: 1e-9)
+        XCTAssertEqual(HRZoneMinutes.activityPoints([0, 0, 0, 0, 75]), 100, accuracy: 1e-9)
+        XCTAssertEqual(HRZoneMinutes.activityPoints([0, 0, 0, 0, 300]), 400, accuracy: 1e-9) // uncapped
+        XCTAssertEqual(HRZoneMinutes.activityPoints([]), 0)
+    }
+
+    func testWeekPointsSumSeveralDaysAndSkipMissingAndFutureDays() throws {
+        let recs = ["2026-12-07": rec([0, 0, 75, 0, 0]),      // 50
+                    "2026-12-08": rec([0, 0, 0, 30, 0]),      // 40
+                    "2026-12-09": rec([0, 0, 0, 0, 0])]       // 0, computed
+        let w = try XCTUnwrap(HRZoneMinutes.week(containing: "2026-12-08", records: recs,
+                                                 currentFingerprint: 1, today: "2026-12-10"))
+        XCTAssertEqual(w.activityPoints, 90, accuracy: 1e-9)
+        XCTAssertEqual(w.missingDays, 1)   // 12-10 has no record; 12-11..13 are future
+    }
+
     func testInvalidDayYieldsNoWeek() {
         XCTAssertNil(HRZoneMinutes.week(containing: "nope", records: [:], currentFingerprint: 1, today: "2026-12-09"))
     }
