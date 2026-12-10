@@ -75,6 +75,17 @@ final class ZoneMinutesWeekTests: XCTestCase {
         XCTAssertEqual(ZoneMinutesWeek.pointsNotes(past), [.missingDays(5)])
     }
 
+    func testAverageLabelNamesTheRealWeekCount() {
+        for weeks in [1, 3, 4] {
+            let label = ZoneMinutesWeek.averageLabel(90, weeks: weeks)
+            XCTAssertTrue(label.contains("\(weeks)"), label)
+            XCTAssertFalse(label.contains("4") && weeks != 4, label)
+        }
+        let none = ZoneMinutesWeek.averageLabel(nil, weeks: 0)
+        XCTAssertEqual(ZoneMinutesWeek.averageLabel(90, weeks: 0), none)
+        XCTAssertEqual(ZoneMinutesWeek.averageLabel(nil, weeks: 3), none)
+    }
+
     func testTheCardIsHostedButOffByDefault() {
         XCTAssertTrue(HostedCard.allCases.contains(.trendZoneMinutes))
         XCTAssertFalse(HostedCard.defaultSelection.contains(.trendZoneMinutes))

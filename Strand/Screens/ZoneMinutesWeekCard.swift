@@ -69,6 +69,12 @@ enum ZoneMinutesWeek {
         let h = total / 60, m = total % 60
         return String(localized: "\(h) h \(m) min", table: "Fork")
     }
+
+    /// Tile caption for the closed-week average: names the real number of weeks it covers.
+    static func averageLabel(_ average: Double?, weeks: Int) -> String {
+        guard let average, weeks > 0 else { return String(localized: "Average not available yet", table: "Fork") }
+        return String(localized: "\(weeks)-wk avg: \(minutesLabel(average))", table: "Fork")
+    }
 }
 
 struct ZoneMinutesWeekCard: View {
@@ -195,13 +201,13 @@ struct ZoneMinutesWeekCard: View {
     private func tiles(_ w: HRZoneMinutes.WeekSummary) -> some View {
         HStack(alignment: .top, spacing: NoopMetrics.cardInnerSpacing) {
             tile(title: String(localized: "Zones 1-3", table: "Fork"), color: StrandPalette.hrZoneColor(2),
-                 total: w.totalLow, average: w.averageLow)
+                 total: w.totalLow, average: w.averageLow, weeks: w.averageWeeks)
             tile(title: String(localized: "Zones 4-5", table: "Fork"), color: StrandPalette.hrZoneColor(5),
-                 total: w.totalHigh, average: w.averageHigh)
+                 total: w.totalHigh, average: w.averageHigh, weeks: w.averageWeeks)
         }
     }
 
-    private func tile(title: String, color: Color, total: Double, average: Double?) -> some View {
+    private func tile(title: String, color: Color, total: Double, average: Double?, weeks: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous).fill(color).frame(width: 9, height: 9)
@@ -212,8 +218,7 @@ struct ZoneMinutesWeekCard: View {
                 .foregroundStyle(StrandPalette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(average.map { String(localized: "4-week average: \(ZoneMinutesWeek.minutesLabel($0))", table: "Fork") }
-                 ?? String(localized: "4-week average not available yet", table: "Fork"))
+            Text(ZoneMinutesWeek.averageLabel(average, weeks: weeks))
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .lineLimit(2)

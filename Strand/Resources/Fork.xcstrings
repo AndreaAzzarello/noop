@@ -4443,26 +4443,26 @@
         }
       }
     },
-    "4-week average: %@" : {
-      "comment" : "Zone-minutes tile caption. The argument is a duration such as 2 h 05 min.",
+    "%lld-wk avg: %@" : {
+      "comment" : "Zone-minutes tile caption. First argument: how many closed weeks the average covers (1-4). Second: a duration such as 2 h 05 min.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "media 4 sett.: %@"
+            "value" : "media %1$lld sett.: %2$@"
           }
         }
       }
     },
-    "4-week average not available yet" : {
+    "Average not available yet" : {
       "comment" : "Zone-minutes tile caption when no closed, complete week exists yet.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "media 4 sett. non ancora disponibile"
+            "value" : "media non ancora disponibile"
           }
         }
       }
