@@ -58,7 +58,18 @@ struct ForkGoalsCard: View {
                 }
             }
             .task(id: loadID) { await load() }
+            #if os(iOS)
+            // The widget gets exactly the figures this card shows; no query of its own.
+            .task(id: widgetKey) {
+                ForkGoalsWidgetPublisher.publish(steps: steps, week: week, strengthCount: strengthCount)
+            }
+            #endif
         }
+    }
+
+    private var widgetKey: String {
+        "\(steps.map { Int($0) } ?? -1)|\(week?.totalHigh ?? -1)|\(week?.missingDays ?? -1)|\(strengthCount ?? -1)"
+            + "|\(stepsGoal)|\(zoneGoal)|\(strengthGoal)"
     }
 
     private func load() async {

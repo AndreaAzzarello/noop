@@ -24,6 +24,12 @@ struct ForkGoalsSettingsSection: View {
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        #if os(iOS)
+        // Goals reach the widget at once, without waiting for Today to be shown.
+        .onChange(of: "\(steps)|\(zoneHighMinutes)|\(strengthSessions)") { _ in
+            ForkGoalsWidgetPublisher.publish()
+        }
+        #endif
     }
 
     private var divider: some View {
