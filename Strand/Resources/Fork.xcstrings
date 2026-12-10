@@ -2511,6 +2511,66 @@
         }
       }
     },
+    "Movement" : {
+      "comment" : "Workout detail tile label: the share of the session the strap measured you moving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimento"
+          }
+        }
+      }
+    },
+    "of the time moving" : {
+      "comment" : "Caption under the Movement tile value, e.g. 64% of the time moving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "del tempo in movimento"
+          }
+        }
+      }
+    },
+    "Experimental · Workout movement" : {
+      "comment" : "Settings card title for the experimental Movement tile.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sperimentale · Movimento nell'allenamento"
+          }
+        }
+      }
+    },
+    "Shows how much of a workout the strap measured you moving, beside Effort. It never feeds Effort or any score." : {
+      "comment" : "Settings card blurb for the experimental Movement tile.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra quanta parte dell'allenamento la fascia ti ha misurato in movimento, accanto all'Effort. Non entra mai nell'Effort né in alcun punteggio."
+          }
+        }
+      }
+    },
+    "Movement in workout detail" : {
+      "comment" : "Toggle label in the experimental Movement settings card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movimento nel dettaglio allenamento"
+          }
+        }
+      }
+    },
     "off" : {
       "comment" : "VoiceOver: alarm state.",
       "extractionState" : "manual",

@@ -44,6 +44,8 @@ struct WorkoutDetailView: View {
 
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
     private var effortScale: EffortScale { UnitPrefs.resolveEffortScale(effortScaleRaw) }
+    @AppStorage(WorkoutWindowMetrics.movementKey) private var movementOn = false // fork: G14
+    @State private var movingShare: Double? // fork: G14
 
     /// Loaded HR curve over the session window (5-min-ish bucket means). Empty until loaded.
     @State private var hrPoints: [TrendPoint] = []
@@ -154,6 +156,7 @@ struct WorkoutDetailView: View {
         async let hrrA = repo.workoutHeartRateRecovery(from: startTs, to: endTs, maxHR: hrMax, source: source)
         async let stepsA = loadStepReadout(startTs: startTs, endTs: endTs, ticksPerStep: ticksPerStep)
         async let courtA = WorkoutWindowMetrics.loadCourtSteps(row: rowSnapshot, repo: repo, ticksPerStep: ticksPerStep)
+        async let movementA: Double? = movementOn ? WorkoutWindowMetrics.loadMovement(row: rowSnapshot, repo: repo) : nil // fork: G14
 
         let buckets = await bucketsA
         let points = buckets.map { TrendPoint(date: Date(timeIntervalSince1970: TimeInterval($0.ts)), value: $0.bpm) }
@@ -161,6 +164,7 @@ struct WorkoutDetailView: View {
         let hrr = await hrrA
         let stepReadout = await stepsA
         let courtStepReadout = await courtA
+        let movement = await movementA // fork: G14
 
         // One estimate for whichever Steps tile applies (the on-foot and court sets never overlap).
         let stepCount = stepReadout?.count ?? courtStepReadout?.count
@@ -174,6 +178,7 @@ struct WorkoutDetailView: View {
 
         await MainActor.run {
             self.estimatedDistance = distanceEstimate
+            self.movingShare = movement // fork: G14
             self.courtSteps = courtStepReadout
             self.route = routePoints
             self.hrPoints = points
@@ -284,6 +289,7 @@ struct WorkoutDetailView: View {
                      caption: String(localized: "active"),
                      accent: StrandPalette.effortColor)
             WorkoutEffortTile(strain: row.strain, scale: effortScale)
+            WorkoutMovementTile(share: movementOn ? movingShare : nil) // fork: G14
             StatTile(label: "Avg HR",
                      value: row.avgHr.map { "\($0)" } ?? "–",
                      caption: row.avgHr != nil ? "bpm" : nil,
