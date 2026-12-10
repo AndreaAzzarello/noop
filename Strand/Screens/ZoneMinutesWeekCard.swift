@@ -42,6 +42,26 @@ enum ZoneMinutesWeek {
         max(60, days.map { $0.zones.reduce(0, +) }.max() ?? 0)
     }
 
+    /// Bar fill for the activity points: 100 points fill it, more never overflows.
+    static func pointsFraction(_ points: Double) -> Double { min(1, max(0, points / 100)) }
+
+    /// Points as shown: whole number, never capped (150 points reads 150 with a full bar).
+    static func pointsRounded(_ points: Double) -> Int { Int(points.rounded()) }
+
+    enum PointsNote: Equatable {
+        case inProgress
+        case missingDays(Int)
+    }
+
+    /// The qualifiers under the points figure. The missing-days count lives here and nowhere else in the
+    /// card, so two lines can never state it differently.
+    static func pointsNotes(_ w: HRZoneMinutes.WeekSummary) -> [PointsNote] {
+        var notes: [PointsNote] = []
+        if w.isCurrentWeek { notes.append(.inProgress) }
+        if w.missingDays > 0 { notes.append(.missingDays(w.missingDays)) }
+        return notes
+    }
+
     /// "45 min" / "1 h 5 min".
     static func minutesLabel(_ minutes: Double) -> String {
         let total = Int(minutes.rounded())
@@ -92,6 +112,7 @@ struct ZoneMinutesWeekCard: View {
                 if let w = week, loaded, !records.isEmpty {
                     weekNav(w)
                     tiles(w)
+                    pointsRow(w)
                     bars(w)
                     legend
                     if let day = selectedDay { dayRow(day, in: w) }
@@ -199,6 +220,52 @@ struct ZoneMinutesWeekCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Activity points (G29)
+
+    private func pointsRow(_ w: HRZoneMinutes.WeekSummary) -> some View {
+        let points = ZoneMinutesWeek.pointsRounded(w.activityPoints)
+        let fraction = ZoneMinutesWeek.pointsFraction(w.activityPoints)
+        let notes = ZoneMinutesWeek.pointsNotes(w).map { note -> String in
+            switch note {
+            case .inProgress: return String(localized: "In progress", table: "Fork")
+            case .missingDays(let n): return String(localized: "\(n) days without data yet", table: "Fork")
+            }
+        }
+        let value = String(localized: "\(points) / 100", table: "Fork")
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(String(localized: "Activity points", table: "Fork")).strandOverline()
+                Spacer(minLength: 0)
+                Text(value)
+                    .font(StrandFont.number(22))
+                    .foregroundStyle(StrandPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(StrandPalette.hairline.opacity(0.35))
+                    Capsule().fill(StrandPalette.hrZoneColor(4)).frame(width: geo.size.width * fraction)
+                }
+            }
+            .frame(height: 6)
+            Text(String(localized: "Counts zone 3 once and zones 4-5 twice; 150 weighted minutes make 100 points.",
+                        table: "Fork"))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textTertiary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !notes.isEmpty {
+                Text(notes.joined(separator: " · "))
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(String(localized: "Activity points", table: "Fork")), \(value)")
+        .accessibilityValue(notes.joined(separator: ", "))
     }
 
     // MARK: Bars
@@ -352,10 +419,6 @@ struct ZoneMinutesWeekCard: View {
             if w.averageWeeks > 0 {
                 let n = w.averageWeeks
                 Text(String(localized: "Average over \(n) closed weeks. Incomplete or empty weeks are left out.", table: "Fork"))
-            }
-            if w.missingDays > 0 {
-                let n = w.missingDays
-                Text(String(localized: "\(n) days without data yet", table: "Fork"))
             }
         }
         .font(StrandFont.footnote)

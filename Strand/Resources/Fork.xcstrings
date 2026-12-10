@@ -4557,6 +4557,54 @@
         }
       }
     },
+    "%lld / 100" : {
+      "comment" : "Zone-minutes card: weekly activity points against the 100-point goal. The number is the points.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / 100"
+          }
+        }
+      }
+    },
+    "Activity points" : {
+      "comment" : "Zone-minutes card: title of the weekly activity points line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punti attività"
+          }
+        }
+      }
+    },
+    "In progress" : {
+      "comment" : "Zone-minutes card: qualifier of the points of the current week, which is not over yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In corso"
+          }
+        }
+      }
+    },
+    "Counts zone 3 once and zones 4-5 twice; 150 weighted minutes make 100 points." : {
+      "comment" : "Zone-minutes card: how the weekly activity points are computed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La zona 3 conta una volta, le zone 4-5 due; 150 minuti pesati valgono 100 punti."
+          }
+        }
+      }
+    },
     "%lld days without data yet" : {
       "comment" : "Zone-minutes card footnote: days of the shown week whose zone minutes are not computed yet.",
       "extractionState" : "manual",

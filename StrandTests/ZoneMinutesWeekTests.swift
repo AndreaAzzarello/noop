@@ -55,6 +55,26 @@ final class ZoneMinutesWeekTests: XCTestCase {
         XCTAssertEqual(ZoneMinutesWeek.workoutCount(rows: rows, dayKey: "2026-12-10", now: now, calendar: cal), 0)
     }
 
+    func testPointsBarStopsAtFullButTheNumberIsNotCapped() {
+        XCTAssertEqual(ZoneMinutesWeek.pointsFraction(-5), 0)
+        XCTAssertEqual(ZoneMinutesWeek.pointsFraction(40), 0.4, accuracy: 1e-9)
+        XCTAssertEqual(ZoneMinutesWeek.pointsFraction(100), 1)
+        XCTAssertEqual(ZoneMinutesWeek.pointsFraction(250), 1)
+        XCTAssertEqual(ZoneMinutesWeek.pointsRounded(250.4), 250)
+        XCTAssertEqual(ZoneMinutesWeek.pointsRounded(71.5), 72)
+    }
+
+    func testPointsNotesMarkTheCurrentWeekAndMissingDaysOnce() throws {
+        let rec = HRZoneMinutes.DayRecord(minutes: [0, 0, 30, 0, 0], fingerprint: 1, sampleCount: 10)
+        let records = ["2026-12-07": rec, "2026-12-08": rec]
+        let current = try XCTUnwrap(HRZoneMinutes.week(containing: "2026-12-09", records: records,
+                                                       currentFingerprint: 1, today: "2026-12-09"))
+        XCTAssertEqual(ZoneMinutesWeek.pointsNotes(current), [.inProgress, .missingDays(1)])
+        let past = try XCTUnwrap(HRZoneMinutes.week(containing: "2026-12-09", records: records,
+                                                    currentFingerprint: 1, today: "2026-12-20"))
+        XCTAssertEqual(ZoneMinutesWeek.pointsNotes(past), [.missingDays(5)])
+    }
+
     func testTheCardIsHostedButOffByDefault() {
         XCTAssertTrue(HostedCard.allCases.contains(.trendZoneMinutes))
         XCTAssertFalse(HostedCard.defaultSelection.contains(.trendZoneMinutes))
