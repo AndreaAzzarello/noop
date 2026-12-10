@@ -1,8 +1,44 @@
 import Foundation
+import StrandAnalytics
+import StrandDesign
+import WhoopStore
 
 // fork: personal goals (G04). Pure helpers, no UI and no storage.
 
 enum ForkGoals {
+
+    /// A goal with its current value. `goal` is always > 0: an off goal (0) has no progress at all.
+    struct Progress: Equatable {
+        let value: Double
+        let goal: Int
+        /// Bar fill, capped at 1; the card shows `value` itself so an overshoot stays readable.
+        var fraction: Double { min(1, value / Double(goal)) }
+        var isMet: Bool { value >= Double(goal) }
+    }
+
+    /// nil when the goal is off (0 or less), so the caller hides the row.
+    static func progress(_ value: Double, goal: Int) -> Progress? {
+        goal > 0 ? Progress(value: max(0, value), goal: goal) : nil
+    }
+
+    /// Whether a stored sport label is a strength session (free-text labels from imports included).
+    static func isStrength(sport: String) -> Bool {
+        KnownWorkoutType.resolving(sport)?.isStrength == true
+    }
+
+    /// Strength sessions in the Monday-first week containing `dayKey`. Every workout counts, however many
+    /// start on one day; days go through the same funnel as the Today summary, so a future workout is out.
+    /// `rows` come from the repository already de-duplicated across sources.
+    static func strengthSessions(rows: [WorkoutRow], weekContaining dayKey: String,
+                                 now: Date, calendar: Calendar) -> Int {
+        guard let monday = WeeklyDigestEngine.mondayOfWeek(containing: dayKey) else { return 0 }
+        return (0..<7).reduce(0) { total, i in
+            guard let date = CalendarMonthBuilder.pickerDate(forDayKey: WeeklyDigestEngine.addDays(monday, i),
+                                                             calendar: calendar) else { return total }
+            return total + TodayWorkoutSummary.workouts(rows, onDayOf: date, now: now, calendar: calendar)
+                .filter { isStrength(sport: $0.sport) }.count
+        }
+    }
 
     /// The one steps precedence for every Today readout: the strap's own count, then Apple Health for the
     /// same day, then the on-device estimate. Each screen resolves its own tiers (they differ at the edges)

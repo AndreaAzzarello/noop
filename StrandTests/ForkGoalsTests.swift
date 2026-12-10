@@ -1,7 +1,79 @@
 import XCTest
+import WhoopStore
 @testable import Strand
 
 final class ForkGoalsTests: XCTestCase {
+
+    private var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Rome")!
+        c.firstWeekday = 2
+        return c
+    }
+
+    // 2026-12-07 is a Monday; the week runs to Sunday 2026-12-13.
+    private func ts(_ day: Int, _ hour: Int, month: Int = 12) -> Int {
+        Int(cal.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!.timeIntervalSince1970)
+    }
+
+    private func row(_ start: Int, _ sport: String = "Strength Training") -> WorkoutRow {
+        WorkoutRow(startTs: start, endTs: start + 3_600, sport: sport, source: "manual",
+                   durationS: 3_600, energyKcal: nil, avgHr: nil, maxHr: nil, strain: nil,
+                   distanceM: nil, zonesJSON: nil, notes: nil, steps: nil)
+    }
+
+    private func sessions(_ rows: [WorkoutRow], day: String = "2026-12-10", nowDay: Int = 13) -> Int {
+        ForkGoals.strengthSessions(rows: rows, weekContaining: day, now: Date(timeIntervalSince1970: TimeInterval(ts(nowDay, 23))),
+                                   calendar: cal)
+    }
+
+    func testProgressIsHiddenWhenTheGoalIsOff() {
+        XCTAssertNil(ForkGoals.progress(5_000, goal: 0))
+        XCTAssertNil(ForkGoals.progress(5_000, goal: -1))
+    }
+
+    func testProgressFractionIsCappedButTheValueIsKept() throws {
+        let half = try XCTUnwrap(ForkGoals.progress(4_000, goal: 8_000))
+        XCTAssertEqual(half.fraction, 0.5, accuracy: 1e-9)
+        XCTAssertFalse(half.isMet)
+        let over = try XCTUnwrap(ForkGoals.progress(12_000, goal: 8_000))
+        XCTAssertEqual(over.fraction, 1)
+        XCTAssertEqual(over.value, 12_000)
+        XCTAssertTrue(over.isMet)
+        XCTAssertEqual(try XCTUnwrap(ForkGoals.progress(-3, goal: 8)).value, 0)
+    }
+
+    func testStrengthLabelsIncludeImportsAndExcludeOtherSports() {
+        for s in ["Strength Training", "Traditional Strength Training", "Weightlifting", "Powerlifting", "Bodybuilding"] {
+            XCTAssertTrue(ForkGoals.isStrength(sport: s), s)
+        }
+        for s in ["Running", "Crossfit", "Functional Fitness", "Yoga", ""] {
+            XCTAssertFalse(ForkGoals.isStrength(sport: s), s)
+        }
+    }
+
+    func testEverySessionOfTheSameDayCounts() {
+        let rows = [row(ts(8, 7)), row(ts(8, 12)), row(ts(8, 19))]
+        XCTAssertEqual(sessions(rows), 3)
+    }
+
+    func testOnlyStrengthSessionsOfThatWeekCount() {
+        let rows = [row(ts(7, 8)),                 // first day of the week, in
+                    row(ts(13, 20)),               // Sunday evening, in
+                    row(ts(6, 20)),                // previous Sunday, out
+                    row(ts(14, 8)),                // next Monday, out
+                    row(ts(9, 8), "Running")]      // not strength
+        XCTAssertEqual(sessions(rows, nowDay: 20), 2)
+    }
+
+    func testAWorkoutAfterNowIsNotCountedYet() {
+        let rows = [row(ts(10, 8)), row(ts(11, 18))]
+        XCTAssertEqual(sessions(rows, nowDay: 10), 1)
+    }
+
+    func testABadDayKeyCountsNothing() {
+        XCTAssertEqual(sessions([row(ts(8, 8))], day: "not-a-day"), 0)
+    }
 
     func testStepsPrecedenceIsStrapThenImportedThenEstimate() {
         XCTAssertEqual(ForkGoals.steps(strap: 900, imported: 700, estimate: 500), 900)
