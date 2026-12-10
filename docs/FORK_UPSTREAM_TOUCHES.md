@@ -283,3 +283,14 @@ Upstream files touched (numbers from `git diff fork-main --numstat` on the `feat
 Fork-only: `ForkGoals`, `ForkGoalsCard`, `ForkGoalsSettingsSection`, `TodayFeatureStackView` (new required `steps:`), `Fork.xcstrings`, the tests.
 
 Storage: three `UserDefaults` Ints (`noop.fork.goals.steps`, `.zoneHighMin`, `.strengthSessions`; 0 = off), written only by the settings steppers. Not in the `.noopbak` whitelist (no Kotlin twin). The card reads 14 days of zone minutes and 8 days of workouts, each only while its goal is on, on `refreshSeq`.
+
+## G04b: goals widget (iOS)
+
+| File | Change |
+|---|---|
+| `StrandiOSWidgets/NOOPWidgetBundle.swift` | +1: `ForkGoalsWidget()` |
+| `project.yml` | +1: `StrandiOSShared/ForkGoalsWidgetSnapshot.swift` in the `StrandTests` sources (the app and widget targets take it through their folder sources) |
+
+Fork-only: `StrandiOSShared/ForkGoalsWidgetSnapshot.swift`, `StrandiOS/Widgets/ForkGoalsWidgetPublisher.swift`, `StrandiOSWidgets/ForkGoalsWidget.swift`, `StrandTests/ForkGoalsWidgetSnapshotTests.swift`, six keys in `StrandiOSWidgets/ForkWidgets.xcstrings`. `ForkGoalsCard` and `ForkGoalsSettingsSection` (fork files) gain an iOS-only publish call.
+
+Storage: own App Group key `noop.fork.widget.goals`; the `@AppStorage` goal keys are unchanged and copied out by the publisher. No queries: the Today card hands over the figures it shows, Settings only a goal change. Steps show "—" after midnight, the week rows after Monday, until Today is shown again.
