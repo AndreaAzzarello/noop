@@ -60,8 +60,6 @@ final class ForkEnergyCounters: @unchecked Sendable {
         case rescoreResumeSpaced
         // fork-perf: TEMP: of those, the ones whose debt a deferral recorded (no pass was killed), which now wait the full 60 min.
         case rescoreResumeSpacedDeferral
-        // fork-perf: TEMP: calendar day index. Builds started, their wall milliseconds, and requests served from the memo.
-        case calendarIndexLoad, calendarIndexLoadMs, calendarIndexMemoHit
         // The Night card: its load task started, its load finished, its content appeared on screen.
         case nightCardTask, nightCardLoaded, nightCardShown, nightCardSeeded
         // The Night card resolved a span that ends today while the cached day (`repo.today`) has no sleep total: the store
@@ -232,32 +230,6 @@ final class ForkEnergyCounters: @unchecked Sendable {
         // fork-perf: TEMP: Dexcom Share requests from the Today glucose card: readings requests and their ms, logins
         // (manual and automatic), and failed requests. Counts and ms only, never a glucose value.
         case dexcomFetch, dexcomFetchMs, dexcomLogin, dexcomError // fork-perf: TEMP
-        // fork-perf: TEMP: the Dexcom archive and the open-time catch-up: catch-ups that asked and that were skipped, readings
-        // saved to the archive (a quantity), archive file writes and their ms, and archive loads in ms. Counts and ms only.
-        case dexcomCatchUp, dexcomCatchUpSkipped, dexcomReadingsSaved // fork-perf: TEMP
-        case dexcomArchiveWrite, dexcomArchiveWriteMs, dexcomArchiveLoadMs // fork-perf: TEMP
-        // fork-perf: TEMP: the newest catch-up request that brought readings: how many rows it returned and the minutes between
-        // its oldest and newest reading. Two latest values (see `latestCounters`), never a glucose value or a timestamp.
-        case dexcomCatchUpRows, dexcomCatchUpSpanMin // fork-perf: TEMP
-        // fork-perf: TEMP: where the day-cycle integration spends a re-score pass, WALL milliseconds summed over its windows:
-        // the boundary recovery reads, the three per-window probes (heart-rate fingerprint, step coverage, step revision), and
-        // the two cache-miss branches (heart-rate load, step pages). Plus the windows seen and how many missed each cache.
-        case rescoreS2DcRecoverMs, rescoreS2DcHrProbeMs, rescoreS2DcCoverageMs, rescoreS2DcRevisionMs // fork-perf: TEMP
-        case rescoreS2DcMissMs, rescoreS2DcWindows, rescoreS2DcLoadMiss, rescoreS2DcCycleMiss // fork-perf: TEMP
-        // fork-perf: TEMP: the day cache dropped because ONLY the learned sleep traits moved (the midnight drop), and, for the
-        // nights whose raw inputs were unchanged, how many came out identical, how many differed, and how many could not be
-        // compared (new data, or no earlier entry). Measure only: nothing reuses the old values.
-        case rescoreHabitualDrop, rescoreHabitualDaysSame, rescoreHabitualDaysChanged, rescoreHabitualDaysUnattributable // fork-perf: TEMP
-        // fork-perf: TEMP: the banked-sleep heal (#899). Per pass: whether its inputs (stored sessions, bank-recency witness,
-        // device ids, day window) equalled the previous pass's AND that pass removed nothing, so the sweep would have been a
-        // no-op (skippable), or not (needed), and for the "needed" ones whether the stored sessions or only the witness moved.
-        // `rescoreHealLoopMs` is the sweep loop's wall time (reads, dedup, deletes), without the refresh around it.
-        case rescoreHealSkippable, rescoreHealNeeded, rescoreHealSessionsChanged, rescoreHealWitnessChanged // fork-perf: TEMP
-        case rescoreHealLoopMs // fork-perf: TEMP
-        // fork-perf: TEMP: the manual-workout rescore (#137). Wall ms of the whole call, the rows it found eligible, and how
-        // many of those attempts repeated the last one that did not improve the row (same stored row, same heart rate in its
-        // window, same scoring inputs) against attempts with something new.
-        case rescoreManualMs, rescoreManualEligible, rescoreManualRepeat, rescoreManualFresh // fork-perf: TEMP
     }
 
     /// `libproc.h` is not in the iOS SDK, but the symbol is exported by libSystem there too.
@@ -764,17 +736,6 @@ final class ForkEnergyCounters: @unchecked Sendable {
         note(millis, by: max(0, Int(now.timeIntervalSince(start) * 1000)), at: now)
     }
 
-    // fork-perf: TEMP
-    /// Overwrite a `latestCounters` value for the hour of `now` (the newest reading replaces the older one; a 0 is kept).
-    func noteLatest(_ counter: Counter, value: Int, at now: Date = Date()) {
-        lock.lock(); defer { lock.unlock() }
-        loadIfNeeded()
-        let key = Self.bucket(for: now, timeZone: timeZone)
-        hours[key, default: [:]][counter.rawValue] = max(0, value)
-        dirtyHours.insert(key)
-        if now.timeIntervalSince(lastFlush) >= Self.flushInterval { flushLocked(now: now) }
-    }
-
     /// Everything the audit keeps on disk: the counters, the background body counts and the stack aggregates.
     static func flushAll() {
         shared.flush()
@@ -808,20 +769,14 @@ final class ForkEnergyCounters: @unchecked Sendable {
     static let maxCounters: Set<String> = [Counter.walFileMaxBytes.rawValue]
 
     // fork-perf: TEMP
-    /// Counters that hold the newest value, not a sum or a maximum: folding two hours takes the later one.
-    static let latestCounters: Set<String> = [Counter.dexcomCatchUpRows.rawValue, Counter.dexcomCatchUpSpanMin.rawValue]
-
-    // fork-perf: TEMP
-    /// Combine two values of one counter, `b` being the newer: the larger for a `maxCounters` key, `b` for a
-    /// `latestCounters` key, the sum for every other.
+    /// Combine two values of one counter: the larger for a `maxCounters` key, the sum for every other.
     static func fold(_ key: String, _ a: Int, _ b: Int) -> Int {
-        if latestCounters.contains(key) { return b }
-        return maxCounters.contains(key) ? max(a, b) : a + b
+        maxCounters.contains(key) ? max(a, b) : a + b
     }
 
     // fork-perf: TEMP
     /// Printed under the report's title so a reader does not take two totals for what they are not.
-    static let reportLegend = "note: walFileMaxBytes = largest -wal seen (max, not sum); fsTouched* = sizes of files modified, not bytes written; dexcomCatchUpRows/SpanMin = newest catch-up that brought readings (latest, not sum)"
+    static let reportLegend = "note: walFileMaxBytes = largest -wal seen (max, not sum); fsTouched* = sizes of files modified, not bytes written"
 
     /// Plain-text report: per-day totals, then the last `lastHours` hours that have any count.
     func report(lastHours: Int = 24) -> String {
@@ -829,9 +784,9 @@ final class ForkEnergyCounters: @unchecked Sendable {
         guard !data.isEmpty else { return "Energy counters: nothing recorded yet." }
         var lines = ["Energy counters (counts and milliseconds only)", Self.reportLegend] // fork-perf: TEMP
         var perDay: [String: [String: Int]] = [:]
-        for (hour, counts) in data.sorted(by: { $0.key < $1.key }) { // fork-perf: TEMP: oldest first, so a latest value ends on the newest hour
+        for (hour, counts) in data {
             let day = String(hour.prefix(10))
-            for (k, v) in counts { perDay[day, default: [:]][k] = perDay[day]?[k].map { Self.fold(k, $0, v) } ?? v } // fork-perf: TEMP
+            for (k, v) in counts { perDay[day, default: [:]][k] = Self.fold(k, perDay[day]?[k] ?? 0, v) } // fork-perf: TEMP
         }
         for day in perDay.keys.sorted() {
             lines.append("\(day) total: " + Self.format(perDay[day] ?? [:]))
@@ -903,7 +858,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
                       let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
                       let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { continue }
                 fromFiles.insert(key)
-                for (k, v) in counts { hours[key, default: [:]][k] = hours[key]?[k].map { Self.fold(k, v, $0) } ?? v } // fork-perf: TEMP: the file is older than memory
+                for (k, v) in counts { hours[key, default: [:]][k] = Self.fold(k, hours[key]?[k] ?? 0, v) } // fork-perf: TEMP
             }
         }
         // Migration from the single file: an hour that has no file of its own is adopted and written out at the next flush;
@@ -912,7 +867,7 @@ final class ForkEnergyCounters: @unchecked Sendable {
         legacyOwed = true
         guard let old = try? JSONDecoder().decode([String: [String: Int]].self, from: data) else { return }
         for (hour, counts) in old where !fromFiles.contains(hour) {
-            for (k, v) in counts { hours[hour, default: [:]][k] = hours[hour]?[k].map { Self.fold(k, v, $0) } ?? v } // fork-perf: TEMP: the file is older than memory
+            for (k, v) in counts { hours[hour, default: [:]][k] = Self.fold(k, hours[hour]?[k] ?? 0, v) } // fork-perf: TEMP
             dirtyHours.insert(hour)
         }
     }

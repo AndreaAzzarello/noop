@@ -50,14 +50,9 @@ final class CalendarIndexMemo {
     /// The index for `repo`'s current data. Concurrent callers for one `refreshSeq` share one load.
     func index(for repo: Repository) async -> CalendarIndex {
         let current = repo.refreshSeq
-        if seq == current {
-            ForkEnergyCounters.shared.note(.calendarIndexMemoHit) // fork-perf: TEMP
-            return cached
-        }
+        if seq == current { return cached }
         if let flight = inFlight, flight.seq == current { return await flight.task.value }
         let days = repo.days
-        let forkStart = Date() // fork-perf: TEMP
-        ForkEnergyCounters.shared.note(.calendarIndexLoad) // fork-perf: TEMP
         let task = Task { () -> CalendarIndex in
             let rest = await repo.exploreSeries(key: HeroRingMetric.rest, source: "my-whoop")
             return await Task.detached(priority: .utility) {
@@ -66,7 +61,6 @@ final class CalendarIndexMemo {
         }
         inFlight = (current, task)
         let built = await task.value
-        ForkEnergyCounters.shared.note(.calendarIndexLoadMs, by: Int(Date().timeIntervalSince(forkStart) * 1000)) // fork-perf: TEMP
         if inFlight?.seq == current { inFlight = nil }
         // A newer refresh may have started meanwhile; keep only the latest result.
         if seq == nil || current >= (seq ?? 0) {

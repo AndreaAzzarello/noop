@@ -100,18 +100,11 @@ final class DexcomGlucoseStore: ObservableObject {
     func catchUpIfStale() async {
         let now = clock()
         guard isLinked, DexcomPrefs.enabled(defaults), !DexcomPrefs.authBlocked(defaults),
-              let due = nextDue, now >= due, !fetching else {
-            counters?.note(.dexcomCatchUpSkipped) // fork-perf: TEMP
-            return
-        }
+              let due = nextDue, now >= due, !fetching else { return }
         let last = [lastFetch, lastCatchUp].compactMap { $0 }.max()
-        if let last, now.timeIntervalSince(last) < Self.catchUpInterval {
-            counters?.note(.dexcomCatchUpSkipped) // fork-perf: TEMP
-            return
-        }
+        if let last, now.timeIntervalSince(last) < Self.catchUpInterval { return }
         lastCatchUp = now
-        counters?.note(.dexcomCatchUp) // fork-perf: TEMP
-        await fetch(catchUp: true)
+        await fetch()
     }
 
     /// One request when one is due and allowed; otherwise nothing.
@@ -125,7 +118,7 @@ final class DexcomGlucoseStore: ObservableObject {
         await fetch()
     }
 
-    private func fetch(catchUp: Bool = false) async {
+    private func fetch() async {
         guard !fetching else { return }
         fetching = true
         defer { fetching = false }
@@ -144,9 +137,7 @@ final class DexcomGlucoseStore: ObservableObject {
             }
             guard let current = session else { throw DexcomShareError.sessionExpired }
             let archive = self.archive
-            let loadStart = clock() // fork-perf: TEMP
             let archived = await Task.detached(priority: .utility) { archive.newestDate() }.value
-            counters?.note(.dexcomArchiveLoadMs, by: max(0, Int(clock().timeIntervalSince(loadStart) * 1000)), at: clock()) // fork-perf: TEMP
             let newest = [readings.last?.date, archived].compactMap { $0 }.max()
             let (minutes, maxCount) = Self.window(now: start, newest: newest)
             let result = try await client.fetch(session: current, password: creds.password, minutes: minutes,
@@ -158,18 +149,9 @@ final class DexcomGlucoseStore: ObservableObject {
                 counters?.note(.dexcomLogin)
             }
             counters?.note(.dexcomFetch, millis: .dexcomFetchMs, since: start, at: clock())
-            if catchUp, let first = result.readings.map(\.date).min(), let last = result.readings.map(\.date).max() { // fork-perf: TEMP
-                counters?.noteLatest(.dexcomCatchUpRows, value: result.readings.count, at: clock()) // fork-perf: TEMP
-                counters?.noteLatest(.dexcomCatchUpSpanMin, value: Int(last.timeIntervalSince(first) / 60), at: clock()) // fork-perf: TEMP
-            } // fork-perf: TEMP
             let stored = result.readings
             let storedAt = clock()
-            let writeStart = clock() // fork-perf: TEMP
-            let wrote = await Task.detached(priority: .utility) { archive.append(stored, now: storedAt) }.value
-            if wrote { // fork-perf: TEMP
-                counters?.note(.dexcomArchiveWrite, millis: .dexcomArchiveWriteMs, since: writeStart, at: clock()) // fork-perf: TEMP
-                counters?.note(.dexcomReadingsSaved, by: stored.count, at: clock()) // fork-perf: TEMP
-            } // fork-perf: TEMP
+            await Task.detached(priority: .utility) { archive.append(stored, now: storedAt) }.value
             succeed(with: result.readings)
         } catch is CancellationError {
             return
@@ -241,8 +223,6 @@ final class DexcomGlucoseStore: ObservableObject {
     /// cannot be read (a views' "no readings" message is then the honest answer).
     func archivedReadings(from: Date, to: Date) async -> [GlucoseReading] {
         let archive = self.archive
-        let started = clock() // fork-perf: TEMP
-        defer { counters?.note(.dexcomArchiveLoadMs, by: max(0, Int(clock().timeIntervalSince(started) * 1000)), at: clock()) } // fork-perf: TEMP
         return await Task.detached(priority: .utility) { archive.readings(from: from, to: to) }.value
     }
 

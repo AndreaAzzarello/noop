@@ -641,32 +641,6 @@ final class ForkEnergyCountersTests: XCTestCase {
         XCTAssertEqual(hour?["hkObserverWake"], 2)
     }
 
-    func testLatestCountersReplaceWithinAnHourAndTheDayTakesTheNewestHour() {
-        let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
-        c.noteLatest(.dexcomCatchUpRows, value: 40, at: date("2026-12-05T10:00:00Z"))
-        c.noteLatest(.dexcomCatchUpRows, value: 12, at: date("2026-12-05T10:30:00Z"))
-        c.noteLatest(.dexcomCatchUpSpanMin, value: 0, at: date("2026-12-05T10:30:00Z"))
-        c.noteLatest(.dexcomCatchUpRows, value: 7, at: date("2026-12-05T14:00:00Z"))
-        c.note(.hkObserverWake, by: 2, at: date("2026-12-05T10:00:00Z"))
-        c.note(.hkObserverWake, by: 3, at: date("2026-12-05T14:00:00Z"))
-        XCTAssertEqual(c.snapshot()["2026-12-05 10"]?["dexcomCatchUpRows"], 12)
-        XCTAssertEqual(c.snapshot()["2026-12-05 10"]?["dexcomCatchUpSpanMin"], 0, "a zero span is kept")
-        let total = c.report().split(separator: "\n").first { $0.hasPrefix("2026-12-05 total:") }.map(String.init) ?? ""
-        XCTAssertTrue(total.contains("dexcomCatchUpRows=7"), total)
-        XCTAssertTrue(total.contains("dexcomCatchUpSpanMin=0"), total)
-        XCTAssertTrue(total.contains("hkObserverWake=5"), total)
-    }
-
-    func testLatestValueNotedAfterLoadReplacesTheStoredOne() {
-        let url = tempURL(); defer { cleanup(url) }
-        let a = ForkEnergyCounters(fileURL: url, timeZone: utc)
-        a.noteLatest(.dexcomCatchUpRows, value: 40, at: date("2026-12-05T10:00:00Z"))
-        a.flush(now: date("2026-12-05T10:30:00Z"))
-        let b = ForkEnergyCounters(fileURL: url, timeZone: utc)
-        b.noteLatest(.dexcomCatchUpRows, value: 5, at: date("2026-12-05T10:00:00Z"))
-        XCTAssertEqual(b.snapshot()["2026-12-05 10"]?["dexcomCatchUpRows"], 5)
-    }
-
     func testReportCarriesTheCounterLegend() {
         let c = ForkEnergyCounters(fileURL: nil, timeZone: utc)
         c.note(.hkObserverWake, at: date("2026-12-05T10:00:00Z"))
