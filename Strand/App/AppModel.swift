@@ -790,7 +790,6 @@ final class AppModel: ObservableObject {
         // `.task`) and the re-score's own refresh then published the full one again (a second bump).
         await repo.refresh()
         forkLap(.offRefreshMs) // fork-perf: TEMP
-        await TonightSleepNeed.syncNudge(repo: repo) // fork: G02 (no-op with the experimental toggle off)
         // fork-perf: did this offload bank anything new? Answered from the rows the offload inserted since the last completion
         // (no store scan: the old fingerprint comparison read every HR and R-R row, and live HR made it always "yes").
         let bankedNow = Backfiller.bankedScoringRowsTotal
@@ -819,6 +818,9 @@ final class AppModel: ObservableObject {
             await intelligence.analyzeRecent(skipIfUnchanged: true)
         }
         forkLap(.offRescoreMs) // fork-perf: TEMP
+        // fork: G02. After the re-score, so the nudge stores the same Effort and debt the Night card reloads with. A no-op
+        // with the experimental toggle off (no read, no write).
+        await TonightSleepNeed.syncNudge(repo: repo)
         await refreshV5SignalsIfDue()
         forkLap(.offV5Ms) // fork-perf: TEMP
         #if os(iOS)

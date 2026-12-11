@@ -117,11 +117,13 @@ enum TonightSleepNeed {
         let newestSessionEnd: Int?
     }
 
-    /// Every input a Night card load depends on, cheap enough to sit in a SwiftUI task key.
+    /// Every input a Night card load depends on, cheap enough to sit in a SwiftUI task key. With the toggle off only
+    /// `enabled` and `stored` are set, so a change of data or Effort never restarts the card's load; with it on, `effort`
+    /// is the Effort SHARE (minutes), which does not move below the 40 threshold.
     struct LoadKey: Equatable {
         let enabled: Bool
         let stored: Int
-        let data: DataKey
+        let data: DataKey?
         let effort: Int?
     }
 
@@ -133,8 +135,15 @@ enum TonightSleepNeed {
     }
 
     static func loadKey(_ repo: Repository) -> LoadKey {
-        LoadKey(enabled: isEnabled, stored: WindDownNudge.sleepNeedMinutes, data: dataKey(repo),
-                effort: repo.today?.strain.map { Int($0.rounded()) })
+        let enabled = isEnabled
+        return loadKey(enabled: enabled, stored: WindDownNudge.sleepNeedMinutes,
+                       data: enabled ? dataKey(repo) : nil, strain: repo.today?.strain)
+    }
+
+    /// The key from primitives, so the rule is testable without a repository.
+    static func loadKey(enabled: Bool, stored: Int, data: DataKey?, strain: Double?) -> LoadKey {
+        guard enabled else { return LoadKey(enabled: false, stored: stored, data: nil, effort: nil) }
+        return LoadKey(enabled: true, stored: stored, data: data, effort: strain.map { SleepNeedPlan.effortShare($0) })
     }
 
     /// The adaptive figures, or nil with the toggle off (nothing is read then). Reads 15 days of sessions only when the
@@ -196,12 +205,28 @@ enum TonightSleepNeed {
     /// The settings switch as the card calls it: turning on computes tonight's stepped span first (one read of 15 days at
     /// most, memoized), so the reminder is re-armed once with the right value; turning off needs no read.
     static func setEnabled(_ on: Bool, repo: Repository) async {
-        guard on else { setEnabled(false, tonightMin: nil); return }
-        let f = await figures(repo: repo)
-        let plan = SleepNeedPlan.make(adaptive: true, storedNeedMin: WindDownNudge.sleepNeedMinutes,
-                                      personalBaseMin: f.personalBaseMin, effort: f.effort, debtMin: f.debtMin,
-                                      latestWake: nil, now: Date())
-        setEnabled(true, tonightMin: steppedMinutes(plan.inBedMin))
+        await setEnabled(on, defaults: .standard, reschedule: { WindDownNudge.rescheduleIfEnabled() }) {
+            let f = await figures(repo: repo)
+            let plan = SleepNeedPlan.make(adaptive: true, storedNeedMin: WindDownNudge.sleepNeedMinutes,
+                                          personalBaseMin: f.personalBaseMin, effort: f.effort, debtMin: f.debtMin,
+                                          latestWake: nil, now: Date())
+            return steppedMinutes(plan.inBedMin)
+        }
+    }
+
+    /// Bumped by every switch request. Turning ON suspends during the read of 15 days of sessions; an OFF flip in that
+    /// window must not be undone when the read resumes, so the resume writes only if no newer request arrived.
+    private static var requestGeneration = 0
+
+    /// The switch with its read injected, so the race is testable without a store or a notification center.
+    static func setEnabled(_ on: Bool, defaults: UserDefaults, reschedule: @MainActor () -> Void,
+                           compute: () async -> Int) async {
+        requestGeneration += 1
+        let mine = requestGeneration
+        guard on else { setEnabled(false, tonightMin: nil, defaults: defaults, reschedule: reschedule); return }
+        let minutes = await compute()
+        guard mine == requestGeneration else { return }
+        setEnabled(true, tonightMin: minutes, defaults: defaults, reschedule: reschedule)
     }
 
     /// The settings switch. Turning it off drops the stored span, so the nudge is back at the stored need (480) at once;

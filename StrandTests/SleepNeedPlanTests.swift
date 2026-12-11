@@ -125,6 +125,62 @@ final class SleepNeedPlanTests: XCTestCase {
         XCTAssertEqual(p.bedtime, NightSummary.recommendedBedtime(latestWake: at(12), sleepNeedMinutes: 487, now: now))
     }
 
+    // MARK: Card load key
+
+    @MainActor
+    func testLoadKeyIgnoresDataAndEffortWithTheToggleOff() {
+        let data = TonightSleepNeed.DataKey(days: 30, lastDay: "2026-12-10", lastTotal: 450, newestSessionEnd: 1)
+        let other = TonightSleepNeed.DataKey(days: 31, lastDay: "2026-12-11", lastTotal: 500, newestSessionEnd: 2)
+        XCTAssertEqual(TonightSleepNeed.loadKey(enabled: false, stored: 480, data: data, strain: 30),
+                       TonightSleepNeed.loadKey(enabled: false, stored: 480, data: other, strain: 80),
+                       "off: a new day or a new Effort never restarts the card's load")
+        XCTAssertNotEqual(TonightSleepNeed.loadKey(enabled: false, stored: 480, data: nil, strain: nil),
+                          TonightSleepNeed.loadKey(enabled: false, stored: 540, data: nil, strain: nil),
+                          "the stored need still does")
+    }
+
+    @MainActor
+    func testLoadKeyMovesWithTheEffortShareOnlyWithTheToggleOn() {
+        func key(_ strain: Double) -> TonightSleepNeed.LoadKey {
+            TonightSleepNeed.loadKey(enabled: true, stored: 480, data: nil, strain: strain)
+        }
+        XCTAssertEqual(key(10), key(39), "below the 40 threshold the share is 0 for both")
+        XCTAssertNotEqual(key(39), key(80))
+        XCTAssertEqual(key(60), key(60.4), "same share")
+    }
+
+    // MARK: Toggle race
+
+    @MainActor
+    func testOffDuringTheReadCancelsTheOnResume() async {
+        let d = suite()
+        var reschedules = 0
+        var release: CheckedContinuation<Void, Never>?
+        let on = Task { @MainActor in
+            await TonightSleepNeed.setEnabled(true, defaults: d, reschedule: { reschedules += 1 }) {
+                await withCheckedContinuation { release = $0 }
+                return 540
+            }
+        }
+        while release == nil { await Task.yield() }   // the ON request is now suspended in its read
+        await TonightSleepNeed.setEnabled(false, defaults: d, reschedule: { reschedules += 1 }) { 0 }
+        release?.resume()
+        await on.value
+        XCTAssertFalse(d.bool(forKey: TonightSleepNeed.enabledKey))
+        XCTAssertNil(d.object(forKey: TonightSleepNeed.tonightKey), "the resumed ON writes nothing")
+        XCTAssertEqual(reschedules, 1, "only the OFF flip re-armed the reminder")
+    }
+
+    @MainActor
+    func testOnWithNoInterferenceWritesAndReschedulesOnce() async {
+        let d = suite()
+        var reschedules = 0
+        await TonightSleepNeed.setEnabled(true, defaults: d, reschedule: { reschedules += 1 }) { 540 }
+        XCTAssertTrue(d.bool(forKey: TonightSleepNeed.enabledKey))
+        XCTAssertEqual(d.integer(forKey: TonightSleepNeed.tonightKey), 540)
+        XCTAssertEqual(reschedules, 1)
+    }
+
     // MARK: Night card lines
 
     func testNightCardShowsNoNeedLinesWithTheToggleOff() {
