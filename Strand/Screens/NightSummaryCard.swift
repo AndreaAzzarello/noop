@@ -322,11 +322,46 @@ struct NightSummaryCard: View {
             }
             if let bedtime = s.bedtime {
                 row(Text("Bedtime tonight", tableName: "Fork"), value: Self.timeText(bedtime))
+                if let line = Self.needTonightLine(s.plan) { needTonightBlock(line, parts: Self.needTonightParts(s.plan)) }
             } else if s.nextAlarm == nil {
                 Text("Turn on an alarm to get a bedtime", tableName: "Fork")
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
             }
         }
+    }
+
+    /// fork: G02. "Need tonight 8h 58m" with its parts beneath; one VoiceOver element, no line limit (large Dynamic Type wraps).
+    private func needTonightBlock(_ line: String, parts: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            detailLine(line)
+            Text(verbatim: parts.joined(separator: " · "))
+                .font(StrandFont.caption)
+                .foregroundStyle(StrandPalette.textTertiary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: ([line] + parts).joined(separator: ", ")))
+    }
+
+    /// fork: G02. Tonight's need; nil with the adaptive toggle off (the card then shows no new line).
+    static func needTonightLine(_ plan: SleepNeedPlan) -> String? {
+        guard plan.isAdaptive else { return nil }
+        let need = CoupledView.hoursMinutes(Double(plan.totalMin))
+        return Self.fork(LocalizedStringResource("Need tonight \(need)", table: "Fork"))
+    }
+
+    /// fork: G02. What the need is made of, so the line can be read: base, the Effort and debt shares when above zero, and the
+    /// falling-asleep margin the bedtime also allows for.
+    static func needTonightParts(_ plan: SleepNeedPlan) -> [String] {
+        guard plan.isAdaptive else { return [] }
+        var parts = [Self.fork(LocalizedStringResource("Base \(CoupledView.hoursMinutes(Double(plan.baseMin)))", table: "Fork"))]
+        if plan.effortExtraMin > 0 {
+            parts.append(Self.fork(LocalizedStringResource("Effort +\(Self.shortDuration(plan.effortExtraMin))", table: "Fork")))
+        }
+        if plan.debtExtraMin > 0 {
+            parts.append(Self.fork(LocalizedStringResource("Debt +\(Self.shortDuration(plan.debtExtraMin))", table: "Fork")))
+        }
+        parts.append(Self.fork(LocalizedStringResource("Falling asleep +\(Self.shortDuration(plan.latencyMin))", table: "Fork")))
+        return parts
     }
 
     private func row(_ label: Text, value: String) -> some View {

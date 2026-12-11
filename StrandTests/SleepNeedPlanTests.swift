@@ -125,6 +125,20 @@ final class SleepNeedPlanTests: XCTestCase {
         XCTAssertEqual(p.bedtime, NightSummary.recommendedBedtime(latestWake: at(12), sleepNeedMinutes: 487, now: now))
     }
 
+    // MARK: Night card lines
+
+    func testNightCardShowsNoNeedLinesWithTheToggleOff() {
+        let off = plan(adaptive: false, wake: at(12))
+        XCTAssertNil(NightSummaryCard.needTonightLine(off))
+        XCTAssertEqual(NightSummaryCard.needTonightParts(off), [])
+    }
+
+    func testNightCardListsOnlyThePartsAboveZero() {
+        XCTAssertNotNil(NightSummaryCard.needTonightLine(plan()))
+        XCTAssertEqual(NightSummaryCard.needTonightParts(plan()).count, 2, "base + falling asleep")
+        XCTAssertEqual(NightSummaryCard.needTonightParts(plan(effort: 70, debt: 20)).count, 4, "base, Effort, debt, falling asleep")
+    }
+
     // MARK: Nudge sync (rounded, reschedules only on a change)
 
     @MainActor

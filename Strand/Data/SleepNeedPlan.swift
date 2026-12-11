@@ -41,6 +41,9 @@ struct SleepNeedPlan: Equatable {
     /// `totalMin + latencyMin`: the span from lying down to the latest wake, the one number the nudge subtracts.
     var inBedMin: Int { totalMin + latencyMin }
 
+    /// True for a plan made with the adaptive toggle on: only those carry the falling-asleep margin.
+    var isAdaptive: Bool { latencyMin > 0 }
+
     /// - Parameters:
     ///   - storedNeedMin: `WindDownNudge.sleepNeedMinutes` (already clamped); the base when `adaptive` is false.
     ///   - personalBaseMin: `SleepModel.debtNeedMin(days:)`; 480 with fewer than seven nights.
@@ -138,6 +141,11 @@ enum TonightSleepNeed {
     /// data key moved since the last call.
     static func adaptive(repo: Repository) async -> NightSummary.AdaptiveNeed? {
         guard isEnabled else { return nil }
+        return await figures(repo: repo)
+    }
+
+    /// The memoized figures regardless of the toggle (the switch computes them before it turns the flag on).
+    private static func figures(repo: Repository) async -> NightSummary.AdaptiveNeed {
         if let memo, memo.key == dataKey(repo) { return fresh(memo.base, memo.debt, repo) }
         let sessions = await repo.allSleepSessions(days: sessionDays)
         let habitual = await repo.habitualMidsleepSec()
@@ -183,6 +191,17 @@ enum TonightSleepNeed {
         defaults.set(stepped, forKey: tonightKey)
         reschedule()
         return true
+    }
+
+    /// The settings switch as the card calls it: turning on computes tonight's stepped span first (one read of 15 days at
+    /// most, memoized), so the reminder is re-armed once with the right value; turning off needs no read.
+    static func setEnabled(_ on: Bool, repo: Repository) async {
+        guard on else { setEnabled(false, tonightMin: nil); return }
+        let f = await figures(repo: repo)
+        let plan = SleepNeedPlan.make(adaptive: true, storedNeedMin: WindDownNudge.sleepNeedMinutes,
+                                      personalBaseMin: f.personalBaseMin, effort: f.effort, debtMin: f.debtMin,
+                                      latestWake: nil, now: Date())
+        setEnabled(true, tonightMin: steppedMinutes(plan.inBedMin))
     }
 
     /// The settings switch. Turning it off drops the stored span, so the nudge is back at the stored need (480) at once;

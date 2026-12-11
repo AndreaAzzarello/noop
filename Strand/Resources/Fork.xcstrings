@@ -1498,6 +1498,102 @@
         }
       }
     },
+    "Need tonight %@" : {
+      "comment" : "Today Night card, adaptive sleep need on: tonight's total need; %@ is a duration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fabbisogno stanotte %@"
+          }
+        }
+      }
+    },
+    "Base %@" : {
+      "comment" : "Today Night card, part of tonight's sleep need: the personal base; %@ is a duration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base %@"
+          }
+        }
+      }
+    },
+    "Effort +%@" : {
+      "comment" : "Today Night card, part of tonight's sleep need: the share added by today's Effort; %@ is a short duration such as 20m.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sforzo +%@"
+          }
+        }
+      }
+    },
+    "Debt +%@" : {
+      "comment" : "Today Night card, part of tonight's sleep need: the share added by the accumulated sleep debt; %@ is a short duration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debito +%@"
+          }
+        }
+      }
+    },
+    "Falling asleep +%@" : {
+      "comment" : "Today Night card, part of tonight's bedtime: the time allowed to fall asleep; %@ is a short duration.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Addormentamento +%@"
+          }
+        }
+      }
+    },
+    "Experimental · Adaptive sleep need" : {
+      "comment" : "Settings card title for the experimental adaptive sleep need.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sperimentale · Fabbisogno di sonno adattivo"
+          }
+        }
+      }
+    },
+    "Plans tonight's sleep from your personal need, today's Effort and your sleep debt, and moves the bedtime and the wind-down reminder to match. A planning estimate, not a measurement: it never feeds Effort or any score." : {
+      "comment" : "Explanation under the adaptive sleep need switch in Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pianifica il sonno di stanotte dal tuo fabbisogno personale, dallo Sforzo di oggi e dal debito di sonno, e sposta di conseguenza l'ora a letto e l'avviso serale. È una stima di pianificazione, non una misura: non alimenta mai lo Sforzo né alcun punteggio."
+          }
+        }
+      }
+    },
+    "Adaptive sleep need" : {
+      "comment" : "Label of the switch for the adaptive sleep need in Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fabbisogno di sonno adattivo"
+          }
+        }
+      }
+    },
     "Needs strap HR" : {
       "comment" : "Caption under the empty Calories tile of a manual workout: the estimate needs strap heart rate over the session.",
       "extractionState" : "manual",
