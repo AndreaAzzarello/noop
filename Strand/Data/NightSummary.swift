@@ -46,6 +46,15 @@ struct NightSummary: Equatable {
         var maximumTimeAt: Date? = nil
         /// fork: false when the main sleep did not end today (see `sleepCountsToday`): the card then carries no sleep block.
         var sleepIsToday: Bool = true
+        /// fork: G02. nil = the adaptive need is off: the need stays `sleepNeedMinutes` and the bedtime rule is unchanged.
+        var adaptive: AdaptiveNeed? = nil
+    }
+
+    /// fork: G02. The three figures `SleepNeedPlan.make` adds to the stored need when the adaptive toggle is on.
+    struct AdaptiveNeed: Equatable {
+        var personalBaseMin: Double
+        var effort: Double?
+        var debtMin: Double
     }
 
     /// How the last Smart Wake ended.
@@ -65,17 +74,21 @@ struct NightSummary: Equatable {
     let awakeMinutes: Int?
     /// Wake-ups; nil when none were counted.
     let wakings: Int?
+    /// The BASE need (the personal one when adaptive, else the stored one): what last night is compared with.
     let sleepNeedMinutes: Int
     let restingHr: Int?
     let hrvMs: Int?
     let outcome: WakeOutcome?
     let nextAlarm: NextAlarm?
-    /// Latest bedtime that still gives `sleepNeedMinutes` before `nextAlarm.latest`; nil when unknown or past.
-    let bedtime: Date?
+    /// fork: G02. Tonight's need and bedtime, from the one `SleepNeedPlan` the wind-down nudge also uses.
+    let plan: SleepNeedPlan
+    /// Latest bedtime that still gives the plan's need (and falling-asleep margin) before `nextAlarm.latest`; nil when unknown or past.
+    var bedtime: Date? { plan.bedtime }
 
     var hasSleep: Bool { sleepMinutes != nil }
 
-    /// Asleep minus need, in minutes: negative is a debt, positive a surplus. nil without a sleep total.
+    /// Last night's asleep minus the BASE need, in minutes: negative is a debt, positive a surplus. nil without a sleep total.
+    /// Tonight's need (base plus Effort and debt shares) is a different fact and lives in `plan`.
     var needDelta: Int? { sleepMinutes.map { $0 - sleepNeedMinutes } }
 
     // MARK: Rules
@@ -170,6 +183,12 @@ struct NightSummary: Equatable {
         let efficiency = efficiencyPercent(i.efficiency)
         let next = resolveNextAlarm(smartWake: i.smartWake, strapAlarm: i.strapAlarm, now: i.now)
 
+        let plan = SleepNeedPlan.make(
+            adaptive: i.adaptive != nil, storedNeedMin: i.sleepNeedMinutes,
+            personalBaseMin: i.adaptive?.personalBaseMin ?? Double(i.sleepNeedMinutes),
+            effort: i.adaptive?.effort, debtMin: i.adaptive?.debtMin ?? 0,
+            latestWake: next?.latest, now: i.now)
+
         return NightSummary(
             sleepMinutes: minutes,
             bedTs: minutes == nil ? nil : i.bedTs,
@@ -179,13 +198,13 @@ struct NightSummary: Equatable {
             earlyWakeAt: minutes == nil ? nil : i.earlyWakeAt,
             awakeMinutes: minutes == nil ? nil : awakeMinutes(bedTs: i.bedTs, wakeTs: i.wakeTs, asleepMinutes: minutes),
             wakings: minutes == nil ? nil : i.disturbances.flatMap { $0 > 0 ? $0 : nil },
-            sleepNeedMinutes: i.sleepNeedMinutes,
+            sleepNeedMinutes: plan.baseMin,
             restingHr: minutes == nil ? nil : i.restingHr.flatMap { $0 > 0 ? $0 : nil },
             hrvMs: minutes == nil ? nil : i.avgHrv.flatMap { $0.isFinite && $0 > 0 ? Int($0.rounded()) : nil },
             outcome: minutes == nil ? nil
                 : resolveOutcome(earlyWakeAt: i.earlyWakeAt, earlyWakeMaximum: i.earlyWakeMaximum, maximumTimeAt: i.maximumTimeAt),
             nextAlarm: next,
-            bedtime: recommendedBedtime(latestWake: next?.latest, sleepNeedMinutes: i.sleepNeedMinutes, now: i.now))
+            plan: plan)
     }
 
     /// Stage shares of the asleep time, in bar order (deep, REM, light). nil without stages.

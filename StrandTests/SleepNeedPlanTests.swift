@@ -98,6 +98,91 @@ final class SleepNeedPlanTests: XCTestCase {
                        "a night with no data is skipped, not read as a full night of debt")
     }
 
+    // MARK: Consistency between consumers
+
+    @MainActor
+    func testCardAndNudgeShareOneNeedForTheSameInput() {
+        let adaptive = NightSummary.AdaptiveNeed(personalBaseMin: 500, effort: 70, debtMin: 20)
+        let smart = NightSummary.NextAlarm(latest: at(12), windowStart: nil)
+        var inputs = NightSummary.Inputs(totalSleepMin: 452, efficiency: 91, deepMin: 80, remMin: 105, lightMin: 267,
+                                         bedTs: 100, wakeTs: 200, earlyWakeAt: nil, smartWake: smart, strapAlarm: nil,
+                                         sleepNeedMinutes: 480, now: now)
+        inputs.adaptive = adaptive
+        let card = NightSummary.make(inputs)
+
+        let direct = plan(base: 500, effort: 70, debt: 20, wake: at(12))
+        XCTAssertEqual(card.plan, direct, "the card's plan is the plan the nudge sync builds from the same figures")
+        XCTAssertEqual(card.sleepNeedMinutes, 500, "last night is compared with the base")
+        XCTAssertEqual(direct.inBedMin, 558)
+        XCTAssertEqual(TonightSleepNeed.steppedMinutes(direct.inBedMin), 560, "what the nudge stores and subtracts")
+        XCTAssertEqual(card.bedtime, at(12).addingTimeInterval(-Double(TonightSleepNeed.steppedMinutes(direct.inBedMin)) * 60),
+                       "the card's bedtime uses the nudge's 5-minute step")
+    }
+
+    func testOffKeepsTheExactStoredNeedWithoutStepping() {
+        let p = plan(adaptive: false, stored: 487, wake: at(12))
+        XCTAssertEqual(p.bedtime, at(12).addingTimeInterval(-487 * 60), "487 is not a multiple of 5 and stays exact")
+        XCTAssertEqual(p.bedtime, NightSummary.recommendedBedtime(latestWake: at(12), sleepNeedMinutes: 487, now: now))
+    }
+
+    // MARK: Nudge sync (rounded, reschedules only on a change)
+
+    @MainActor
+    private func suite() -> UserDefaults {
+        let name = "SleepNeedPlanTests.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+
+    @MainActor
+    func testSteppedMinutesRoundToFive() {
+        XCTAssertEqual(TonightSleepNeed.steppedMinutes(510), 510)
+        XCTAssertEqual(TonightSleepNeed.steppedMinutes(511), 510)
+        XCTAssertEqual(TonightSleepNeed.steppedMinutes(513), 515)
+    }
+
+    @MainActor
+    func testEffort60And61DoNotRescheduleTwice() {
+        let d = suite()
+        var reschedules = 0
+        for effort in [60.0, 61.0] {
+            let p = plan(effort: effort)
+            TonightSleepNeed.store(inBedMin: p.inBedMin, defaults: d) { reschedules += 1 }
+        }
+        XCTAssertEqual(reschedules, 1, "510 and 511 both round to 510: only the first write re-arms the reminder")
+        XCTAssertEqual(d.integer(forKey: TonightSleepNeed.tonightKey), 510)
+    }
+
+    @MainActor
+    func testAFiveMinuteJumpReschedulesOnce() {
+        let d = suite()
+        var reschedules = 0
+        let tick = { reschedules += 1 }
+        TonightSleepNeed.store(inBedMin: plan(effort: 60).inBedMin, defaults: d, reschedule: tick)
+        XCTAssertEqual(reschedules, 1)
+        TonightSleepNeed.store(inBedMin: plan(effort: 70).inBedMin, defaults: d, reschedule: tick)   // 495 + 23 = 518 → 520
+        XCTAssertEqual(reschedules, 2)
+        TonightSleepNeed.store(inBedMin: plan(effort: 70).inBedMin, defaults: d, reschedule: tick)
+        XCTAssertEqual(reschedules, 2, "same value again: nothing to re-arm")
+        XCTAssertEqual(d.integer(forKey: TonightSleepNeed.tonightKey), 520)
+    }
+
+    // MARK: Toggle
+
+    @MainActor
+    func testTurningTheToggleOffDropsTonightAndReschedulesAtOnce() {
+        let d = suite()
+        var reschedules = 0
+        TonightSleepNeed.setEnabled(true, tonightMin: 540, defaults: d) { reschedules += 1 }
+        XCTAssertEqual(WindDownNudge.effectiveNeedMinutes(defaults: d), 540)
+        TonightSleepNeed.setEnabled(false, tonightMin: nil, defaults: d) { reschedules += 1 }
+        XCTAssertEqual(reschedules, 2, "on and off each re-arm the reminder immediately")
+        XCTAssertNil(d.object(forKey: TonightSleepNeed.tonightKey))
+        XCTAssertEqual(WindDownNudge.effectiveNeedMinutes(defaults: d), WindDownNudge.sleepNeedMinutes,
+                       "back to the stored need, 480 unless the user set one")
+    }
+
     func testPlanTakesTheLedgerDebtCapped() {
         let short = (1...10).map { (day: "d\($0)", totalSleepMin: Optional(300.0)) }
         let debt = SleepDebt.ledger(series: short, needHours: 8).magnitudeMin

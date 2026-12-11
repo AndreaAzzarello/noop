@@ -34,6 +34,17 @@ enum WindDownNudge {
         return min(max(v, 5 * 60), 11 * 60)
     }
 
+    /// fork: G02. The in-bed span the nudge subtracts: tonight's adaptive span when the experimental toggle is on and the
+    /// app has computed one, else `sleepNeedMinutes` (480 unless set), identical to before the toggle existed.
+    static func effectiveNeedMinutes(defaults: UserDefaults = .standard) -> Int {
+        guard defaults.bool(forKey: TonightSleepNeed.enabledKey),
+              let tonight = defaults.object(forKey: TonightSleepNeed.tonightKey) as? Int else { return sleepNeedMinutes }
+        return min(max(tonight, SleepNeedPlan.minimumNeedMin), SleepNeedPlan.maximumNeedMin + SleepNeedPlan.fallingAsleepMarginMin)
+    }
+
+    /// fork: G02. Re-arms the evening reminder after the effective need changed; a no-op while the reminder is off.
+    static func rescheduleIfEnabled() { if isEnabled { schedule() } }
+
     static var leadMinutes: Int {
         let v = UserDefaults.standard.object(forKey: K.lead) as? Int ?? 30
         return min(max(v, 0), 120)
@@ -90,7 +101,7 @@ enum WindDownNudge {
     /// The nudge minute-of-day for a given weekday — that day's wake (override or default) minus sleep need
     /// minus lead, wrapped into [0, 1440). Pure; mirrors `nudgeMinuteOfDay()` per-day. (PR#554)
     static func nudgeMinuteOfDay(forWeekday weekday: Int) -> Int {
-        let raw = wakeMinutes(forWeekday: weekday) - sleepNeedMinutes - leadMinutes
+        let raw = wakeMinutes(forWeekday: weekday) - effectiveNeedMinutes() - leadMinutes   // fork: G02
         let day = 24 * 60
         return ((raw % day) + day) % day
     }
@@ -103,7 +114,7 @@ enum WindDownNudge {
     /// `raw` is always in [-780, 1139] given the clamped inputs (wake ≤ 1439, sleepNeed ≥ 300, lead ≤ 120),
     /// so the shift is always 0 or -1 — but the formula is general floor-division for safety.
     static func nudgeDayShift(forWeekday weekday: Int) -> Int {
-        let raw = wakeMinutes(forWeekday: weekday) - sleepNeedMinutes - leadMinutes
+        let raw = wakeMinutes(forWeekday: weekday) - effectiveNeedMinutes() - leadMinutes   // fork: G02
         let day = 24 * 60
         // Floor division (Swift's `/` truncates toward zero, so adjust for negatives).
         return raw < 0 ? -(((-raw - 1) / day) + 1) : raw / day
@@ -184,7 +195,7 @@ enum WindDownNudge {
 
     /// The minute-of-day the nudge fires: wake − sleepNeed − lead, wrapped into [0, 1440).
     static func nudgeMinuteOfDay() -> Int {
-        let raw = wakeMinutes - sleepNeedMinutes - leadMinutes
+        let raw = wakeMinutes - effectiveNeedMinutes() - leadMinutes   // fork: G02
         let day = 24 * 60
         return ((raw % day) + day) % day
     }

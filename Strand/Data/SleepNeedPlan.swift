@@ -1,4 +1,5 @@
 import Foundation
+import WhoopStore
 
 /// fork: G02/G03. Tonight's sleep need and the bedtime derived from it, as ONE pure function.
 ///
@@ -64,10 +65,21 @@ struct SleepNeedPlan: Equatable {
             latency = 0
         }
         let total = clamp(base + effortExtra + debtExtra)
+        // Adaptive: the bedtime uses the same 5-minute steps as the nudge, so the card and the reminder name one time.
+        // Off: the exact stored need, as before.
+        let span = adaptive ? steppedMinutes(total + latency) : total + latency
         return SleepNeedPlan(baseMin: base, effortExtraMin: effortExtra, debtExtraMin: debtExtra, totalMin: total,
                              latencyMin: latency,
                              bedtime: NightSummary.recommendedBedtime(latestWake: latestWake,
-                                                                      sleepNeedMinutes: total + latency, now: now))
+                                                                      sleepNeedMinutes: span, now: now))
+    }
+
+    /// The nudge and the adaptive bedtime move in steps of this many minutes: a time that drifts by one minute with every
+    /// Effort point would re-arm the reminder on nearly every refresh for no benefit the wearer could notice.
+    static let nudgeStepMin = 5
+
+    static func steppedMinutes(_ minutes: Int) -> Int {
+        Int((Double(minutes) / Double(nudgeStepMin)).rounded()) * nudgeStepMin
     }
 
     static func effortShare(_ effort: Double?) -> Int {
@@ -77,4 +89,108 @@ struct SleepNeedPlan: Equatable {
     }
 
     private static func clamp(_ minutes: Int) -> Int { min(maximumNeedMin, max(minimumNeedMin, minutes)) }
+}
+
+/// fork: G02/G03. The ONE place that turns app data into `SleepNeedPlan` inputs, shared by the Night card and the
+/// wind-down nudge sync, so the two cannot resolve the debt or the base separately.
+///
+/// The ledger needs 15 days of sessions (naps are credited exactly as on the Sleep tab), so its figures are memoized on
+/// an in-memory data key: a refresh that moves neither the days nor the newest session reuses them and reads nothing.
+@MainActor
+enum TonightSleepNeed {
+    /// `Bool`, default off. Not in the `.noopbak` whitelist.
+    static let enabledKey = "noop.fork.adaptiveSleepNeed"
+    /// `Int`, the last `SleepNeedPlan.inBedMin` the sync computed; read by `WindDownNudge.effectiveNeedMinutes`.
+    static let tonightKey = "noop.fork.adaptiveSleepNeed.tonightMin"
+    static let sessionDays = 15
+
+    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+
+    /// What the base and the debt were computed from. Cheap and in memory, so a caller can compare it without a read.
+    struct DataKey: Equatable {
+        let days: Int
+        let lastDay: String?
+        let lastTotal: Double?
+        let newestSessionEnd: Int?
+    }
+
+    /// Every input a Night card load depends on, cheap enough to sit in a SwiftUI task key.
+    struct LoadKey: Equatable {
+        let enabled: Bool
+        let stored: Int
+        let data: DataKey
+        let effort: Int?
+    }
+
+    private static var memo: (key: DataKey, base: Double, debt: Double)?
+
+    static func dataKey(_ repo: Repository) -> DataKey {
+        DataKey(days: repo.days.count, lastDay: repo.days.last?.day, lastTotal: repo.days.last?.totalSleepMin,
+                newestSessionEnd: repo.sleeps.map(\.endTs).max())
+    }
+
+    static func loadKey(_ repo: Repository) -> LoadKey {
+        LoadKey(enabled: isEnabled, stored: WindDownNudge.sleepNeedMinutes, data: dataKey(repo),
+                effort: repo.today?.strain.map { Int($0.rounded()) })
+    }
+
+    /// The adaptive figures, or nil with the toggle off (nothing is read then). Reads 15 days of sessions only when the
+    /// data key moved since the last call.
+    static func adaptive(repo: Repository) async -> NightSummary.AdaptiveNeed? {
+        guard isEnabled else { return nil }
+        if let memo, memo.key == dataKey(repo) { return fresh(memo.base, memo.debt, repo) }
+        let sessions = await repo.allSleepSessions(days: sessionDays)
+        let habitual = await repo.habitualMidsleepSec()
+        let days = repo.days
+        let nav = SleepModel.navDays(navSessions: sessions)
+        let naps = SleepModel.napSleepMinutesByDay(navDays: nav, habitualMidsleepSec: habitual)
+        let base = SleepModel.debtNeedMin(days: days)
+        let debt = SleepModel.debtLedger(days: days, napSleepMinByDay: naps).magnitudeMin
+        memo = (dataKey(repo), base, debt)
+        return fresh(base, debt, repo)
+    }
+
+    private static func fresh(_ base: Double, _ debt: Double, _ repo: Repository) -> NightSummary.AdaptiveNeed {
+        NightSummary.AdaptiveNeed(personalBaseMin: base, effort: repo.today?.strain, debtMin: debt)
+    }
+
+    /// The last adaptive figures without a read, for a card drawn before its load; nil when none were computed yet.
+    static func cachedAdaptive(repo: Repository) -> NightSummary.AdaptiveNeed? {
+        guard isEnabled, let memo else { return nil }
+        return fresh(memo.base, memo.debt, repo)
+    }
+
+    /// Writes tonight's in-bed span for the nudge and reschedules it only when the value changed. Call after a refresh.
+    static func syncNudge(repo: Repository, defaults: UserDefaults = .standard,
+                          reschedule: @MainActor () -> Void = { WindDownNudge.rescheduleIfEnabled() }) async {
+        guard isEnabled, let figures = await adaptive(repo: repo) else { return }
+        let plan = SleepNeedPlan.make(adaptive: true, storedNeedMin: WindDownNudge.sleepNeedMinutes,
+                                      personalBaseMin: figures.personalBaseMin, effort: figures.effort,
+                                      debtMin: figures.debtMin, latestWake: nil, now: Date())
+        store(inBedMin: plan.inBedMin, defaults: defaults, reschedule: reschedule)
+    }
+
+    static let nudgeStepMin = SleepNeedPlan.nudgeStepMin
+
+    static func steppedMinutes(_ minutes: Int) -> Int { SleepNeedPlan.steppedMinutes(minutes) }
+
+    /// Stores `inBedMin` rounded to `nudgeStepMin` and reschedules only when that rounded value differs from the stored
+    /// one. Returns whether it rescheduled.
+    @discardableResult
+    static func store(inBedMin: Int, defaults: UserDefaults = .standard, reschedule: @MainActor () -> Void) -> Bool {
+        let stepped = steppedMinutes(inBedMin)
+        guard defaults.object(forKey: tonightKey) as? Int != stepped else { return false }
+        defaults.set(stepped, forKey: tonightKey)
+        reschedule()
+        return true
+    }
+
+    /// The settings switch. Turning it off drops the stored span, so the nudge is back at the stored need (480) at once;
+    /// turning it on stores `tonightMin` first. Either way the nudge is rescheduled now, not at the next refresh.
+    static func setEnabled(_ on: Bool, tonightMin: Int?, defaults: UserDefaults = .standard,
+                           reschedule: @MainActor () -> Void = { WindDownNudge.rescheduleIfEnabled() }) {
+        defaults.set(on, forKey: enabledKey)
+        if on, let tonightMin { defaults.set(tonightMin, forKey: tonightKey) } else { defaults.removeObject(forKey: tonightKey) }
+        reschedule()
+    }
 }

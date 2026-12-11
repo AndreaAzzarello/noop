@@ -145,7 +145,7 @@ struct SmartAlarmView: View {
                     }
                 }
                 Text(windDownOn
-                     ? "A calm nudge \(WindDownNudge.sleepNeedMinutes / 60)h \(WindDownNudge.leadMinutes)m before your usual wake time."
+                     ? "A calm nudge \((WindDownNudge.effectiveNeedMinutes() + WindDownNudge.leadMinutes) / 60)h \((WindDownNudge.effectiveNeedMinutes() + WindDownNudge.leadMinutes) % 60)m before your usual wake time."   // fork: G02
                      : "Turn on the wind-down reminder below to land at your usual wake time rested.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textSecondary)

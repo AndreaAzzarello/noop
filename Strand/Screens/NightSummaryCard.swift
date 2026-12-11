@@ -76,7 +76,8 @@ struct NightSummaryCard: View {
         /// The strap alarm's day set and per-day times: a change to either moves the next alarm the card names.
         let weekdays: Set<Int>
         let overrides: [Int: Int]
-        let need: Int
+        /// fork: G02. The adaptive toggle, the stored need and the cheap in-memory figures the plan is made from.
+        let need: TonightSleepNeed.LoadKey
         /// The local day, so a card left open across midnight reloads for the new night.
         let day: String
     }
@@ -102,7 +103,7 @@ struct NightSummaryCard: View {
                 strapAlarm: behavior.smartAlarmEnabled, minutes: behavior.smartAlarmMinutes,
                 window: behavior.smartWakeWindowMinutes, alarms: alarmListRevision,
                 weekdays: behavior.smartAlarmWeekdays, overrides: WindDownNudge.perDayWakeOverrides,
-                need: WindDownNudge.sleepNeedMinutes,
+                need: TonightSleepNeed.loadKey(repo),
                 day: Repository.dayString(Date()))
     }
 
@@ -205,7 +206,8 @@ struct NightSummaryCard: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    /// The need next to what was slept. The need is the one that drives the bedtime below, so the two agree.
+    /// Last night next to the BASE need. With the adaptive toggle off the base is the need that drives the bedtime below;
+    /// with it on, tonight's need adds Effort and debt shares to this base and is shown with its parts beside the bedtime.
     static func needLine(_ s: NightSummary) -> String {
         let need = CoupledView.hoursMinutes(Double(s.sleepNeedMinutes))
         guard let delta = s.needDelta, abs(delta) >= 5 else {
@@ -408,7 +410,8 @@ struct NightSummaryCard: View {
     }
 
     /// fork: the card and the day its figures belong to, from the sessions given.
-    private func resolve(recent: [CachedSleepSession], habitualMidsleepSec: Int?, now: Date) -> (summary: NightSummary, nightDay: String?) {
+    private func resolve(recent: [CachedSleepSession], habitualMidsleepSec: Int?, adaptive: NightSummary.AdaptiveNeed?,
+                         now: Date) -> (summary: NightSummary, nightDay: String?) {
         let today = repo.today
         let span = NightSummary.lastNightSpan(recent: recent, habitualMidsleepSec: habitualMidsleepSec, now: now)
         let alarms = NightAlarmResolver.resolve(behavior: behavior, now: now)
@@ -423,6 +426,7 @@ struct NightSummaryCard: View {
             disturbances: today?.disturbances, restingHr: today?.restingHr, avgHrv: today?.avgHrv,
             earlyWakeMaximum: SmartWakeEarlyWakeRecord.maximumWake(inNight: span?.start, wakeTs: span?.end),
             maximumTimeAt: SmartWakeEarlyWakeRecord.maximumTimeAt(inNight: span?.start, wakeTs: span?.end))
+        inputs.adaptive = adaptive   // fork: G02
         inputs.sleepIsToday = NightSummary.sleepCountsToday(wakeTs: span?.end, wakeDay: wakeDay, figuresDay: today?.day, now: now)
         // Always on (rare event): the store has tonight's span but the cached day has no total, so the card would read empty.
         if let end = span?.end, Calendar.current.isDate(Date(timeIntervalSince1970: Double(end)), inSameDayAs: now),
@@ -461,9 +465,14 @@ struct NightSummaryCard: View {
     /// keeps showing the last card until the new one is ready.
     private func seed() {
         guard !loaded, repo.today != nil || !repo.sleeps.isEmpty else { return }
+        // fork: G02. With the toggle on and no figures computed yet, drawing now would show the stored need for a moment
+        // and then change it: wait for the load instead.
+        let adaptive = TonightSleepNeed.cachedAdaptive(repo: repo)
+        guard adaptive != nil || !TonightSleepNeed.isEnabled else { return }
         let now = Date()
         let nowTs = Int(now.timeIntervalSince1970)
-        publish(resolve(recent: repo.sleeps.filter { $0.endTs > nowTs - 36 * 3600 }, habitualMidsleepSec: nil, now: now), now: now)
+        publish(resolve(recent: repo.sleeps.filter { $0.endTs > nowTs - 36 * 3600 }, habitualMidsleepSec: nil,
+                        adaptive: adaptive, now: now), now: now)
         ForkEnergyCounters.shared.note(.nightCardSeeded) // fork-perf: TEMP
     }
 
@@ -472,9 +481,11 @@ struct NightSummaryCard: View {
         let nowTs = Int(now.timeIntervalSince1970)
         let recent = await repo.allSleepSessions(days: 2).filter { $0.endTs > nowTs - 36 * 3600 }
         let habitual = await repo.habitualMidsleepSec()
+        // fork: G02. nil with the toggle off (nothing read); else the memoized base and debt, 15 days read only on a data change.
+        let adaptive = await TonightSleepNeed.adaptive(repo: repo)
         // fork: a superseded load (the key changed while it awaited) must not overwrite the newer one with older data.
         guard !Task.isCancelled else { return }
-        publish(resolve(recent: recent, habitualMidsleepSec: habitual, now: now), now: now)
+        publish(resolve(recent: recent, habitualMidsleepSec: habitual, adaptive: adaptive, now: now), now: now)
         ForkEnergyCounters.shared.note(.nightCardLoaded) // fork-perf: TEMP
         onLoaded?()
     }
