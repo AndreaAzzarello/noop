@@ -2583,6 +2583,70 @@
         }
       }
     },
+    "autoDetect.sensitivity.title" : {
+      "comment" : "Settings, auto-detect workouts: label of the three-level sensitivity control.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sensitivity" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Sensibilità" } }
+      }
+    },
+    "autoDetect.sensitivity.low" : {
+      "comment" : "Settings, auto-detect sensitivity segment: fewer suggestions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Low" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Bassa" } }
+      }
+    },
+    "autoDetect.sensitivity.medium" : {
+      "comment" : "Settings, auto-detect sensitivity segment: the standard behaviour.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Medium" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Media" } }
+      }
+    },
+    "autoDetect.sensitivity.high" : {
+      "comment" : "Settings, auto-detect sensitivity segment: more suggestions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "High" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Alta" } }
+      }
+    },
+    "autoDetect.sensitivity.help.low" : {
+      "comment" : "Explanation under the sensitivity control when Low is selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fewer suggestions. Asks for at least 20 minutes; a longer duration you chose stays in force." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Meno suggerimenti. Richiede almeno 20 minuti; una durata più lunga che hai scelto resta valida." } }
+      }
+    },
+    "autoDetect.sensitivity.help.medium" : {
+      "comment" : "Explanation under the sensitivity control when Medium is selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The standard behaviour, shaped by the duration and movement settings below." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Il comportamento standard, definito dalle impostazioni di durata e movimento qui sotto." } }
+      }
+    },
+    "autoDetect.sensitivity.help.high" : {
+      "comment" : "Explanation under the sensitivity control when High is selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "More suggestions, including 10-minute sessions and lower-intensity ones such as strength training. May suggest more false positives." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Più suggerimenti, anche sessioni da 10 minuti e a intensità più bassa come la forza. Può proporre più falsi positivi." } }
+      }
+    },
+    "autoDetect.sensitivity.durationValue" : {
+      "comment" : "Read-only duration shown while Low or High owns the minimum length.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Set by sensitivity" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Definita dalla sensibilità" } }
+      }
+    },
     "of the time moving" : {
       "comment" : "Caption under the Movement tile value, e.g. 64% of the time moving.",
       "extractionState" : "manual",
