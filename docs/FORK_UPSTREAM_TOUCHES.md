@@ -329,3 +329,30 @@ Sleep read: the same reads as the Night cards (`allSleepSessions` plus the memoi
 Visibility: the card still shows only when the day has at least one workout; a day with sleep alone keeps the Night card. Naps and step or activity-class segments are out of scope.
 
 Parity: no Kotlin twin, nothing persisted, no data-model change.
+
+## G20: Auto-detection sensitivity
+
+Upstream files touched: none. `AutoWorkoutDetector` (package) and `SettingsView.swift` are unchanged; the existing `minimumSustainedMinutes` parameter carries the level to the detector, and the control lives in the fork-only `AutoWorkoutGateSettingsRows`. The upstream Settings caption "Deliberately conservative, so the odd workout may be missed" stays and is not accurate at High; the fork's own explanation line under the control covers it.
+
+Fork files edited: `Strand/Data/AutoWorkoutMotionGate.swift` (`Sensitivity`, `resolve`, two new `Settings` fields), `Strand/Data/Repository+AutoWorkoutBlocks.swift` (one `Settings.load()` per scan, passed to both detector calls, the gate and the dismissal filter), `Strand/Data/Repository+AutoWorkoutMotionGate.swift` (settings are now a parameter), `Strand/Data/AutoDetectRunTrace.swift` (level line), `Strand/Screens/AutoWorkoutSuggestionHost.swift` (level in the reload key), `Strand/Screens/AutoWorkoutGateSettingsRows.swift` (control), `Strand/Resources/Fork.xcstrings` (eight keys), `StrandTests/AutoWorkoutMotionGateTests.swift`, `StrandTests/AutoWorkoutBlocksFlowTests.swift`, `StrandTests/AutoDetectRunTraceTests.swift`. No new file, so no `project.yml` change.
+
+Storage: one `UserDefaults` String, `noop.fork.autoWorkoutSensitivity` (`low` / `medium` / `high`), default and any unknown value `medium`, not in the `.noopbak` whitelist.
+
+| | Low | Medium (default) | High |
+|---|---|---|---|
+| Detector sustained minimum | 15 min | 12 min (`minSustainedMin`) | 10 min |
+| Gate minimum duration | max(picker, 20) | the picker (15 / 20 / 30) | 10 min |
+| Gate average HR | resting + 45 | resting + 45 | resting + 30 (the detector's own floor) |
+| Detector floor, dip tolerance, merge gap, movement checks, derived blocks | unchanged | unchanged | unchanged |
+
+Medium is the pre-G20 behaviour by construction: `Settings.resolve` returns the picker and the existing constants untouched, and a test pins it for every picker value. Low is never looser than Medium. At Low and High the Duration picker is replaced by a read-only value; the picker's choice stays stored and returns on Medium. The 10 and 15 minute values are the upstream shadow policies (`shadowSustainedMinutes`), which upstream documents as not yet validated; High using 10 minutes is an explicit choice of this fork, and High can suggest more false positives. Known limit: strength sessions with rests over 90 s, or heart rate under resting + 30, are still only partly detected, because the detector's floor and dip tolerance are not level-dependent.
+
+Dismissals: at Low and High a dismissed detector window is also matched by overlap, measured against the LONGER of the two spans (more than half of it). A window dismissed at another level therefore does not return with shifted edges, and a short dismissed window (a 10-minute one rejected at High) never hides the full session it later grows into. Derived blocks keep their own rule (half of the shorter span). Medium keeps the exact-token rule, unchanged. Asymmetry on a level change: a window dismissed at Low or High can return with shifted edges once the level is back to Medium, because Medium compares exact tokens only.
+
+Trace: at Low and High the scan emits one `autoDetect level=<level> detectorMin=<n> gateMin=<n> hrMargin=<n>` line (Test Centre, workouts) before the detector and shadow lines, so those lines are attributed to the level. At Medium no line is added; the trace is what it was before G20.
+
+Accessibility: the Sensitivity control stacks label above control at accessibility Dynamic Type sizes, like the Duration row. The "Duration" label is localized (`String(localized:)`), and at Low and High the read-only Duration row is one combined VoiceOver element ("Duration, 20 min").
+
+Consumers: only the Today suggestion card changes. Detection is computed per scan and never stored, so changing the level rewrites nothing; Effort, TodayDedup, G04 strength goals, `ZoneMinutesWeekCard`, the widgets and the zone minutes (G01/G29) read saved workouts or whole-day samples and change only when the user saves a suggestion. A level change re-runs the scan at once.
+
+Parity: no Kotlin twin, excluded like G14.
