@@ -356,3 +356,57 @@ Accessibility: the Sensitivity control stacks label above control at accessibili
 Consumers: only the Today suggestion card changes. Detection is computed per scan and never stored, so changing the level rewrites nothing; Effort, TodayDedup, G04 strength goals, `ZoneMinutesWeekCard`, the widgets and the zone minutes (G01/G29) read saved workouts or whole-day samples and change only when the user saves a suggestion. A level change re-runs the scan at once.
 
 Parity: no Kotlin twin, excluded like G14.
+
+## G02+G03: Unified sleep need
+
+One pure function now states tonight's sleep need and the bedtime derived from it. The Night card and the wind-down reminder both read it, so they no longer hold different numbers for one concept. Behind an experimental switch, default off: with it off, nothing the wearer sees or receives changes (except one caption edge case, below).
+
+Upstream files touched (every added line marked `// fork: G02`):
+
+| File | Change |
+|---|---|
+| `Strand/System/WindDownNudge.swift` | +14/-3: `effectiveNeedMinutes(defaults:)` (the stored need unless the switch is on and a span is stored), `rescheduleIfEnabled()`, and the three nudge formulas (`nudgeMinuteOfDay()`, `nudgeMinuteOfDay(forWeekday:)`, `nudgeDayShift(forWeekday:)`) read `effectiveNeedMinutes()` instead of `sleepNeedMinutes` |
+| `Strand/App/AppModel.swift` | +3: one `TonightSleepNeed.syncNudge(repo:)` call in `refreshAfterCompletedBackfill`, right after the re-score (`RescoreBackgroundScheduler.run`), so the reminder stores the same Effort and debt the Night card reloads with; a no-op with the switch off |
+| `Strand/Screens/SmartAlarmView.swift` | +1/-1: the wind-down caption computes hours and minutes from `effectiveNeedMinutes() + leadMinutes`; same string key and format as before |
+| `Strand/Screens/SettingsView.swift` | +1: `AdaptiveSleepNeedSettingsCard(repo: model.repo)` after `WorkoutMovementSettingsCard()` in `experimentalCard` |
+
+`Packages/` is untouched. Smart Wake is untouched: its window and arming still come from the alarm list alone, and it serves only as a source of the wake time the bedtime is computed from (through `NightAlarmResolver`, as before).
+
+New fork files: `Strand/Data/SleepNeedPlan.swift` (`SleepNeedPlan` pure function, `TonightSleepNeed` resolver, memo and switch), `Strand/Screens/AdaptiveSleepNeedSettingsCard.swift`, `StrandTests/SleepNeedPlanTests.swift`. Fork files edited: `Strand/Data/NightSummary.swift` (`Inputs.adaptive`, `plan`, `bedtime` derived from it), `Strand/Screens/NightSummaryCard.swift` (load key, 15-day read, the "Need tonight" lines), `Strand/Resources/Fork.xcstrings` (eight keys, en + it). No `project.yml` change.
+
+Formula (`SleepNeedPlan.make`, all constants named):
+
+| Part | Rule |
+|---|---|
+| Base | `SleepModel.debtNeedMin(days:)` (the personal upper-quartile need, at least 8 h, at most 9.5 h, 480 with fewer than seven nights); switch off: the stored need (480 unless set) |
+| Effort share | `min(45, max(0, Effort - 40) x 0.75)` minutes, rounded; no Effort scored yet = 0 |
+| Debt share | `min(60, magnitude of SleepModel.debtLedger)` minutes. The ledger already carries 0.55 of unmet need forward, windows to 14 usable nights, skips nights without data and clears a debt under 10 min |
+| Need | clamp(base + Effort share + debt share, 300...660) |
+| Falling-asleep margin | 15 min (adaptive only) |
+| Bedtime | latest wake - (need + margin), rounded to 5-minute steps (adaptive only), and only while it is still ahead of now |
+
+Before and after:
+
+| | Switch off (default) | Switch on |
+|---|---|---|
+| Night card bedtime | latest wake - 480, as before | latest wake - stepped(need + 15) |
+| Night card need line | last night against 480, as before | last night against the personal base, plus a "Need tonight" line with Base, Effort, Debt and Falling asleep beneath it |
+| Wind-down reminder | wake - 480 - lead, as before | wake - stored span - lead, where the stored span is `stepped(need + 15)` |
+| Card load | one 2-day read per key change, as before; the key holds only the switch and the stored need | one extra 15-day read, only when the data key moves (memoized) |
+| Smart Wake | unchanged | unchanged |
+
+Storage: two `UserDefaults` keys, `noop.fork.adaptiveSleepNeed` (Bool, default off) and `noop.fork.adaptiveSleepNeed.tonightMin` (Int, the last stored span, stepped to 5 minutes), neither in the `.noopbak` whitelist. The reminder is re-armed only when the stepped span changes, and at once when the switch is turned on or off (a request counter drops an on-flip that an off-flip overtook during the read).
+
+Known limits:
+
+- The reminder follows the app: the span is stored after an offload and its re-score, so a day without a sync keeps the last span. The 15-minute re-score tick (without an offload) and a re-score deferred to a background task do not update the reminder until the next offload refresh.
+- With per-day wake overrides, all seven weekday triggers carry today's span.
+- The reminder's wake time (`windDown.wakeMinutes` and its per-day overrides) is not the card's (the next alarm's latest time); this predates G02 and is unchanged, so the reminder and the card's bedtime can still differ by that gap.
+- With the switch on, the Night card compares last night with the personal base, while `PastNightSummaryCard` still uses the stored 480.
+- The Night card reads 15 calendar days of sessions to credit naps; if the 14 usable nights span more days because of gaps, older naps are not credited and the debt can exceed the Sleep tab's.
+- `SleepModel.sleepNeedMin` (the descriptive need behind the "hours vs needed" tile) is out of scope and unchanged. The personal base passes `age: nil`, as the debt surfaces do; the scoring engine passes the profile age, so the two differ only under 18.
+- The `nudgeDayShift` comment still states a `raw` range of [-780, 1139]; with the span up to 675 minutes the minimum is now -795. The shift stays 0 or -1.
+- The wind-down caption in `SmartAlarmView` joins hours and minutes from need + lead. With the default lead (30) the text is identical to before; with a lead of 60 minutes or more it changes even with the switch off ("8h 90m" becomes "9h 30m").
+- The Effort share is a planning estimate, not a measurement: nothing validates a minutes-per-Effort mapping, so it is small, capped and behind a default-off switch. It feeds no score and no gate.
+
+Parity: no Kotlin twin, excluded like G14, G05 and G20. Nothing in the data model or the database changes.
