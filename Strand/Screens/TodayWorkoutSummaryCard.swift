@@ -77,6 +77,7 @@ private struct TodayWorkoutSummaryContent: View {
     /// The `SleepKey` `sleepSpan` was resolved for; a load with an equal key reuses the span and reads nothing.
     @State private var resolvedSleepKey: SleepKey?
     @ScaledMetric(relativeTo: .subheadline) private var rowIcon: CGFloat = 28
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The Effort scale the user picked; part of `LoadKey` so a change re-formats the Effort figure.
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
@@ -320,7 +321,8 @@ private struct TodayWorkoutSummaryContent: View {
 
     // MARK: Compact rows
 
-    /// Time, name and detail stack vertically and wrap, so no size of text is ever cut.
+    /// Name, then "time · detail" on one wrapping line; at accessibility sizes the time and the detail stack under
+    /// the name. Nothing is truncated or scaled down.
     @ViewBuilder private func compactRow(_ item: Display.Compact) -> some View {
         if let row = item.row {
             Button { detailTarget = RowTarget(row: row) } label: { rowBody(item, symbol: sportSymbol(row.sport),
@@ -341,16 +343,14 @@ private struct TodayWorkoutSummaryContent: View {
                 .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: item.time)
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
                 Text(verbatim: item.row == nil ? item.name : SportDisplayName.localized(item.name))
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textPrimary)
-                if let detail = item.detail {
-                    Text(verbatim: detail)
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
+                if typeSize.isAccessibilitySize {
+                    secondaryLine(item.time)
+                    if let detail = item.detail { secondaryLine(detail) }
+                } else {
+                    secondaryLine(item.detail.map { "\(item.time) · \($0)" } ?? item.time)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -365,6 +365,13 @@ private struct TodayWorkoutSummaryContent: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: item.label))
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// The footnote line under a row's name; it wraps, never truncates.
+    private func secondaryLine(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textTertiary)
     }
 
     /// The night the Night card shows for this day, by the same rules and the same reads (no new query): today's
