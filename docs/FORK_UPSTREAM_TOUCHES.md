@@ -324,7 +324,7 @@ New files: `Strand/Data/MyDayTimeline.swift` (pure model), `StrandTests/MyDayTim
 
 Content: below the newest workout (still shown in full), the night's sleep and every other workout of the day (walks are workout rows), oldest first, in one list. Order is total (start, kind, end, source, sport). A workout belongs to the day it starts on, like every other Today readout; one running past midnight carries a "+1" on its end time. A sleep that began the previous day is read as "the day before" by VoiceOver. A workout row opens `WorkoutDetailView`, the sleep row opens the Sleep chart.
 
-Sleep read: one bounded read per load, the same as the Night cards (`allSleepSessions` plus the memoized `habitualMidsleepSec`), with their gates (`NightSummary.sleepCountsToday` today, `PastNight` on a past day). Nothing is added to the refresh loop.
+Sleep read: the same reads as the Night cards (`allSleepSessions` plus the memoized `habitualMidsleepSec`), with their gates (`NightSummary.sleepCountsToday` today, `PastNight` on a past day). The resolved span is memoized by a sleep-only key (day, today flag, `repo.sleeps.count`, and the gate's day and sleep total), so a refresh that moves strain, steps or calories, or an HR-sample retry, reuses it and reads nothing; it is read again only when that key changes.
 
 Visibility: the card still shows only when the day has at least one workout; a day with sleep alone keeps the Night card. Naps and step or activity-class segments are out of scope.
 

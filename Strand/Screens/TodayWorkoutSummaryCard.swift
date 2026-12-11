@@ -74,6 +74,8 @@ private struct TodayWorkoutSummaryContent: View {
     @State private var samples: Samples?
     /// The night the "My day" list shows, resolved by `resolveSleepSpan`; nil when the Night card would show none.
     @State private var sleepSpan: (start: Int, end: Int)?
+    /// The `SleepKey` `sleepSpan` was resolved for; a load with an equal key reuses the span and reads nothing.
+    @State private var resolvedSleepKey: SleepKey?
     @ScaledMetric(relativeTo: .subheadline) private var rowIcon: CGFloat = 28
 
     /// The Effort scale the user picked; part of `LoadKey` so a change re-formats the Effort figure.
@@ -112,9 +114,18 @@ private struct TodayWorkoutSummaryContent: View {
         let retrySeq: Int
         let effortScaleRaw: String
         let isToday: Bool
+        let sleep: SleepKey
+    }
+
+    /// Everything the "My day" sleep row depends on, and nothing else: a refresh that moves strain, steps or
+    /// calories leaves it equal, so it does not re-read the sleep sessions. `figuresDay` and `totalMin` are the
+    /// gate's inputs (`repo.today` while viewing today, `sleepDay` on a past day).
+    private struct SleepKey: Equatable {
         let dayStart: Date
-        let sleepDay: DailyMetric?
-        let sleepSessions: Int
+        let isToday: Bool
+        let sessions: Int
+        let figuresDay: String?
+        let totalMin: Double?
     }
 
     private var zoneSet: HRZoneSet { profile.hrZoneSet }
@@ -123,8 +134,13 @@ private struct TodayWorkoutSummaryContent: View {
         let empty = samples.map { $0.points.isEmpty } ?? true
         return LoadKey(rows: [featured] + others, zoneSet: zoneSet, retrySeq: empty ? repo.refreshSeq : 0,
                        effortScaleRaw: effortScaleRaw, isToday: isToday,
-                       dayStart: Calendar.current.startOfDay(for: day), sleepDay: sleepDay,
-                       sleepSessions: repo.sleeps.count)
+                       sleep: sleepKey)
+    }
+
+    private var sleepKey: SleepKey {
+        let figures = isToday ? repo.today : sleepDay
+        return SleepKey(dayStart: Calendar.current.startOfDay(for: day), isToday: isToday,
+                        sessions: repo.sleeps.count, figuresDay: figures?.day, totalMin: figures?.totalSleepMin)
     }
 
     // MARK: Body
@@ -388,13 +404,17 @@ private struct TodayWorkoutSummaryContent: View {
                                     sleep: sleepSpan, dayStart: dayStart)
         display = base
 
-        let span = await resolveSleepSpan()
-        guard !Task.isCancelled else { return }
-        if span?.start != sleepSpan?.start || span?.end != sleepSpan?.end {
-            sleepSpan = span
-            display = Self.makeDisplay(featured: row, others: others, samples: samples?.row == row ? samples : nil,
-                                       zoneSet: zoneSet, effortScale: scale, includeToday: isToday,
-                                       sleep: span, dayStart: dayStart)
+        let key = sleepKey
+        if key != resolvedSleepKey {
+            let span = await resolveSleepSpan()
+            guard !Task.isCancelled else { return }
+            resolvedSleepKey = key
+            if span?.start != sleepSpan?.start || span?.end != sleepSpan?.end {
+                sleepSpan = span
+                display = Self.makeDisplay(featured: row, others: others, samples: samples?.row == row ? samples : nil,
+                                           zoneSet: zoneSet, effortScale: scale, includeToday: isToday,
+                                           sleep: span, dayStart: dayStart)
+            }
         }
 
         if let cached = samples, cached.row == row, cached.zoneSet == zoneSet, !cached.points.isEmpty {
