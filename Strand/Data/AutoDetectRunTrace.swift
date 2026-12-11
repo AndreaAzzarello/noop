@@ -16,6 +16,14 @@ enum AutoDetectRunTrace {
         "autoDetect run daysBack=\(daysBack) enabled=\(enabled)"
     }
 
+    /// fork: G20. Names a non-default sensitivity level and what it resolved to, so the detector and shadow lines
+    /// that follow in the same scan are attributed to it. nil at Medium: the trace stays exactly what it was.
+    static func level(_ s: AutoWorkoutMotionGate.Settings) -> String? {
+        guard s.sensitivity != .medium else { return nil }
+        return "autoDetect level=\(s.sensitivity.rawValue) detectorMin=\(Int(s.detectorMinutes)) "
+            + "gateMin=\(s.minMinutes) hrMargin=\(s.intensityMarginBPM)"
+    }
+
     static func skipToggleOff() -> String {
         "autoDetect skip why=toggleOff"
     }

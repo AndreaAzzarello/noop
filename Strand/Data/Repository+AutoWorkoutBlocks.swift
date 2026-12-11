@@ -57,9 +57,10 @@ enum AutoWorkoutBlocks {
     ///   day's heart rate grows; an exact token would let a dismissed block come back.
     /// - The legacy `dismissedDetected` intervals apply to both with the half-open rule the original selector
     ///   uses.
-    /// fork: G20. `matchWholeSpansByOverlap` (default false = the rule above) applies the derived-block overlap
-    /// rule to detector windows too. Used for the non-default sensitivity levels, whose edges can differ from
-    /// the ones a dismissal was recorded with, so a dismissed window does not come back shifted.
+    /// fork: G20. `matchWholeSpansByOverlap` (default false = the rule above) also hides a detector window that
+    /// overlaps a dismissed span by more than half of the LONGER of the two, so a window dismissed at another
+    /// level does not come back shifted, while a short dismissed window never hides a much longer session.
+    /// Known limit: a window dismissed at Low or High can return with shifted edges once the level is Medium.
     static func remaining(_ blocks: [AutoDetectBlock],
                           autoDismissedTokens: [String],
                           detectedDismissedTokens: [String],
@@ -71,8 +72,11 @@ enum AutoWorkoutBlocks {
             .filter { block in
                 let w = block.workout
                 if legacy.contains(where: { w.startSec < $0.end && $0.start < w.endSec }) { return false }
-                if block.isDerived || matchWholeSpansByOverlap {
+                if block.isDerived {
                     return !exactSpans.contains { mostlyOverlaps(w, $0) }
+                }
+                if matchWholeSpansByOverlap {
+                    return !exactSpans.contains { mostlyOverlaps(w, $0, ofLonger: true) }
                 }
                 return !exact.contains(token(w))
             }
@@ -80,12 +84,14 @@ enum AutoWorkoutBlocks {
             .sorted { $0.startSec < $1.startSec }
     }
 
-    /// Overlap longer than half of the shorter window.
-    private static func mostlyOverlaps(_ w: DetectedWorkout, _ span: (start: Int, end: Int)) -> Bool {
+    /// Overlap longer than half of the shorter window (or of the longer one with `ofLonger`).
+    private static func mostlyOverlaps(_ w: DetectedWorkout, _ span: (start: Int, end: Int),
+                                       ofLonger: Bool = false) -> Bool {
         let overlap = min(w.endSec, span.end) - max(w.startSec, span.start)
         guard overlap > 0 else { return false }
-        let shorter = max(1, min(w.endSec - w.startSec, span.end - span.start))
-        return Double(overlap) > 0.5 * Double(shorter)
+        let lengths = (w.endSec - w.startSec, span.end - span.start)
+        let basis = max(1, ofLonger ? max(lengths.0, lengths.1) : min(lengths.0, lengths.1))
+        return Double(overlap) > 0.5 * Double(basis)
     }
 }
 
@@ -102,6 +108,7 @@ extension Repository {
         emitWorkouts(AutoDetectRunTrace.entry(daysBack: daysBack, enabled: enabled))
         guard enabled else { emitWorkouts(AutoDetectRunTrace.skipToggleOff()); return [] }
         let gateSettings = AutoWorkoutMotionGate.Settings.load()   // fork: G20, read once per scan
+        if let line = AutoDetectRunTrace.level(gateSettings) { emitWorkouts(line) }
         let now = Int(Date().timeIntervalSince1970)
         let from = now - daysBack * 86_400
         let samples = await hrSamples(from: from, to: now, limit: 200_000)

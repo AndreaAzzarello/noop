@@ -107,6 +107,29 @@ final class AutoWorkoutBlocksFlowTests: XCTestCase {
                                                    matchWholeSpansByOverlap: true).count, 1)
     }
 
+    func testARejectedShortWindowDoesNotHideTheFullSessionAtNonDefaultLevels() {
+        let rejected = AutoWorkoutBlocks.token(w(20, 30))                      // 10 min, rejected at High
+        let full = [AutoDetectBlock(workout: w(10, 70), isDerived: false)]    // the whole 60 min session
+        for matchByOverlap in [false, true] {
+            XCTAssertEqual(AutoWorkoutBlocks.remaining(full, autoDismissedTokens: [rejected], detectedDismissedTokens: [],
+                                                       matchWholeSpansByOverlap: matchByOverlap).count, 1)
+        }
+        // The long dismissed window still hides a shorter one it mostly covers.
+        let longRejected = AutoWorkoutBlocks.token(w(10, 70))
+        let inside = [AutoDetectBlock(workout: w(20, 60), isDerived: false)]
+        XCTAssertTrue(AutoWorkoutBlocks.remaining(inside, autoDismissedTokens: [longRejected], detectedDismissedTokens: [],
+                                                  matchWholeSpansByOverlap: true).isEmpty)
+    }
+
+    func testKnownLimitAWindowRejectedAtAnotherLevelCanReturnShiftedAtMedium() {
+        let rejected = AutoWorkoutBlocks.token(w(10, 70))
+        let shifted = [AutoDetectBlock(workout: w(12, 70), isDerived: false)]
+        XCTAssertTrue(AutoWorkoutBlocks.remaining(shifted, autoDismissedTokens: [rejected], detectedDismissedTokens: [],
+                                                  matchWholeSpansByOverlap: true).isEmpty)
+        XCTAssertEqual(AutoWorkoutBlocks.remaining(shifted, autoDismissedTokens: [rejected],
+                                                   detectedDismissedTokens: []).count, 1)   // Medium: exact token only
+    }
+
     func testLegacyDismissedIntervalsApplyToBothKindsWithTheHalfOpenRule() {
         let legacy = ["\(t0 + 90 * 60):\(t0 + 95 * 60)"]
         let left = AutoWorkoutBlocks.remaining(derived(day), autoDismissedTokens: [], detectedDismissedTokens: legacy)

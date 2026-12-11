@@ -16,6 +16,16 @@ final class AutoDetectRunTraceTests: XCTestCase {
                        "autoDetect skip why=tooFewHrSamples hrSamples=1 needed=2")
     }
 
+    func testLevelLineIsAbsentAtMediumAndNamesTheResolvedThresholdsOtherwise() {
+        typealias S = AutoWorkoutMotionGate.Settings
+        XCTAssertNil(AutoDetectRunTrace.level(.standard))
+        XCTAssertNil(AutoDetectRunTrace.level(S.resolve(sensitivity: .medium, pickerMinutes: 30, requireMotion: true)))
+        XCTAssertEqual(AutoDetectRunTrace.level(S.resolve(sensitivity: .high, pickerMinutes: 15, requireMotion: true)),
+                       "autoDetect level=high detectorMin=10 gateMin=10 hrMargin=30")
+        XCTAssertEqual(AutoDetectRunTrace.level(S.resolve(sensitivity: .low, pickerMinutes: 30, requireMotion: true)),
+                       "autoDetect level=low detectorMin=15 gateMin=30 hrMargin=45")
+    }
+
     func testSelectionLines() {
         XCTAssertEqual(AutoDetectRunTrace.selection(offered: 1, picked: true),
                        "autoDetect select offered=1 picked=yes")
