@@ -60,6 +60,8 @@ final class AutoWorkoutSuggestionModel: ObservableObject {
 struct AutoWorkoutLoadKey: Equatable {
     let seq: Int
     let enabled: Bool
+    /// fork: G20. A level change rescans at once and bypasses the 20 s scan cache.
+    var sensitivity = AutoWorkoutMotionGate.Sensitivity.medium.rawValue
 }
 
 /// Runs the scan on appear, after every sync (`refreshSeq`) and when the toggle flips, and shares the
@@ -67,6 +69,7 @@ struct AutoWorkoutLoadKey: Equatable {
 struct AutoWorkoutSuggestionHost: ViewModifier {
     @EnvironmentObject private var repo: Repository
     @AppStorage(PuffinExperiment.autoDetectWorkoutsKey) private var autoDetectEnabled = false
+    @AppStorage(AutoWorkoutMotionGate.sensitivityKey) private var sensitivityRaw = AutoWorkoutMotionGate.Sensitivity.medium.rawValue
     @StateObject private var model = AutoWorkoutSuggestionModel()
     @Environment(\.forkTabSelected) private var tabSelected // fork-perf: no scan for a hidden Today tab
     @State private var seqGate = TabSeqGate() // fork-perf
@@ -75,7 +78,8 @@ struct AutoWorkoutSuggestionHost: ViewModifier {
         // fork-perf: the key follows the gated seq, so a hidden tab does not rescan on every refresh, and the
         // scan waits for the first published refresh (`repo.loaded`): at launch it used to run at seq 0
         // beside the refresh and the Today load, reading 48 h of heart rate and the whole workout list twice.
-        let key = AutoWorkoutLoadKey(seq: seqGate.value(repo.refreshSeq, selected: tabSelected), enabled: autoDetectEnabled)
+        let key = AutoWorkoutLoadKey(seq: seqGate.value(repo.refreshSeq, selected: tabSelected), enabled: autoDetectEnabled,
+                                  sensitivity: sensitivityRaw)
         return content
             .environmentObject(model)
             .task(id: key) {

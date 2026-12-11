@@ -18,9 +18,9 @@ extension Repository {
     /// parent span already cleared it, and a block may legitimately be a four-minute bout); the movement and
     /// intensity checks apply to them unchanged. Empty (the default) leaves every candidate on the user's setting.
     func gateAutoDetectCandidates(_ candidates: [DetectedWorkout], restingBpm: Int?,
-                                  derivedStarts: Set<Int> = []) async -> [DetectedWorkout] {
+                                  derivedStarts: Set<Int> = [],
+                                  settings: AutoWorkoutMotionGate.Settings) async -> [DetectedWorkout] {
         guard let first = candidates.first else { return candidates }
-        let settings = AutoWorkoutMotionGate.Settings.load()
         let minMinutesFor: (DetectedWorkout) -> Int = {
             derivedStarts.contains($0.startSec) ? AutoWorkoutBlockSplitter.derivedMinMinutes : settings.minMinutes
         }

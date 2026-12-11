@@ -92,6 +92,21 @@ final class AutoWorkoutBlocksFlowTests: XCTestCase {
                        [shifted])
     }
 
+    func testOverlapMatchingOfWholeSpansIsOffByDefaultAndOnForNonDefaultLevels() {
+        let window = w(10, 70)
+        let token = AutoWorkoutBlocks.token(window)
+        let shifted = [AutoDetectBlock(workout: w(12, 70), isDerived: false)]
+        // Default (Medium): byte-identical to the exact-token rule above.
+        XCTAssertEqual(AutoWorkoutBlocks.remaining(shifted, autoDismissedTokens: [token], detectedDismissedTokens: []).count, 1)
+        // Low / High (G20): the shifted window overlaps the dismissed one by far more than half, so it stays hidden.
+        XCTAssertTrue(AutoWorkoutBlocks.remaining(shifted, autoDismissedTokens: [token], detectedDismissedTokens: [],
+                                                  matchWholeSpansByOverlap: true).isEmpty)
+        // An unrelated window is unaffected.
+        let other = [AutoDetectBlock(workout: w(200, 230), isDerived: false)]
+        XCTAssertEqual(AutoWorkoutBlocks.remaining(other, autoDismissedTokens: [token], detectedDismissedTokens: [],
+                                                   matchWholeSpansByOverlap: true).count, 1)
+    }
+
     func testLegacyDismissedIntervalsApplyToBothKindsWithTheHalfOpenRule() {
         let legacy = ["\(t0 + 90 * 60):\(t0 + 95 * 60)"]
         let left = AutoWorkoutBlocks.remaining(derived(day), autoDismissedTokens: [], detectedDismissedTokens: legacy)

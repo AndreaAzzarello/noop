@@ -39,6 +39,24 @@ enum AutoWorkoutMotionGate {
     static let minMinutesKey = "noopAutoDetectMinMinutes"
     static let requireMotionKey = "noopAutoDetectRequireMotion"
 
+    // MARK: Sensitivity (fork: G20)
+
+    /// How readily auto-detect suggests a workout. `.medium` is the behaviour from before the setting existed.
+    enum Sensitivity: String, CaseIterable {
+        case low, medium, high
+    }
+
+    static let sensitivityKey = "noop.fork.autoWorkoutSensitivity"
+    /// Detector duration policies of the non-default levels. 10 and 15 min equal `shadowSustainedMinutes`, which
+    /// upstream documents as unvalidated; `.high` using 10 is an explicit choice of this fork.
+    static let lowDetectorMinutes = 15.0
+    static let highDetectorMinutes = 10.0
+    /// Gate duration: `.low` never asks less than this (a longer picker choice stays); `.high` asks exactly this.
+    static let lowMinMinutes = 20
+    static let highMinMinutes = 10
+    /// `.high` lowers the average-intensity bar to the detector's own elevated floor.
+    static let highIntensityMarginBPM = AutoWorkoutDetector.elevatedMarginBPM
+
     // MARK: Types
 
     enum Verdict: String, Equatable {
@@ -63,15 +81,40 @@ enum AutoWorkoutMotionGate {
     struct Settings: Equatable {
         var minMinutes: Int
         var requireMotion: Bool
+        // fork: G20. Defaults equal the pre-G20 constants, so `Settings(minMinutes:requireMotion:)` is unchanged.
+        var intensityMarginBPM = AutoWorkoutMotionGate.intensityMarginBPM
+        /// Minimum sustained span handed to `AutoWorkoutDetector.detect`.
+        var detectorMinutes = AutoWorkoutDetector.minSustainedMin
+        var sensitivity = Sensitivity.medium
 
         static let standard = Settings(minMinutes: defaultMinMinutes, requireMotion: true)
 
-        /// Reads the stored choices; an unknown duration falls back to the default, the movement switch to ON.
+        /// The one place a level turns into thresholds. `.medium` keeps the picker and every existing constant,
+        /// `.low` is never looser than `.medium`, `.high` owns the duration.
+        static func resolve(sensitivity: Sensitivity, pickerMinutes: Int, requireMotion: Bool) -> Settings {
+            var s = Settings(minMinutes: pickerMinutes, requireMotion: requireMotion)
+            s.sensitivity = sensitivity
+            switch sensitivity {
+            case .medium: break
+            case .low:
+                s.minMinutes = max(pickerMinutes, lowMinMinutes)
+                s.detectorMinutes = lowDetectorMinutes
+            case .high:
+                s.minMinutes = highMinMinutes
+                s.detectorMinutes = highDetectorMinutes
+                s.intensityMarginBPM = highIntensityMarginBPM
+            }
+            return s
+        }
+
+        /// Reads the stored choices; an unknown duration falls back to the default, the movement switch to ON,
+        /// an unknown or missing level to `.medium`.
         static func load(defaults: UserDefaults = .standard) -> Settings {
             let stored = defaults.object(forKey: minMinutesKey) as? Int
             let minutes = stored.flatMap { durationChoices.contains($0) ? $0 : nil } ?? defaultMinMinutes
             let require = defaults.object(forKey: requireMotionKey) as? Bool ?? true
-            return Settings(minMinutes: minutes, requireMotion: require)
+            let level = (defaults.string(forKey: sensitivityKey)).flatMap(Sensitivity.init(rawValue:)) ?? .medium
+            return resolve(sensitivity: level, pickerMinutes: minutes, requireMotion: require)
         }
     }
 
@@ -148,7 +191,7 @@ enum AutoWorkoutMotionGate {
         let verdict: Verdict
         if w.durationMin < settings.minMinutes {
             verdict = .tooShort
-        } else if margin < intensityMarginBPM {
+        } else if margin < settings.intensityMarginBPM {
             verdict = .lowIntensity
         } else if settings.requireMotion {
             if tally.covered * minCoverageDenominator < tally.seconds * minCoverageNumerator {

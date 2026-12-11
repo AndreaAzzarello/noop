@@ -57,9 +57,13 @@ enum AutoWorkoutBlocks {
     ///   day's heart rate grows; an exact token would let a dismissed block come back.
     /// - The legacy `dismissedDetected` intervals apply to both with the half-open rule the original selector
     ///   uses.
+    /// fork: G20. `matchWholeSpansByOverlap` (default false = the rule above) applies the derived-block overlap
+    /// rule to detector windows too. Used for the non-default sensitivity levels, whose edges can differ from
+    /// the ones a dismissal was recorded with, so a dismissed window does not come back shifted.
     static func remaining(_ blocks: [AutoDetectBlock],
                           autoDismissedTokens: [String],
-                          detectedDismissedTokens: [String]) -> [DetectedWorkout] {
+                          detectedDismissedTokens: [String],
+                          matchWholeSpansByOverlap: Bool = false) -> [DetectedWorkout] {
         let exact = Set(autoDismissedTokens)
         let exactSpans = WorkoutSource.parseDismissedSpans(autoDismissedTokens)
         let legacy = WorkoutSource.parseDismissedSpans(detectedDismissedTokens)
@@ -67,7 +71,7 @@ enum AutoWorkoutBlocks {
             .filter { block in
                 let w = block.workout
                 if legacy.contains(where: { w.startSec < $0.end && $0.start < w.endSec }) { return false }
-                if block.isDerived {
+                if block.isDerived || matchWholeSpansByOverlap {
                     return !exactSpans.contains { mostlyOverlaps(w, $0) }
                 }
                 return !exact.contains(token(w))
@@ -97,6 +101,7 @@ extension Repository {
         let enabled = PuffinExperiment.autoDetectWorkoutsEnabled
         emitWorkouts(AutoDetectRunTrace.entry(daysBack: daysBack, enabled: enabled))
         guard enabled else { emitWorkouts(AutoDetectRunTrace.skipToggleOff()); return [] }
+        let gateSettings = AutoWorkoutMotionGate.Settings.load()   // fork: G20, read once per scan
         let now = Int(Date().timeIntervalSince1970)
         let from = now - daysBack * 86_400
         let samples = await hrSamples(from: from, to: now, limit: 200_000)
@@ -130,7 +135,7 @@ extension Repository {
             let (results, lines) = await Task.detached(priority: .utility) {
                 let (results, trace) = AutoWorkoutDetector.detectTrace(
                     hr: hr, restingBpm: restingBpm, motion: nil, savedSpans: [],
-                    minimumSustainedMinutes: AutoWorkoutDetector.minSustainedMin,
+                    minimumSustainedMinutes: gateSettings.detectorMinutes,
                     path: "autoDetect")
                 let shadow = AutoWorkoutDetector.shadowComparisonLines(
                     hr: hr, restingBpm: restingBpm, motion: nil, savedSpans: labelledSpans)
@@ -143,7 +148,7 @@ extension Repository {
             detected = await Task.detached(priority: .utility) {
                 AutoWorkoutDetector.detect(hr: hr, restingBpm: restingBpm,
                                            motion: nil, savedSpans: [],
-                                           minimumSustainedMinutes: AutoWorkoutDetector.minSustainedMin)
+                                           minimumSustainedMinutes: gateSettings.detectorMinutes)
             }.value
         }
 
@@ -159,7 +164,7 @@ extension Repository {
         let unsaved = AutoWorkoutBlocks.excludingSaved(expanded, saved: savedSpans)
         let derivedStarts = Set(unsaved.filter(\.isDerived).map { $0.workout.startSec })
         let gated = await gateAutoDetectCandidates(unsaved.map(\.workout), restingBpm: restingBpm,
-                                                   derivedStarts: derivedStarts)
+                                                   derivedStarts: derivedStarts, settings: gateSettings)
         // The gate and the trim only ever shrink or drop a candidate, so a survivor's derived flag follows its
         // original block: match on containment in the pre-gate block.
         let tagged: [AutoDetectBlock] = gated.map { g in
@@ -168,7 +173,8 @@ extension Repository {
         }
         let picked = AutoWorkoutBlocks.remaining(tagged,
                                                  autoDismissedTokens: autoDetectDismissedSpans,
-                                                 detectedDismissedTokens: dismissedDetectedSpans)
+                                                 detectedDismissedTokens: dismissedDetectedSpans,
+                                                 matchWholeSpansByOverlap: gateSettings.sensitivity != .medium)
         emitWorkouts(AutoDetectRunTrace.selection(offered: gated.count, picked: !picked.isEmpty))
         return picked
     }

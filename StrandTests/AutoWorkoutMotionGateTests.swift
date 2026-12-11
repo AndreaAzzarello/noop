@@ -175,6 +175,108 @@ final class AutoWorkoutMotionGateTests: XCTestCase {
         XCTAssertEqual(AutoWorkoutMotionGate.Settings.load(defaults: d).minMinutes, 15)
     }
 
+    // MARK: Sensitivity (G20)
+
+    private typealias Level = AutoWorkoutMotionGate.Sensitivity
+
+    /// A 1 Hz heart-rate day: `(minutes, bpm)` segments back to back, resting reference 50 (detector floor 80).
+    private func hrDay(_ segments: [(min: Int, bpm: Int)]) -> [(ts: Int, bpm: Int)] {
+        var out: [(ts: Int, bpm: Int)] = []
+        var t = start
+        for seg in segments { for _ in 0..<(seg.min * 60) { out.append((ts: t, bpm: seg.bpm)); t += 1 } }
+        return out
+    }
+
+    /// Detector then gate, with movement fully present: the verdicts of every candidate the level lets through.
+    private func confirmed(_ hr: [(ts: Int, bpm: Int)], _ level: Level, picker: Int = 15) -> [DetectedWorkout] {
+        let s = AutoWorkoutMotionGate.Settings.resolve(sensitivity: level, pickerMinutes: picker, requireMotion: true)
+        let found = AutoWorkoutDetector.detect(hr: hr, restingBpm: 50, minimumSustainedMinutes: s.detectorMinutes)
+        return found.filter {
+            let t = AutoWorkoutMotionGate.Tally(seconds: 100, covered: 100, moving: 100)
+            return AutoWorkoutMotionGate.evaluate($0, restingBpm: 50, tally: t, settings: s).verdict == .confirmed
+        }
+    }
+
+    func testMediumIsTheOldSettingsForEveryPickerValue() {
+        for picker in AutoWorkoutMotionGate.durationChoices {
+            XCTAssertEqual(AutoWorkoutMotionGate.Settings.resolve(sensitivity: .medium, pickerMinutes: picker, requireMotion: true),
+                           AutoWorkoutMotionGate.Settings(minMinutes: picker, requireMotion: true))
+        }
+        let s = AutoWorkoutMotionGate.Settings.standard
+        XCTAssertEqual(s.detectorMinutes, AutoWorkoutDetector.minSustainedMin)
+        XCTAssertEqual(s.intensityMarginBPM, AutoWorkoutMotionGate.intensityMarginBPM)
+    }
+
+    func testMediumDetectsExactlyWhatThePlainDetectorDoes() {
+        let hr = hrDay([(5, 60), (16, 100), (5, 60)])
+        let plain = AutoWorkoutDetector.detect(hr: hr, restingBpm: 50)
+        XCTAssertEqual(plain.count, 1)
+        XCTAssertEqual(AutoWorkoutDetector.detect(hr: hr, restingBpm: 50,
+                           minimumSustainedMinutes: AutoWorkoutMotionGate.Settings.standard.detectorMinutes), plain)
+        XCTAssertEqual(confirmed(hr, .medium), plain)
+    }
+
+    func testLowDurationNeverDropsBelowMediumAndKeepsALongerPickerChoice() {
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.resolve(sensitivity: .low, pickerMinutes: 15, requireMotion: true).minMinutes, 20)
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.resolve(sensitivity: .low, pickerMinutes: 20, requireMotion: true).minMinutes, 20)
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.resolve(sensitivity: .low, pickerMinutes: 30, requireMotion: true).minMinutes, 30)
+        for picker in AutoWorkoutMotionGate.durationChoices {
+            let low = AutoWorkoutMotionGate.Settings.resolve(sensitivity: .low, pickerMinutes: picker, requireMotion: true)
+            XCTAssertGreaterThanOrEqual(low.minMinutes, picker)
+            XCTAssertEqual(AutoWorkoutMotionGate.Settings.resolve(sensitivity: .high, pickerMinutes: picker, requireMotion: true).minMinutes, 10)
+        }
+    }
+
+    func testDetectorAndGateAgreeAtEveryLevel() {
+        for level in Level.allCases {
+            for picker in AutoWorkoutMotionGate.durationChoices {
+                let s = AutoWorkoutMotionGate.Settings.resolve(sensitivity: level, pickerMinutes: picker, requireMotion: true)
+                XCTAssertLessThanOrEqual(s.detectorMinutes, Double(s.minMinutes), "\(level) \(picker)")
+                XCTAssertGreaterThanOrEqual(s.intensityMarginBPM, AutoWorkoutDetector.elevatedMarginBPM, "\(level) \(picker)")
+            }
+        }
+    }
+
+    func testLowHeartRateStrengthSessionIsOnlyFoundAtHigh() {
+        let hr = hrDay([(5, 60), (25, 85), (5, 60)])   // +35 over rest: above the detector floor, below the +45 bar
+        XCTAssertTrue(confirmed(hr, .low).isEmpty)
+        XCTAssertTrue(confirmed(hr, .medium).isEmpty)
+        XCTAssertEqual(confirmed(hr, .high).count, 1)
+    }
+
+    func testElevenMinuteSessionIsOnlyFoundAtHigh() {
+        let hr = hrDay([(5, 60), (11, 100), (5, 60)])
+        XCTAssertTrue(confirmed(hr, .low).isEmpty)
+        XCTAssertTrue(confirmed(hr, .medium).isEmpty)
+        XCTAssertEqual(confirmed(hr, .high).count, 1)
+    }
+
+    func testLowDropsASeventeenMinuteSessionThatMediumKeeps() {
+        let hr = hrDay([(5, 60), (17, 100), (5, 60)])
+        XCTAssertEqual(confirmed(hr, .medium, picker: 15).count, 1)
+        XCTAssertTrue(confirmed(hr, .low, picker: 15).isEmpty)
+        XCTAssertEqual(confirmed(hr, .high).count, 1)
+    }
+
+    func testTwoCloseElevenMinuteSessionsAreTwoCandidatesAtHigh() {
+        let hr = hrDay([(5, 60), (11, 100), (6, 60), (11, 100), (5, 60)])   // 6 min apart: not merged (< 5 min only)
+        XCTAssertTrue(confirmed(hr, .medium).isEmpty)
+        XCTAssertEqual(confirmed(hr, .high).count, 2)
+    }
+
+    func testSensitivityIsReadFromDefaultsAndUnknownFallsBackToMedium() {
+        let d = UserDefaults(suiteName: "AutoWorkoutMotionGateSensitivityTests")!
+        d.removePersistentDomain(forName: "AutoWorkoutMotionGateSensitivityTests")
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.load(defaults: d), .init(minMinutes: 15, requireMotion: true))
+        d.set("turbo", forKey: AutoWorkoutMotionGate.sensitivityKey)
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.load(defaults: d).sensitivity, .medium)
+        d.set("high", forKey: AutoWorkoutMotionGate.sensitivityKey)
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.load(defaults: d).minMinutes, 10)
+        d.set(30, forKey: AutoWorkoutMotionGate.minMinutesKey)
+        d.set("low", forKey: AutoWorkoutMotionGate.sensitivityKey)
+        XCTAssertEqual(AutoWorkoutMotionGate.Settings.load(defaults: d).minMinutes, 30)
+    }
+
     func testTraceLines() {
         let e = AutoWorkoutMotionGate.Evaluation(verdict: .noMotion, durationMin: 34, movingShare: 0.123,
                                                  coverage: 1, hrMargin: 52)
