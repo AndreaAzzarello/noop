@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@, from %@ the day before to %@" : {
+      "comment" : "VoiceOver label of a My day row for a sleep that began the previous day: name, start time, end time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, dalle %2$@ del giorno prima alle %3$@"
+          }
+        }
+      }
+    },
+    "%@, from %@ to %@" : {
+      "comment" : "VoiceOver label of a My day row: name, start time, end time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, dalle %2$@ alle %3$@"
+          }
+        }
+      }
+    },
+    "%@, from %@ to %@ the next day" : {
+      "comment" : "VoiceOver label of a My day row for a workout that ends after midnight: name, start time, end time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, dalle %2$@ alle %3$@ del giorno dopo"
+          }
+        }
+      }
+    },
+    "My day" : {
+      "comment" : "Overline of the My day list in the Today workout card: the night's sleep and every workout of the day.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mio giorno"
+          }
+        }
+      }
+    },
+    "Sleep" : {
+      "comment" : "Name of the sleep row in the My day list of the Today workout card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonno"
+          }
+        }
+      }
+    },
     "%@ already rings on %@." : {
       "comment" : "Overlap alert line: alarm name, days.",
       "extractionState" : "manual",

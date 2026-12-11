@@ -42,7 +42,7 @@ struct TodayFeatureStackView: View {
         ForEach(items, id: \.self) { item in
             switch item {
             case .detected: AutoWorkoutCard()
-            case .workout: TodayWorkoutSummaryCard(workouts: workouts, isViewingToday: isViewingToday, day: shownDay)
+            case .workout: TodayWorkoutSummaryCard(workouts: workouts, isViewingToday: isViewingToday, day: shownDay, sleepDay: sleepDay)
             case .night: sleepLink { NightSummaryCard(style: TodayFeatureStack.nightStyle(now: now)) }
             case .pastNight:
                 if let sleepDay {

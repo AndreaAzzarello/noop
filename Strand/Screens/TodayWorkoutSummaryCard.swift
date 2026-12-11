@@ -6,7 +6,9 @@ import WhoopStore
 // MARK: - Today: summary of today's workouts
 //
 // The most recent workout of TODAY in full (header, average HR, a one-line zone summary, the zone-coloured
-// HR curve) and up to three more as compact rows. A tap opens `WorkoutDetailView`; the pencil opens the
+// HR curve) and below it "My day" (G05): the night's sleep and every other workout of the day (walks included),
+// oldest first, one compact row each, with no cap (`MyDayTimeline`). The sleep is the one the Night card shows
+// (same resolution, same gates). A tap opens `WorkoutDetailView` (the sleep row opens the Sleep chart); the pencil opens the
 // `WorkoutQuickEditSheet` (sport, start and end in one screen; its "More details…" opens the
 // `ManualWorkoutSheet` the Workouts list uses), for the rows that list lets the user edit.
 //
@@ -28,16 +30,14 @@ struct TodayWorkoutSummaryCard: View {
     let isViewingToday: Bool
     /// The calendar day the card is about: `now` while viewing today, the selected day otherwise.
     let day: Date
-
-    /// Most compact rows shown below the featured workout.
-    private static let maxCompactRows = 3
+    /// The selected day's metric row: gates the sleep row of a past day exactly as `PastNightSummaryCard` does.
+    let sleepDay: DailyMetric?
 
     var body: some View {
         let shown = TodayWorkoutSummary.workouts(workouts, onDayOf: day, now: Date())
         if let featured = shown.first {
-            TodayWorkoutSummaryContent(featured: featured,
-                                       others: Array(shown.dropFirst().prefix(Self.maxCompactRows)),
-                                       isToday: isViewingToday)
+            TodayWorkoutSummaryContent(featured: featured, others: Array(shown.dropFirst()),
+                                       isToday: isViewingToday, day: day, sleepDay: sleepDay)
         }
     }
 }
@@ -50,6 +50,8 @@ private struct TodayWorkoutSummaryContent: View {
     let others: [WorkoutRow]
     /// Only today's featured row carries the "Today" prefix; a past day's date is already in the day bar.
     let isToday: Bool
+    let day: Date
+    let sleepDay: DailyMetric?
 
     @EnvironmentObject private var repo: Repository
     @EnvironmentObject private var profile: ProfileStore
@@ -70,17 +72,23 @@ private struct TodayWorkoutSummaryContent: View {
         let derivedMinutes: [Double]?
     }
     @State private var samples: Samples?
+    /// The night the "My day" list shows, resolved by `resolveSleepSpan`; nil when the Night card would show none.
+    @State private var sleepSpan: (start: Int, end: Int)?
+    @ScaledMetric(relativeTo: .subheadline) private var rowIcon: CGFloat = 28
 
     /// The Effort scale the user picked; part of `LoadKey` so a change re-formats the Effort figure.
     @AppStorage(UnitPrefs.effortScaleKey) private var effortScaleRaw = EffortScale.hundred.rawValue
 
     /// Everything the body shows, precomputed by `makeDisplay`.
     private struct Display {
+        /// One "My day" row. `row` is nil for the sleep.
         struct Compact: Identifiable {
-            let row: WorkoutRow
+            let row: WorkoutRow?
+            let id: String
             let name: String
-            let line: String
-            var id: String { "\(row.startTs)-\(row.sport)-\(row.source)" }
+            let time: String
+            let detail: String?
+            let label: String
         }
         let name: String
         let header: String
@@ -104,6 +112,9 @@ private struct TodayWorkoutSummaryContent: View {
         let retrySeq: Int
         let effortScaleRaw: String
         let isToday: Bool
+        let dayStart: Date
+        let sleepDay: DailyMetric?
+        let sleepSessions: Int
     }
 
     private var zoneSet: HRZoneSet { profile.hrZoneSet }
@@ -111,7 +122,9 @@ private struct TodayWorkoutSummaryContent: View {
     private var loadKey: LoadKey {
         let empty = samples.map { $0.points.isEmpty } ?? true
         return LoadKey(rows: [featured] + others, zoneSet: zoneSet, retrySeq: empty ? repo.refreshSeq : 0,
-                       effortScaleRaw: effortScaleRaw, isToday: isToday)
+                       effortScaleRaw: effortScaleRaw, isToday: isToday,
+                       dayStart: Calendar.current.startOfDay(for: day), sleepDay: sleepDay,
+                       sleepSessions: repo.sleeps.count)
     }
 
     // MARK: Body
@@ -122,6 +135,7 @@ private struct TodayWorkoutSummaryContent: View {
                 featuredBlock
                 if let compact = display?.compact, !compact.isEmpty {
                     Divider().overlay(StrandPalette.hairline)
+                    Text("My day", tableName: "Fork").strandOverline()
                     ForEach(compact) { item in compactRow(item) }
                 }
             }
@@ -290,37 +304,74 @@ private struct TodayWorkoutSummaryContent: View {
 
     // MARK: Compact rows
 
-    private func compactRow(_ item: Display.Compact) -> some View {
-        Button {
-            detailTarget = RowTarget(row: item.row)
-        } label: {
-            HStack(spacing: NoopMetrics.space3) {
-                Image(systemName: sportSymbol(item.row.sport))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(StrandPalette.effortColor)
-                    .frame(width: 28, height: 28)
-                    .background(StrandPalette.effortColor.opacity(0.14),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: SportDisplayName.localized(item.name))
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                        .lineLimit(1)
-                    Text(item.line)
+    /// Time, name and detail stack vertically and wrap, so no size of text is ever cut.
+    @ViewBuilder private func compactRow(_ item: Display.Compact) -> some View {
+        if let row = item.row {
+            Button { detailTarget = RowTarget(row: row) } label: { rowBody(item, symbol: sportSymbol(row.sport),
+                                                                         tint: StrandPalette.effortColor) }
+                .buttonStyle(TapOnlyPressStyle.liquid)
+        } else {
+            NavigationLink(value: TabRoute.sleep) { rowBody(item, symbol: "moon.zzz.fill", tint: StrandPalette.restColor) }
+                .buttonStyle(TapOnlyPressStyle.liquid)
+        }
+    }
+
+    private func rowBody(_ item: Display.Compact, symbol: String, tint: Color) -> some View {
+        HStack(alignment: .top, spacing: NoopMetrics.space3) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: rowIcon, height: rowIcon)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: item.time)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(StrandPalette.textTertiary)
+                Text(verbatim: item.row == nil ? item.name : SportDisplayName.localized(item.name))
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+                if let detail = item.detail {
+                    Text(verbatim: detail)
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(1)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .accessibilityHidden(true)
             }
-            .contentShape(Rectangle())
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(StrandPalette.textTertiary)
+                .padding(.top, 4)
+                .accessibilityHidden(true)
         }
-        .buttonStyle(TapOnlyPressStyle.liquid)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: item.label))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// The night the Night card shows for this day, by the same rules and the same reads (no new query): today's
+    /// through `NightSummary.lastNightSpan` and its gates, a past day's through `PastNight`.
+    private func resolveSleepSpan() async -> (start: Int, end: Int)? {
+        let now = Date()
+        let dayStart = Calendar.current.startOfDay(for: day)
+        if isToday {
+            let nowTs = Int(now.timeIntervalSince1970)
+            let recent = await repo.allSleepSessions(days: 2).filter { $0.endTs > nowTs - 36 * 3600 }
+            let habitual = await repo.habitualMidsleepSec()
+            guard let span = NightSummary.lastNightSpan(recent: recent, habitualMidsleepSec: habitual, now: now),
+                  PastNight.hasSleep(repo.today),
+                  NightSummary.sleepCountsToday(
+                      wakeTs: span.end, wakeDay: Repository.dayString(Date(timeIntervalSince1970: Double(span.end))),
+                      figuresDay: repo.today?.day, now: now) else { return nil }
+            return span
+        }
+        guard PastNight.hasSleep(sleepDay) else { return nil }
+        let daysBack = max(0, Calendar.current.dateComponents([.day], from: dayStart, to: now).day ?? 0)
+        let all = await repo.allSleepSessions(days: daysBack + 3)
+        let habitual = await repo.habitualMidsleepSec()
+        return SleepView.mainNightSpan(PastNight.windowSessions(all, dayStart: dayStart), habitualMidsleepSec: habitual)
     }
 
     // MARK: Loading (off the render path)
@@ -331,9 +382,20 @@ private struct TodayWorkoutSummaryContent: View {
 
         // Sample-independent part first, so the header and compact rows never wait on the database.
         let scale = UnitPrefs.resolveEffortScale(effortScaleRaw)
+        let dayStart = Calendar.current.startOfDay(for: day)
         let base = Self.makeDisplay(featured: row, others: others, samples: samples?.row == row ? samples : nil,
-                                    zoneSet: zoneSet, effortScale: scale, includeToday: isToday)
+                                    zoneSet: zoneSet, effortScale: scale, includeToday: isToday,
+                                    sleep: sleepSpan, dayStart: dayStart)
         display = base
+
+        let span = await resolveSleepSpan()
+        guard !Task.isCancelled else { return }
+        if span?.start != sleepSpan?.start || span?.end != sleepSpan?.end {
+            sleepSpan = span
+            display = Self.makeDisplay(featured: row, others: others, samples: samples?.row == row ? samples : nil,
+                                       zoneSet: zoneSet, effortScale: scale, includeToday: isToday,
+                                       sleep: span, dayStart: dayStart)
+        }
 
         if let cached = samples, cached.row == row, cached.zoneSet == zoneSet, !cached.points.isEmpty {
             return
@@ -349,12 +411,13 @@ private struct TodayWorkoutSummaryContent: View {
         let loaded = Samples(row: row, zoneSet: zoneSet, points: points, derivedMinutes: derived)
         samples = loaded
         display = Self.makeDisplay(featured: row, others: others, samples: loaded, zoneSet: zoneSet,
-                                   effortScale: scale, includeToday: isToday)
+                                   effortScale: scale, includeToday: isToday, sleep: sleepSpan, dayStart: dayStart)
     }
 
     private static func makeDisplay(featured row: WorkoutRow, others: [WorkoutRow],
                                     samples: Samples?, zoneSet: HRZoneSet,
-                                    effortScale: EffortScale, includeToday: Bool) -> Display {
+                                    effortScale: EffortScale, includeToday: Bool,
+                                    sleep: (start: Int, end: Int)?, dayStart: Date) -> Display {
         let formatter = AppClock.hourMinuteFormatter()
         let system = distanceSystem()
         let points = samples?.points ?? []
@@ -389,19 +452,38 @@ private struct TodayWorkoutSummaryContent: View {
             range: lo...max(hi, lo + 1),
             axis: axis,
             timeFormatter: formatter,
-            compact: others.map {
-                Display.Compact(row: $0, name: WorkoutSource.displaySport($0.sport),
-                                line: line(for: $0, includeToday: false, includeAvg: true,
-                                           formatter: formatter, system: system))
+            compact: MyDayTimeline.events(workouts: others, sleep: sleep, dayStart: dayStart).map {
+                timelineRow($0, formatter: formatter, system: system)
             })
     }
 
-    /// "Today · 07:12 · 52m · 6.2 km" for the featured row, "12:30 · 34m · 128 bpm" for a compact one.
-    private static func line(for row: WorkoutRow, includeToday: Bool, includeAvg: Bool,
+    /// One "My day" row. The time is its own line ("07:12 → 08:04", "+1" past midnight); the detail is the
+    /// workout's duration, distance and average HR. The VoiceOver label is built here, never in `body`.
+    private static func timelineRow(_ e: MyDayTimeline.Event, formatter: DateFormatter,
+                                    system: UnitSystem) -> Display.Compact {
+        func at(_ ts: Int) -> String { formatter.string(from: Date(timeIntervalSince1970: TimeInterval(ts))) }
+        let range = "\(at(e.startTs)) → \(at(e.endTs))" + (e.endsAfterDay ? " +1" : "")
+        let name = e.workout.map { WorkoutSource.displaySport($0.sport) } ?? String(localized: "Sleep", table: "Fork")
+        let detail = e.workout.flatMap { line(for: $0, includeToday: false, includeAvg: true, includeTime: false,
+                                              formatter: formatter, system: system) }
+        let spoken = e.workout.map { SportDisplayName.localized(WorkoutSource.displaySport($0.sport)) } ?? name
+        let from = at(e.startTs), to = at(e.endTs)
+        var label = e.startsBeforeDay
+            ? String(localized: "\(spoken), from \(from) the day before to \(to)", table: "Fork")
+            : e.endsAfterDay
+                ? String(localized: "\(spoken), from \(from) to \(to) the next day", table: "Fork")
+                : String(localized: "\(spoken), from \(from) to \(to)", table: "Fork")
+        if let detail, !detail.isEmpty { label += ". " + detail }
+        return Display.Compact(row: e.workout, id: "\(e.kind.rawValue)-\(e.startTs)-\(e.workout?.sport ?? "")-\(e.workout?.source ?? "")",
+                               name: name, time: range, detail: detail?.isEmpty == false ? detail : nil, label: label)
+    }
+
+    /// "Today · 07:12 · 52m · 6.2 km" for the featured row, "34m · 128 bpm" for a "My day" one (its time is its own line).
+    private static func line(for row: WorkoutRow, includeToday: Bool, includeAvg: Bool, includeTime: Bool = true,
                              formatter: DateFormatter, system: UnitSystem) -> String {
         var parts: [String] = []
         if includeToday { parts.append(String(localized: "Today")) }
-        parts.append(formatter.string(from: Date(timeIntervalSince1970: TimeInterval(row.startTs))))
+        if includeTime { parts.append(formatter.string(from: Date(timeIntervalSince1970: TimeInterval(row.startTs)))) }
         let secs = row.durationS ?? Double(max(row.endTs - row.startTs, 0))
         let mins = Int((secs / 60).rounded())
         if mins > 0 {
