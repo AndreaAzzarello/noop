@@ -313,3 +313,19 @@ Measure: share of covered seconds spent moving, from `AutoWorkoutMotionGate.tall
 Storage: one `UserDefaults` Bool, `noop.fork.workoutMovement`, default off, not in the `.noopbak` whitelist.
 
 Parity: no Kotlin twin, nothing persisted. The vault spec's dynAccel mean/percentiles and Kotlin twin were dropped by decision.
+
+## G05: My day timeline in Today
+
+Upstream files touched: none. The card and its stack are fork-only, so the four `TodayView` / `LiquidTodayView` call sites are unchanged.
+
+Fork files edited: `Strand/Screens/TodayWorkoutSummaryCard.swift` (the three compact rows become the "My day" list, with no cap), `Strand/Screens/TodayFeatureStackView.swift` (+1/-1: passes `sleepDay`), `Strand/Resources/Fork.xcstrings` (five keys).
+
+New files: `Strand/Data/MyDayTimeline.swift` (pure model), `StrandTests/MyDayTimelineTests.swift`. Both sit in folders `project.yml` already compiles, so no `project.yml` change.
+
+Content: below the newest workout (still shown in full), the night's sleep and every other workout of the day (walks are workout rows), oldest first, in one list. Order is total (start, kind, end, source, sport). A workout belongs to the day it starts on, like every other Today readout; one running past midnight carries a "+1" on its end time. A sleep that began the previous day is read as "the day before" by VoiceOver. A workout row opens `WorkoutDetailView`, the sleep row opens the Sleep chart.
+
+Sleep read: one bounded read per load, the same as the Night cards (`allSleepSessions` plus the memoized `habitualMidsleepSec`), with their gates (`NightSummary.sleepCountsToday` today, `PastNight` on a past day). Nothing is added to the refresh loop.
+
+Visibility: the card still shows only when the day has at least one workout; a day with sleep alone keeps the Night card. Naps and step or activity-class segments are out of scope.
+
+Parity: no Kotlin twin, nothing persisted, no data-model change.
