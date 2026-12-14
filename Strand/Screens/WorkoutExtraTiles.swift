@@ -36,36 +36,24 @@ struct WorkoutMovementTile: View {
     }
 }
 
-/// G14: the experimental switch for the Movement tile. Same card layout as Settings' own sections.
+/// G14: the experimental switch for the Movement tile. A row of `ForkExperimentalSection`, which owns the card frame
+/// and the "Experimental" heading.
 struct WorkoutMovementSettingsCard: View {
     @AppStorage(WorkoutWindowMetrics.movementKey) private var enabled = false
 
     var body: some View {
-        StrandCard(padding: NoopMetrics.space5) {
-            VStack(alignment: .leading, spacing: NoopMetrics.space4) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Settings").strandOverline()
-                    HStack(spacing: NoopMetrics.space2 + 2) {
-                        Image(systemName: "figure.walk.motion")
-                            .foregroundStyle(StrandPalette.accent)
-                            .accessibilityHidden(true)
-                        Text(String(localized: "Experimental · Workout movement", table: "Fork"))
-                            .font(StrandFont.title2)
-                            .foregroundStyle(StrandPalette.textPrimary)
-                    }
-                }
-                Text(String(localized: "Shows how much of a workout the strap measured you moving, beside Effort. It never feeds Effort or any score.", table: "Fork"))
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text(String(localized: "Movement in workout detail", table: "Fork"))
                     .font(StrandFont.subhead)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Toggle(isOn: $enabled) {
-                    Text(String(localized: "Movement in workout detail", table: "Fork"))
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textPrimary)
-                }
-                .toggleStyle(.switch)
-                .tint(StrandPalette.accent)
+                    .foregroundStyle(StrandPalette.textPrimary)
             }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text(String(localized: "Shows how much of a workout the strap measured you moving, beside Effort. It never feeds Effort or any score.", table: "Fork"))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

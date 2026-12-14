@@ -71777,6 +71777,58 @@
         }
       }
     },
+    "Experimental · Liquid Today": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Experimentell · Liquid Today" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Experimental · Hoy líquido" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Expérimental · Liquide aujourd'hui" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sperimentale · Oggi Liquid" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Eksperymentalne · Liquid Today" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Experimental · Líquido Hoje" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экспериментальное · Liquid Today" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "实验性 · Liquid Today" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "實驗性 · Liquid Today" } }
+      }
+    },
+    "Experimental · Live Sessions": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Experimentell · Live Sessions" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Experimental · Sesiones en vivo" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Expérimental · Sessions en direct" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sperimentale · Sessioni in diretta" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Eksperymentalne · Sesje na żywo" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Experimental · Sessões em direto" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экспериментальное · Сессии в реальном времени" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "实验性 · Live Sessions 实时记录" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "實驗性 · Live Sessions" } }
+      }
+    },
+    "Experimental · Blood Oxygen": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Experimentell · Blutsauerstoff" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Experimental · Oxígeno en sangre" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Expérimental · Oxygène sanguin" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sperimentale · Ossigeno nel sangue" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Eksperymentalne · Tlen we krwi" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Experimental · Oxigénio no sangue" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Экспериментальное · Кислород в крови" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "实验性 · 血氧" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "實驗性 · 血氧" } }
+      }
+    },
+    "Blood Oxygen: strap estimate (WHOOP 5/MG, Oura)": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Blutsauerstoff: Schätzung des Armbands (WHOOP 5/MG, Oura)" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Oxígeno en sangre: estimación de la banda (WHOOP 5/MG, Oura)" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Oxygène sanguin : estimation du bracelet (WHOOP 5/MG, Oura)" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Ossigeno nel sangue: stima della fascia (WHOOP 5/MG, Oura)" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Tlen we krwi: szacunek opaski (WHOOP 5/MG, Oura)" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Oxigénio no sangue: estimativa da pulseira (WHOOP 5/MG, Oura)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Кислород в крови: оценка браслета (WHOOP 5/MG, Oura)" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "血氧：手环估算（WHOOP 5/MG、Oura）" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "血氧：手環估算（WHOOP 5/MG、Oura）" } }
+      }
+    },
     "Experimental · Sleep staging": {
       "localizations": {
         "de": {
