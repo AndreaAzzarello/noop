@@ -85,6 +85,15 @@ struct SleepNeedPlan: Equatable {
         Int((Double(minutes) / Double(nudgeStepMin)).rounded()) * nudgeStepMin
     }
 
+    /// The hours and minutes of Smart Alarm's "The nudge fires %lldh %lldm before this." caption. Adaptive off keeps the
+    /// pre-G02 pair exactly (the stored need's whole hours, the lead's minutes as typed), for every lead. Adaptive on states
+    /// the real gap between the reminder and the wake time: the effective in-bed span plus the lead.
+    static func nudgeLeadCaption(adaptive: Bool, storedNeedMin: Int, effectiveNeedMin: Int, leadMin: Int) -> (h: Int, m: Int) {
+        guard adaptive else { return (storedNeedMin / 60, leadMin) }
+        let gap = effectiveNeedMin + leadMin
+        return (gap / 60, gap % 60)
+    }
+
     static func effortShare(_ effort: Double?) -> Int {
         guard let effort, effort.isFinite else { return 0 }
         let raw = max(0, min(100, effort) - effortThreshold) * effortMinutesPerPoint

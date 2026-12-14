@@ -259,4 +259,27 @@ final class SleepNeedPlanTests: XCTestCase {
         XCTAssertGreaterThan(debt, 60)
         XCTAssertEqual(plan(debt: debt).debtExtraMin, 60)
     }
+
+    // MARK: Smart Alarm caption
+
+    func testNudgeCaptionOffIsTheOldPairForEveryLead() {
+        for stored in [480, 500, 545] {
+            for lead in [0, 30, 60, 90, 120] {
+                // The pre-G02 text was "\(stored / 60)h \(lead)m": the adaptive span never reaches it with the switch off.
+                let pair = SleepNeedPlan.nudgeLeadCaption(adaptive: false, storedNeedMin: stored, effectiveNeedMin: 550, leadMin: lead)
+                XCTAssertEqual(pair.h, stored / 60, "stored \(stored) lead \(lead)")
+                XCTAssertEqual(pair.m, lead, "stored \(stored) lead \(lead)")
+            }
+        }
+    }
+
+    func testNudgeCaptionOnIsTheRealGapBetweenReminderAndWake() {
+        // 550 in-bed minutes and a 30-minute lead: the reminder is 9h 40m before the wake time.
+        let pair = SleepNeedPlan.nudgeLeadCaption(adaptive: true, storedNeedMin: 480, effectiveNeedMin: 550, leadMin: 30)
+        XCTAssertEqual(pair.h, 9)
+        XCTAssertEqual(pair.m, 40)
+        let long = SleepNeedPlan.nudgeLeadCaption(adaptive: true, storedNeedMin: 480, effectiveNeedMin: 480, leadMin: 90)
+        XCTAssertEqual(long.h, 9)
+        XCTAssertEqual(long.m, 30)
+    }
 }

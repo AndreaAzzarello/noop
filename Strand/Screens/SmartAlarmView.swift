@@ -21,6 +21,11 @@ struct SmartAlarmView: View {
     @EnvironmentObject private var behavior: BehaviorStore
 
     @State private var windDownOn = WindDownNudge.isEnabled
+    /// fork: G02. The hours and minutes of the "The nudge fires ... before this." caption.
+    private var nudgeLead: (h: Int, m: Int) {
+        SleepNeedPlan.nudgeLeadCaption(adaptive: TonightSleepNeed.isEnabled, storedNeedMin: WindDownNudge.sleepNeedMinutes,
+                                       effectiveNeedMin: WindDownNudge.effectiveNeedMinutes(), leadMin: WindDownNudge.leadMinutes)
+    }
     /// Shown when the user flips the nudge on but notifications are denied at the OS level — the reminder
     /// can never fire, so we revert the switch and point them to Settings instead of failing silently.
     @State private var showNotifDeniedAlert = false
@@ -390,7 +395,7 @@ struct SmartAlarmView: View {
                             Text("Your usual wake time")
                                 .font(StrandFont.body)
                                 .foregroundStyle(StrandPalette.textPrimary)
-                            Text("The nudge fires \(WindDownNudge.sleepNeedMinutes / 60)h \(WindDownNudge.leadMinutes)m before this.")
+                            Text("The nudge fires \(nudgeLead.h)h \(nudgeLead.m)m before this.")   // fork: G02
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.textTertiary)
                             Text("This time does not wake you. It only decides when the evening reminder fires.")
