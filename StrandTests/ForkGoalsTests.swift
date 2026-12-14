@@ -34,6 +34,16 @@ final class ForkGoalsTests: XCTestCase {
         XCTAssertEqual(ForkGoals.Keys.strengthSessions, "noop.fork.goals.strengthSessions")
     }
 
+    func testStepsFillTargetIsTheGoalWhenOnElseTheOldTenThousand() {
+        XCTAssertEqual(ForkGoals.stepsFillTarget(goal: 8_000), 8_000)
+        XCTAssertEqual(ForkGoals.stepsFillTarget(goal: 1), 1)
+        XCTAssertEqual(ForkGoals.stepsFillTarget(goal: ForkGoals.Limits.steps), Double(ForkGoals.Limits.steps))
+        // Off, negative and out of the stepper's range all keep the bar exactly as it was.
+        for goal in [0, -1, -8_000, ForkGoals.Limits.steps + 1, Int.max] {
+            XCTAssertEqual(ForkGoals.stepsFillTarget(goal: goal), 10_000, "goal \(goal)")
+        }
+    }
+
     func testProgressIsHiddenWhenTheGoalIsOff() {
         XCTAssertNil(ForkGoals.progress(5_000, goal: 0))
         XCTAssertNil(ForkGoals.progress(5_000, goal: -1))

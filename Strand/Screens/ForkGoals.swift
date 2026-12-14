@@ -37,6 +37,15 @@ enum ForkGoals {
         goal > 0 ? Progress(value: max(0, value), goal: goal) : nil
     }
 
+    /// What the Liquid steps bar filled against before the goal existed.
+    static let defaultStepsFillTarget = 10_000.0
+
+    /// The step count the Liquid bar fills against: the goal while it is on (1...`Limits.steps`), else the 10,000 the bar
+    /// always used. A stored value outside that range (the stepper cannot write one) counts as off.
+    static func stepsFillTarget(goal: Int) -> Double {
+        (1...Limits.steps).contains(goal) ? Double(goal) : defaultStepsFillTarget
+    }
+
     /// Zones 4-5 minutes of the week against its goal, from the same `HRZoneMinutes.week` the zone card
     /// shows (so the two figures are one). `isMinimum` while a day of the week has no record yet: the total
     /// is then a lower bound, as that card says. nil while the week is not loaded or the goal is off.

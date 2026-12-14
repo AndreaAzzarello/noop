@@ -20,6 +20,7 @@ import WhoopProtocol
 struct LiquidTodayView: View {
     // fork-perf: every `@ScopedAppStorage` below wakes this view only for its own key (see ScopedAppStorage.swift).
     @ScopedAppStorage(DayCycleMode.storageKey) private var dayCycleModeRaw = DayCycleMode.sleepOnset.rawValue
+    @ScopedAppStorage(ForkGoals.Keys.steps) private var stepsGoal = 0   // fork: the G04 steps goal, the steps bar's target
     private var dayCycleMode: DayCycleMode { DayCycleMode.persisted(dayCycleModeRaw) }
     @EnvironmentObject var repo: Repository
     @EnvironmentObject var router: NavRouter
@@ -1064,7 +1065,7 @@ struct LiquidTodayView: View {
             // apple-health, or the my-whoop estimate — NOT by bare key (bare "steps" resolves to
             // apple-health and would mismatch a WHOOP-measured value). Order-independent.
             cardLink(.metricSourced(key: stepsDetailKey, source: stepsDetailSource), title: card.title, sub: card.subtitle,
-                     value: stepsText, tint: StrandPalette.metricCyan, frac: fracOver(stepCount, 10000))
+                     value: stepsText, tint: StrandPalette.metricCyan, frac: fracOver(stepCount, stepsFillTarget))   // fork
         case .bloodOxygen:
             // #1627: these two were the last cards still on the "not wired yet" placeholder, so on iOS 26 —
             // where Liquid Today is the DEFAULT Today screen — Blood Oxygen and Skin Temp read "–" for
@@ -1473,7 +1474,7 @@ struct LiquidTodayView: View {
             ktile(String(localized: "Respiratory"), icon: keyMetricIcon(metric), resp.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) } ?? "—", "rpm", StrandPalette.accent, fracOver(resp, 24), key: "resp_rate")
         case .steps:
             ktile(String(localized: "Steps"), icon: keyMetricIcon(metric), stepsText, "", StrandPalette.chargeColor,
-                  fracOver(stepCount, 10000), key: stepsDetailKey, detailMetric: stepsDetailMetric)
+                  fracOver(stepCount, stepsFillTarget), key: stepsDetailKey, detailMetric: stepsDetailMetric)   // fork
         case .weight:
             let (val, cap) = weightTile(weightKg)
             ktile(String(localized: "Weight"), icon: keyMetricIcon(metric), val, "", StrandPalette.metricAmber, nil, key: "weight", caption: cap)
@@ -2063,6 +2064,9 @@ struct LiquidTodayView: View {
     private var stepCount: Double? {
         ForkGoals.steps(strap: displayDay?.steps, imported: importedStepsDay, estimate: stepsEst) // fork
     }
+
+    /// fork: what the steps bar fills against, the one rule `ForkGoals` states (the G04 goal, else the old 10,000).
+    private var stepsFillTarget: Double { ForkGoals.stepsFillTarget(goal: stepsGoal) }
 
     private var stepsDetailMetric: MetricDescriptor? {
         MetricCatalog.todayStepsMetric(hasMeasuredSteps: displayDay?.steps != nil,
