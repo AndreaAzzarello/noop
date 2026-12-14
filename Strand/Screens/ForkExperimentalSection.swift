@@ -19,7 +19,7 @@ struct ForkExperimentalSection: View {
                         Image(systemName: "flask")
                             .foregroundStyle(StrandPalette.accent)
                             .accessibilityHidden(true)
-                        Text("Experimental", tableName: "Fork")
+                        Text("Experimental")
                             .font(StrandFont.title2)
                             .foregroundStyle(StrandPalette.textPrimary)
                             .accessibilityAddTraits(.isHeader)

@@ -1558,14 +1558,6 @@
         }
       }
     },
-    "Experimental" : {
-      "comment" : "Settings > Advanced: heading of the card that gathers the fork's experimental switches.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Experimental" } },
-        "it" : { "stringUnit" : { "state" : "translated", "value" : "Sperimentale" } }
-      }
-    },
     "Estimates and trials: they can change, and they never feed Effort or any score." : {
       "comment" : "Settings > Advanced > Experimental: the one sentence under the heading.",
       "extractionState" : "manual",

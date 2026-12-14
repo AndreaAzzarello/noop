@@ -67,7 +67,7 @@ struct CalendarDaySheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         #else
-        .frame(minWidth: NoopMetrics.editorSheetMinWidth)
+        .frame(minWidth: NoopMetrics.editorSheetMinWidth, minHeight: NoopMetrics.editorSheetMinHeight / 2)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         #endif
     }
