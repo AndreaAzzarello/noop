@@ -415,7 +415,7 @@ Parity: no Kotlin twin, excluded like G14, G05 and G20. Nothing in the data mode
 
 Five small changes, one commit each. A corrected premise for two of them: there were no steps tiers to unify, and the bedtime banner already agreed with the reminder.
 
-Upstream files touched (every added line marked `// fork`, except in the catalogue):
+Upstream files touched (each touch is marked `// fork`, except in the catalogue; three added lines do not carry the marker on the line itself: the `.padding` continuation in `TrendsView`, the `stepsFillTarget` property in `LiquidTodayView` and the body of `nudgeLead` in `SmartAlarmView`, whose doc comment or neighbouring line is marked instead):
 
 | File | Change |
 |---|---|
@@ -438,5 +438,7 @@ Steps: neither Today had tiers. Classic has no bar; Liquid filled its bar agains
 Experimental section: Settings > Advanced > a card "Experimental" (heading with the header trait) with one sentence ("Estimates and trials: they can change, and they never feed Effort or any score.") and the two fork switches, G14 Movement and G02 adaptive sleep need, as rows. The switches, their `UserDefaults` keys (`noop.fork.workoutMovement`, `noop.fork.adaptiveSleepNeed`) and defaults are unchanged, and G02 keeps its `@State` and the `TonightSleepNeed.setEnabled` race guard. The two "Experimental · ..." title keys are gone from `Fork.xcstrings`. The upstream experimental cards (Liquid Today, Live Sessions, Blood Oxygen with its Oura / 5-MG condition, Oura all-day heart rate with its Oura condition, Sleep staging, Diagnostics) stay where they were, below the new card, with their conditions unchanged. The sentence about scores covers only the two rows inside the card; the upstream cards keep their own text. G20's auto-detection sensitivity is not experimental and stays in the Features card.
 
 Bedtime banner: the "Tonight in bed by ..." line of the compact Night card is unchanged and already uses the G02 plan. Its figures agree with the reminder: with a 550-minute in-bed span (need plus the 15-minute falling-asleep margin) and a 07:20 wake, the banner reads 22:10 and the reminder 21:40, 30 minutes earlier because of the lead. The "6h 56m" in the banner is last night's sleep, not a need. What was wrong is the Smart Alarm caption under "Your usual wake time", which still used the stored need: `SleepNeedPlan.nudgeLeadCaption` keeps the old text exactly with the switch off (for every lead) and states need plus lead with it on. Known limit, unchanged: the banner's wake time is the next alarm's latest time, the reminder's is `windDown.wakeMinutes` (and its per-day overrides), so the two can differ by that gap.
+
+Known limit, from G02: with the adaptive sleep need off, the two Smart Alarm captions can say different things. `SmartAlarmView:145` ("A calm nudge ... before your usual wake time.") adds the lead to the need, while `:393` ("The nudge fires ... before this.") keeps its old form, the need's whole hours and the lead's minutes as typed. With a 90-minute lead they read "9h 30m" and "8h 90m". The rule "identical with the switch off" keeps `:393` as it was; with the switch on both state the real gap.
 
 Parity: no Kotlin twin, nothing persisted, no data-model change.
