@@ -332,7 +332,7 @@ Parity: no Kotlin twin, nothing persisted, no data-model change.
 
 ## G20: Auto-detection sensitivity
 
-Upstream files touched: none. `AutoWorkoutDetector` (package) and `SettingsView.swift` are unchanged; the existing `minimumSustainedMinutes` parameter carries the level to the detector, and the control lives in the fork-only `AutoWorkoutGateSettingsRows`. The upstream Settings caption "Deliberately conservative, so the odd workout may be missed" stays and is not accurate at High; the fork's own explanation line under the control covers it.
+Upstream files touched: `Strand/Screens/SettingsView.swift`, one line, `AutoWorkoutGateSettingsRows(enabled: autoDetectWorkoutsEnabled)` in `featuresCard` under the "Auto-detect workouts" toggle (it carries no `// fork` marker; an earlier version of this section said the file was unchanged). `AutoWorkoutDetector` (package) is unchanged; the existing `minimumSustainedMinutes` parameter carries the level to the detector, and the control lives in the fork-only `AutoWorkoutGateSettingsRows`. The upstream Settings caption "Deliberately conservative, so the odd workout may be missed" stays and is not accurate at High; the fork's own explanation line under the control covers it.
 
 Fork files edited: `Strand/Data/AutoWorkoutMotionGate.swift` (`Sensitivity`, `resolve`, two new `Settings` fields), `Strand/Data/Repository+AutoWorkoutBlocks.swift` (one `Settings.load()` per scan, passed to both detector calls, the gate and the dismissal filter), `Strand/Data/Repository+AutoWorkoutMotionGate.swift` (settings are now a parameter), `Strand/Data/AutoDetectRunTrace.swift` (level line), `Strand/Screens/AutoWorkoutSuggestionHost.swift` (level in the reload key), `Strand/Screens/AutoWorkoutGateSettingsRows.swift` (control), `Strand/Resources/Fork.xcstrings` (eight keys), `StrandTests/AutoWorkoutMotionGateTests.swift`, `StrandTests/AutoWorkoutBlocksFlowTests.swift`, `StrandTests/AutoDetectRunTraceTests.swift`. No new file, so no `project.yml` change.
 
@@ -410,3 +410,33 @@ Known limits:
 - The Effort share is a planning estimate, not a measurement: nothing validates a minutes-per-Effort mapping, so it is small, capped and behind a default-off switch. It feeds no score and no gate.
 
 Parity: no Kotlin twin, excluded like G14, G05 and G20. Nothing in the data model or the database changes.
+
+## Polish: heatmap labels, day workout list, unified steps tiers, experimental section, bedtime banner
+
+Five small changes, one commit each. A corrected premise for two of them: there were no steps tiers to unify, and the bedtime banner already agreed with the reminder.
+
+Upstream files touched (every added line marked `// fork`, except in the catalogue):
+
+| File | Change |
+|---|---|
+| `Packages/StrandDesign/Sources/StrandDesign/YearHeatStrip.swift` | +1/-1: the weekday gutter's `Text(rowLabels[r])` becomes `Text(LocalizedStringKey(rowLabels[r]))`; a `String` variable is shown verbatim, so "Mon / Wed / Fri / Sun" never reached their existing translations |
+| `Strand/Screens/TrendsView.swift` | +2/-1: the year strip gets `valueFormat:` so its tooltip reads "Charge 82%" (existing key `Charge %@%%`) instead of the package default "Recovery 82", English at any language |
+| `Strand/Screens/WorkoutsView.swift` | +1/-1: the Active calories legend's "More" uses the Fork key `heatmap.legend.more` ("Di più"); the upstream "More" is translated "Altro", the menu sense |
+| `Strand/Liquid/LiquidTodayView.swift` | +6/-2: `@ScopedAppStorage(ForkGoals.Keys.steps) stepsGoal`, the computed `stepsFillTarget`, and the two `fracOver(stepCount, 10000)` calls (the Steps dashboard card and the key-metric tile) now read `stepsFillTarget` |
+| `Strand/Screens/SettingsView.swift` | +1/-2: `ForkExperimentalSection(repo: model.repo)` first in `experimentalCard`, replacing the two lines that placed `WorkoutMovementSettingsCard()` (G14) and `AdaptiveSleepNeedSettingsCard(...)` (G02) |
+| `Strand/Screens/SmartAlarmView.swift` | +6/-1: `nudgeLead` and the "The nudge fires %lldh %lldm before this." caption read it; same key |
+| `Strand/Resources/Localizable.xcstrings` | +110, additions only, no key renamed or removed: "Last 13 weeks" (9 languages), and four keys the Settings screen used without a catalogue entry, so they showed English: "Experimental · Liquid Today", "Experimental · Live Sessions", "Experimental · Blood Oxygen", "Blood Oxygen: strap estimate (WHOOP 5/MG, Oura)" (9 languages each; the i18n gate wants every focus locale for a new key) |
+
+Fork files: new `Strand/Data/DayWorkoutList.swift`, `Strand/Screens/ForkExperimentalSection.swift`, `StrandTests/DayWorkoutListTests.swift`; edited `Strand/Screens/CalendarDaySheet.swift`, `Strand/Screens/ForkGoals.swift` (`stepsFillTarget`), `Strand/Data/SleepNeedPlan.swift` (`nudgeLeadCaption`), `Strand/Screens/WorkoutExtraTiles.swift` and `Strand/Screens/AdaptiveSleepNeedSettingsCard.swift` (the two experimental cards became rows), `Strand/Resources/Fork.xcstrings`, `StrandTests/ForkGoalsTests.swift`, `StrandTests/SleepNeedPlanTests.swift`. No `project.yml` change.
+
+Heatmap labels: the calendar screens reached from the Trends strip were already clean. Known limit: the strip's pointer-only `.help("... · recovery N")` (Mac and iPad hover) still reads English; it sits inside the StrandDesign package and a key there would need eight more translations for a hover string. `DateFormatter()` and `Calendar.current` follow the app language, because `AppLanguage` writes `AppleLanguages` (the language applies after a restart), so the month and weekday formatters needed no change.
+
+Day workout list: the day sheet opened from a calendar cell lists that day's workouts, oldest first, sport and duration, each row opening the workout detail. One `repo.workoutRows(days:)` read per sheet opening (from that day to now, one day of margin), kept in memory only; nothing in the refresh loop, nothing persisted. The day rule is `TodayWorkoutSummary.workouts` (a workout belongs to the day it starts on). An older day reads further back, bounded by the existing 5000-row limit per namespace. The sheet scrolls and offers a large detent.
+
+Steps: neither Today had tiers. Classic has no bar; Liquid filled its bar against a fixed 10,000. The bar now fills against the G04 steps goal while it is on, else the same 10,000 (`ForkGoals.stepsFillTarget`: goal in 1...100,000, anything else counts as off). Classic is unchanged. With the goal off the bar is what it was.
+
+Experimental section: Settings > Advanced > a card "Experimental" (heading with the header trait) with one sentence ("Estimates and trials: they can change, and they never feed Effort or any score.") and the two fork switches, G14 Movement and G02 adaptive sleep need, as rows. The switches, their `UserDefaults` keys (`noop.fork.workoutMovement`, `noop.fork.adaptiveSleepNeed`) and defaults are unchanged, and G02 keeps its `@State` and the `TonightSleepNeed.setEnabled` race guard. The two "Experimental · ..." title keys are gone from `Fork.xcstrings`. The upstream experimental cards (Liquid Today, Live Sessions, Blood Oxygen with its Oura / 5-MG condition, Oura all-day heart rate with its Oura condition, Sleep staging, Diagnostics) stay where they were, below the new card, with their conditions unchanged. The sentence about scores covers only the two rows inside the card; the upstream cards keep their own text. G20's auto-detection sensitivity is not experimental and stays in the Features card.
+
+Bedtime banner: the "Tonight in bed by ..." line of the compact Night card is unchanged and already uses the G02 plan. Its figures agree with the reminder: with a 550-minute in-bed span (need plus the 15-minute falling-asleep margin) and a 07:20 wake, the banner reads 22:10 and the reminder 21:40, 30 minutes earlier because of the lead. The "6h 56m" in the banner is last night's sleep, not a need. What was wrong is the Smart Alarm caption under "Your usual wake time", which still used the stored need: `SleepNeedPlan.nudgeLeadCaption` keeps the old text exactly with the switch off (for every lead) and states need plus lead with it on. Known limit, unchanged: the banner's wake time is the next alarm's latest time, the reminder's is `windDown.wakeMinutes` (and its per-day overrides), so the two can differ by that gap.
+
+Parity: no Kotlin twin, nothing persisted, no data-model change.
