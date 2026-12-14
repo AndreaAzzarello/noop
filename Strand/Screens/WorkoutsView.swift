@@ -951,7 +951,7 @@ struct WorkoutsView: View {
                                     .fill(heatColor(lvl))
                                     .frame(width: 10, height: 10)
                             }
-                            Text("More").font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
+                            Text("heatmap.legend.more", tableName: "Fork").font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary) // fork: the upstream "More" reads "Altro" (the menu sense)
                         }
                     }
                 }

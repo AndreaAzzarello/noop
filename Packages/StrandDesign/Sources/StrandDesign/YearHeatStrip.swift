@@ -162,7 +162,7 @@ public struct YearHeatStrip: View {
                 // weekday gutter
                 VStack(alignment: .trailing, spacing: spacing) {
                     ForEach(0..<7, id: \.self) { r in
-                        Text(rowLabels[r])
+                        Text(LocalizedStringKey(rowLabels[r]))   // fork: a String variable is shown verbatim; look the day up
                             .font(.system(size: 8))
                             .foregroundStyle(StrandPalette.textTertiary)
                             .frame(width: gutterWidth, height: cellSize, alignment: .trailing)

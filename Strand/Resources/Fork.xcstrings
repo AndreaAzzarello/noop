@@ -2679,6 +2679,14 @@
         }
       }
     },
+    "heatmap.legend.more" : {
+      "comment" : "Workouts, Active calories heatmap legend: the high end of the scale. The upstream \"More\" reads Altro (the menu sense).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "More" } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Di più" } }
+      }
+    },
     "autoDetect.sensitivity.title" : {
       "comment" : "Settings, auto-detect workouts: label of the three-level sensitivity control.",
       "extractionState" : "manual",
