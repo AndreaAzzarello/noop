@@ -2057,6 +2057,54 @@
         }
       }
     },
+    "A calm nudge %lldh %lldm before your Smart Wake maximum time." : {
+      "comment" : "Smart Alarm hero caption (G02b): the evening reminder counts back from the Smart Wake maximum time. Two hour and minute numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un promemoria %1$lldh %2$lldm prima dell'ora massima di Smart Wake."
+          }
+        }
+      }
+    },
+    "The nudge fires %lldh %lldm before the Smart Wake maximum." : {
+      "comment" : "Smart Alarm wind-down caption (G02b) under the usual wake time, when the reminder counts back from the Smart Wake maximum. Two hour and minute numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il promemoria arriva %1$lldh %2$lldm prima del massimo di Smart Wake."
+          }
+        }
+      }
+    },
+    "While Smart Wake rings on a day, the reminder follows its maximum time. This time is used for the other days. It does not wake you." : {
+      "comment" : "Smart Alarm wind-down card (G02b): replaces 'This time does not wake you...' while the reminder follows the Smart Wake maximum.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nei giorni in cui suona Smart Wake il promemoria segue la sua ora massima. Quest'ora vale per gli altri giorni. Non ti sveglia."
+          }
+        }
+      }
+    },
+    "Smart Wake max" : {
+      "comment" : "Smart Alarm hero (G02b): label of the wake time the evening reminder counts back from, when it is the Smart Wake maximum time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Massimo Smart Wake"
+          }
+        }
+      }
+    },
     "Smart Wake" : {
       "comment" : "Title of the system alarm alert shown by AlarmKit. Alarms are matched by UUID, never by this text. Also the Smart Wake entry in the More tab search.",
       "extractionState" : "manual",

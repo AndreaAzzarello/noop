@@ -83,6 +83,10 @@ enum SmartWakeLiveWiring {
         cachedSchedule = schedule
         scheduleResolved = true
         hasNoActiveAlarm = behavior.smartWakeEnabled && schedule == nil
+        // fork: G02b. The evening reminder reads each active day's maximum from here (nil with Smart Wake off).
+        WindDownNudge.setSmartWakeMaxima(behavior.smartWakeEnabled ? schedule.map { s in
+            Dictionary(uniqueKeysWithValues: (1...7).filter { s.isEnabled(onWeekday: $0) }.map { ($0, s.wakeMinutes(onWeekday: $0)) })
+        } : nil)
         return schedule
     }
 

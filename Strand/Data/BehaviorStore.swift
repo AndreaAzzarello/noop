@@ -42,7 +42,7 @@ final class BehaviorStore: ObservableObject {
     /// "every day" — the backward-compatible default for anyone upgrading from before per-day scheduling.
     @Published var smartAlarmWeekdays: Set<Int> { didSet { d.set(Array(smartAlarmWeekdays).sorted(), forKey: K.alarmWeekdays) } }
     /// Enables phone-based Smart Wake independently of the existing WHOOP firmware alarm.
-    @Published var smartWakeEnabled: Bool { didSet { d.set(smartWakeEnabled, forKey: K.smartWakeEnabled) } }
+    @Published var smartWakeEnabled: Bool { didSet { d.set(smartWakeEnabled, forKey: K.smartWakeEnabled); if !smartWakeEnabled { WindDownNudge.setSmartWakeMaxima(nil) } } }   // fork: G02b
     /// Early-wake detection window, in minutes before the shared WHOOP maximum wake time.
     @Published var smartWakeWindowMinutes: Int { didSet { d.set(smartWakeWindowMinutes, forKey: K.smartWakeWindowMinutes) } }
 

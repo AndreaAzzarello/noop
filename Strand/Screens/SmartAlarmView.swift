@@ -21,6 +21,11 @@ struct SmartAlarmView: View {
     @EnvironmentObject private var behavior: BehaviorStore
 
     @State private var windDownOn = WindDownNudge.isEnabled
+    /// fork: G02b. What the reminder says about itself: its time and the wake it counts back from. One resolver for the hero,
+    /// the figure beside it and every caption; with the gate off it is exactly the time and wake shown before G02b.
+    private var readout: WindDownNudge.Readout { _ = maximaTick; return WindDownNudge.nudgeReadout() }
+    /// fork: G02b. Bumped when the Smart Wake maxima change after this screen rendered (the commit is debounced), so `readout` is read again.
+    @State private var maximaTick = 0
     /// fork: G02. The hours and minutes of the "The nudge fires ... before this." caption.
     private var nudgeLead: (h: Int, m: Int) {
         SleepNeedPlan.nudgeLeadCaption(adaptive: TonightSleepNeed.isEnabled, storedNeedMin: WindDownNudge.sleepNeedMinutes,
@@ -66,6 +71,7 @@ struct SmartAlarmView: View {
             }
         }
         .onReceive(smartWakeListChanges) { _ in overrides = WindDownNudge.perDayWakeOverrides }   // fork: the list's mirror rewrote the per-day times
+        .onReceive(NotificationCenter.default.publisher(for: WindDownNudge.smartWakeMaximaChanged)) { _ in maximaTick += 1 }   // fork: G02b
         .alert(String(localized: "Notifications are off"), isPresented: $showNotifDeniedAlert) {
             Button(String(localized: "Open Settings")) { Self.openNotificationSettings() }
             Button(String(localized: "Not now"), role: .cancel) {}
@@ -99,7 +105,7 @@ struct SmartAlarmView: View {
                 Text("Tonight").strandOverline()
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     heroTime(label: "Wind down",
-                             time: windDownOn ? timeLabel(WindDownNudge.nudgeMinuteOfDay()) : "—",
+                             time: windDownOn ? timeLabel(readout.nudgeMinute) : "—",   // fork: G02b
                              tint: StrandPalette.restColor)
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .semibold))
@@ -108,9 +114,16 @@ struct SmartAlarmView: View {
                     // "Wake" was the wind-down INPUT wearing the name of the thing that wakes you, in the
                     // largest type on the screen, above both cards. It is the first figure a reader sees
                     // and it is not their alarm. Named for what it is instead.
+                    if windDownOn && readout.smartWake {   // fork: G02b
+                        heroTime(label: "Smart Wake max",
+                                 time: timeLabel(readout.wakeMinute),
+                                 tint: StrandPalette.restBright,
+                                 tableName: "Fork")
+                    } else {
                     heroTime(label: "Usual wake",
                              time: timeLabel(wakeMinutes),
                              tint: StrandPalette.restBright)
+                    }
                     // The alarm is deliberately NOT a third figure on this arrow. The arrow is an
                     // arithmetic pair (the nudge is derived from the usual wake time) and the alarm is
                     // not part of that derivation, so chaining it would claim the nudge is timed for the
@@ -149,9 +162,15 @@ struct SmartAlarmView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                Text(windDownOn
-                     ? "A calm nudge \((WindDownNudge.effectiveNeedMinutes() + WindDownNudge.leadMinutes) / 60)h \((WindDownNudge.effectiveNeedMinutes() + WindDownNudge.leadMinutes) % 60)m before your usual wake time."   // fork: G02
-                     : "Turn on the wind-down reminder below to land at your usual wake time rested.")
+                Group {
+                    if windDownOn && readout.smartWake {   // fork: G02b
+                        Text("A calm nudge \(nudgeLead.h)h \(nudgeLead.m)m before your Smart Wake maximum time.", tableName: "Fork")
+                    } else {
+                        Text(windDownOn
+                             ? "A calm nudge \((WindDownNudge.effectiveNeedMinutes() + WindDownNudge.leadMinutes) / 60)h \((WindDownNudge.effectiveNeedMinutes() + WindDownNudge.leadMinutes) % 60)m before your usual wake time."   // fork: G02
+                             : "Turn on the wind-down reminder below to land at your usual wake time rested.")
+                    }
+                }
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -161,9 +180,9 @@ struct SmartAlarmView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func heroTime(label: LocalizedStringKey, time: String, tint: Color) -> some View {
+    private func heroTime(label: LocalizedStringKey, time: String, tint: Color, tableName: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).strandOverline()
+            Text(label, tableName: tableName).strandOverline()   // fork: G02b (nil = the default table, as before)
             Text(time)
                 .font(StrandFont.number(28))
                 .foregroundStyle(tint)
@@ -395,10 +414,22 @@ struct SmartAlarmView: View {
                             Text("Your usual wake time")
                                 .font(StrandFont.body)
                                 .foregroundStyle(StrandPalette.textPrimary)
-                            Text("The nudge fires \(nudgeLead.h)h \(nudgeLead.m)m before this.")   // fork: G02
+                            Group {   // fork: G02b
+                                if readout.smartWake {
+                                    Text("The nudge fires \(nudgeLead.h)h \(nudgeLead.m)m before the Smart Wake maximum.", tableName: "Fork")
+                                } else {
+                                    Text("The nudge fires \(nudgeLead.h)h \(nudgeLead.m)m before this.")   // fork: G02
+                                }
+                            }
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.textTertiary)
-                            Text("This time does not wake you. It only decides when the evening reminder fires.")
+                            Group {   // fork: G02b
+                                if readout.smartWake {
+                                    Text("While Smart Wake rings on a day, the reminder follows its maximum time. This time is used for the other days. It does not wake you.", tableName: "Fork")
+                                } else {
+                                    Text("This time does not wake you. It only decides when the evening reminder fires.")
+                                }
+                            }
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -408,7 +439,7 @@ struct SmartAlarmView: View {
                             .labelsHidden()
                             .accessibilityLabel("Your usual wake time")
                     }
-                    Text("You'll be reminded around \(timeLabel(WindDownNudge.nudgeMinuteOfDay())).")
+                    Text("You'll be reminded around \(timeLabel(readout.nudgeMinute)).")   // fork: G02b
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                     // Answers "so what actually wakes me?" in the one place the question gets asked,
