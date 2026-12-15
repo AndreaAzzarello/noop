@@ -215,13 +215,17 @@ final class SmartWakeStrapAlarm {
             let wakeCheck = defaults.bool(forKey: Self.confirmWakeKey)
             Task {
                 await SmartWakeAlarmScheduler.shared.stopAlertingAlarms()
-                guard let maximumWakeTime else { return }
+                guard let maximumWakeTime else {
+                    SmartWakeDiagnostics.record("wake check: not evaluated, the run was not an early wake (switch \(wakeCheck ? "on" : "off"))")
+                    return
+                }
                 if wakeCheck {
                     // Confirmation alarm instead of moving the maximum alarm: that only happens on proof of wakefulness.
                     if await SmartWakeAlarmScheduler.shared.beginWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime) {
                         onWakeCheckStarted?(tapAt, maximumWakeTime)
                     }
                 } else {
+                    SmartWakeDiagnostics.record("wake check: skipped, switch off")
                     await SmartWakeAlarmScheduler.shared.confirmEarlyWakeFromStrap(maximumWakeTime: maximumWakeTime)
                 }
             }

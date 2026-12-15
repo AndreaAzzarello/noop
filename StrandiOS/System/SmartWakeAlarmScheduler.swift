@@ -598,7 +598,10 @@ final class SmartWakeAlarmScheduler {
     }
 
     private func performBeginWakeCheck(doubleTapAt: Date, maximumWakeTime: Date, delay: TimeInterval) async -> Bool {
-        guard defaults.bool(forKey: enabledKey), manager.authorizationState == .authorized else { return false }
+        guard defaults.bool(forKey: enabledKey), manager.authorizationState == .authorized else {
+            log("wake check: skipped, Smart Wake is off or AlarmKit is not authorized")
+            return false
+        }
         var configuration = SmartWakeWakeCheck.Configuration.standard
         configuration.delay = delay
         let weekday = Calendar.current.component(.weekday, from: maximumWakeTime)
@@ -607,7 +610,10 @@ final class SmartWakeAlarmScheduler {
             log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
             return false
         }
-        guard activeFallbackID(for: weekday) != nil else { return false }
+        guard activeFallbackID(for: weekday) != nil else {
+            log("wake check: skipped, weekday \(weekday) has no armed fallback")
+            return false
+        }
 
         handoffInProgress = true
         defer { handoffInProgress = false }
@@ -680,7 +686,10 @@ final class SmartWakeAlarmScheduler {
                 log("stopping alarm \(alarm.id.uuidString.prefix(8)) from the strap failed: \(error.localizedDescription)")
             }
         }
-        if stopped == 0 { log("stop from strap: no NOOP alarm was ringing") }
+        if stopped == 0 {
+            let seen = alarms.filter { managed.contains($0.id) }.map { "\($0.id.uuidString.prefix(8))=\($0.state)" }
+            log("stop from strap: no NOOP alarm was ringing (managed: \(seen.isEmpty ? "none" : seen.joined(separator: ", ")))")
+        }
         return stopped
     }
 
