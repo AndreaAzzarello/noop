@@ -442,3 +442,17 @@ Bedtime banner: the "Tonight in bed by ..." line of the compact Night card is un
 Known limit, from G02: with the adaptive sleep need off, the two Smart Alarm captions can say different things. `SmartAlarmView:145` ("A calm nudge ... before your usual wake time.") adds the lead to the need, while `:393` ("The nudge fires ... before this.") keeps its old form, the need's whole hours and the lead's minutes as typed. With a 90-minute lead they read "9h 30m" and "8h 90m". The rule "identical with the switch off" keeps `:393` as it was; with the switch on both state the real gap.
 
 Parity: no Kotlin twin, nothing persisted, no data-model change.
+
+## Polish 2: Workouts screen labels
+
+With the app in Italian the Workouts screen still showed "All sports", "All sources" (the two filter menus) and "Select" in English. Cause: those calls are `String(localized:)` / `Text("...")` on the default table, and the keys were not in `Localizable.xcstrings`. "Select" existed only in `Fork.xcstrings`, which that call site never reads. No Swift change.
+
+| File | Change |
+|---|---|
+| `Strand/Resources/Localizable.xcstrings` | +299, additions only, no key renamed or removed. 23 keys, 9 languages each (the i18n gate wants every focus locale for a new key): the filter bar ("All sports", "All sources", "Filter by sport", "Filter by source", "Clear filters", " · filtered"), the selection mode ("Select", "Finish selecting", "Select sessions to merge or delete", "Double-tap to select", "Imported history can't be merged", "Merge (%lld)", "Delete (%lld)"), the merge sheet ("Name the merged session", the sport-label sentence, "Merge"), and the VoiceOver rows ("Effort %@", "Typical effort %@", "Typical effort, no data", "no Effort recorded", "%@. Selected.", "%@. Not selected.", "%@. Imported, can't be merged.") |
+
+Left untranslated on purpose: the pure-format keys `%@, %@, %@` (VoiceOver row) and `%@ kcal`, which have nothing to translate except `ru` ("ккал"), and a catalogue entry for one language would trip the i18n gate.
+
+The "Last 13 weeks" heatmap (`WorkoutsView.heatmapSection`) appears between the summary tiles and the sport breakdown, only when the Workouts list has at least one session and at least one day of the last 13 weeks has `activeKcalEst` in the daily metrics (`ActivityHeatmap.isEmpty`); otherwise the whole section is hidden.
+
+Parity: no Kotlin twin (iOS/macOS strings catalogue), nothing persisted, no data-model change.
