@@ -116,7 +116,17 @@ With it on, the double tap no longer moves the maximum-time alarm at once. A mor
 4. On proof of wakefulness `confirmEarlyWakeFromStrap` runs unchanged: the next week's alarm is scheduled first, then the confirmation alarm is cancelled. No alarm rings that morning.
 5. Otherwise the confirmation alarm rings once. Stopping it runs the existing re-arm path and ends the morning. At most one extra ring.
 
-The diagnostics log gets one line each for start, confirmation and deadline; no heart-rate values are written. The +12 bpm threshold is a physiological hypothesis (lying awake raises the rate by roughly 5-8 bpm, getting up by more) that is not yet validated: `Tools/SmartWakeReplay --tap <unix ts>` prints the post-tap heart rate and the rule's verdict for a recorded night, and the switch stays off until real nights and a device run confirm the threshold.
+### At the maximum time
+
+The same confirmation also follows a double tap that ends an **insistent** run at the maximum time (`SmartWakeWakeCheck.plan(runKind: .maximumTime, …)`). A maximum-time run without the insistent option starts no run, so its double tap is not consumed and no confirmation follows; the in-app description says "early or insistent wake-up". Differences from the early case:
+
+- No `tap + 7 min` guard: the maximum has already passed, so the only limits are the switch and the day being enabled (`plan` returns `.skip(.switchOff)` / `.skip(.dayOff)`). The early case keeps its guard unchanged, including for an insistent early run tapped after the maximum.
+- The weekly fallback was never moved, so the stop intent is `SmartWakeRearmIntent(skip: false)` and proof of wakefulness only withdraws the one-shot (`cancelWakeCheckAlarm`); `confirmEarlyWakeFromStrap` is not called.
+- A test run never schedules a confirmation. Switching a weekday off while a one-shot waits for it cancels the one-shot too (`replaceFallbacks`).
+- Known limit: if the one-shot disappears without its stop intent running, `reconcileEarlyAlarm` takes it for a dismissed early alarm and re-arms with `skip: true`, so next week's occurrence becomes a fixed one-shot until it is stopped.
+- No Kotlin twin: this is the iOS-only Smart Wake strap path.
+
+The diagnostics log gets one line each for start, confirmation and deadline, plus one for every skipped evaluation (`wake check: skipped (<reason>, <run kind>)`, the switch-off, no-fallback and not-authorized cases) and the managed alarm states when a tap stops nothing; no heart-rate values are written. The +12 bpm threshold is a physiological hypothesis (lying awake raises the rate by roughly 5-8 bpm, getting up by more) that is not yet validated: `Tools/SmartWakeReplay --tap <unix ts>` prints the post-tap heart rate and the rule's verdict for a recorded night, and the switch stays off until real nights and a device run confirm the threshold.
 
 ## WHOOP firmware alarm after an early wake
 
