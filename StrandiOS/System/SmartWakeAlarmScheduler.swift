@@ -615,7 +615,11 @@ final class SmartWakeAlarmScheduler {
             configuration: configuration)
         guard case .schedule = plan else {
             if case .skip(.tooCloseToMaximum) = plan {
-                log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
+                if doubleTapAt >= maximumWakeTime {
+                    log("wake check: tap after the maximum time for weekday \(weekday): no confirmation, the maximum alarm already rang")
+                } else {
+                    log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
+                }
             } else if case let .skip(reason) = plan {
                 log("wake check: skipped (\(reason.rawValue), \(kindLabel)) for weekday \(weekday)")
             }
@@ -684,8 +688,12 @@ final class SmartWakeAlarmScheduler {
             self.defaults.removeObject(forKey: self.earlyAlarmWeekdayKey)
             self.defaults.removeObject(forKey: self.earlyAlarmScheduledKey)
             self.defaults.removeObject(forKey: self.earlyKeepsFallbackKey)
-            try? self.manager.cancel(id: id)
-            self.log("wake check: confirmation alarm cancelled; weekly alarm untouched")
+            do {
+                try self.manager.cancel(id: id)
+                self.log("wake check: confirmation alarm cancelled; weekly alarm untouched")
+            } catch {
+                self.log("wake check: cancel failed: \(error.localizedDescription)")
+            }
         }
     }
 

@@ -123,7 +123,10 @@ The same confirmation also follows a double tap that ends an **insistent** run a
 - No `tap + 7 min` guard: the maximum has already passed, so the only limits are the switch and the day being enabled (`plan` returns `.skip(.switchOff)` / `.skip(.dayOff)`). The early case keeps its guard unchanged, including for an insistent early run tapped after the maximum.
 - The weekly fallback was never moved, so the stop intent is `SmartWakeRearmIntent(skip: false)` and proof of wakefulness only withdraws the one-shot (`cancelWakeCheckAlarm`); `confirmEarlyWakeFromStrap` is not called.
 - A test run never schedules a confirmation. Switching a weekday off while a one-shot waits for it cancels the one-shot too (`replaceFallbacks`).
-- Known limit: if the one-shot disappears without its stop intent running, `reconcileEarlyAlarm` takes it for a dismissed early alarm and re-arms with `skip: true`, so next week's occurrence becomes a fixed one-shot until it is stopped.
+- Known limits:
+  - If the one-shot disappears without its stop intent running, `reconcileEarlyAlarm` takes it for a dismissed early alarm and re-arms with `skip: true`, so next week's occurrence becomes a fixed one-shot until it is stopped. That occurrence is lost only if the stop intent and every reconcile miss for about 6 days (the first reconcile then runs on the same weekday, before the alarm time).
+  - Switching "Wake confirmation" off during the 7 minutes does not cancel a one-shot already scheduled.
+  - If removing the superseded slot fails after a re-arm, two alarms sit at the same time until the next reconcile removes the spare (`cancelIdle`).
 - No Kotlin twin: this is the iOS-only Smart Wake strap path.
 
 The diagnostics log gets one line each for start, confirmation and deadline, plus one for every skipped evaluation (`wake check: skipped (<reason>, <run kind>)`, the switch-off, no-fallback and not-authorized cases) and the managed alarm states when a tap stops nothing; no heart-rate values are written. The +12 bpm threshold is a physiological hypothesis (lying awake raises the rate by roughly 5-8 bpm, getting up by more) that is not yet validated: `Tools/SmartWakeReplay --tap <unix ts>` prints the post-tap heart rate and the rule's verdict for a recorded night, and the switch stays off until real nights and a device run confirm the threshold.

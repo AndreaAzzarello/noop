@@ -32,7 +32,7 @@ enum SmartWakeLiveWiring {
         case .waiting:
             return
         case .confirmedAwake:
-            SmartWakeDiagnostics.record("wake check: awake confirmed (sustained rise of at least +\(Int(SmartWakeWakeCheck.Configuration.standard.riseThresholdBPM)) bpm over the sleep baseline); confirmation alarm cancelled")
+            SmartWakeDiagnostics.record("wake check: awake confirmed (sustained rise of at least +\(Int(SmartWakeWakeCheck.Configuration.standard.riseThresholdBPM)) bpm over the sleep baseline)")
             #if canImport(AlarmKit)
             if #available(iOS 26.0, *) {
                 Task {
