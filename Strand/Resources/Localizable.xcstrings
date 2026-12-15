@@ -92690,6 +92690,305 @@
         }
       }
     },
+    "All sports": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Alle Sportarten" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Todos los deportes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Tous les sports" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Tutti gli sport" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Wszystkie sporty" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Todos os desportos" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Все виды спорта" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "所有运动" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "所有運動" } }
+      }
+    },
+    "All sources": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Alle Quellen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Todas las fuentes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Toutes les sources" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Tutte le fonti" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Wszystkie źródła" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Todas as fontes" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Все источники" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "所有来源" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "所有來源" } }
+      }
+    },
+    "Select": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Auswählen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Seleccionar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sélectionner" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Seleziona" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Wybierz" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Selecionar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выбрать" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "选择" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇" } }
+      }
+    },
+    "Filter by sport": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Nach Sportart filtern" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Filtrar por deporte" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Filtrer par sport" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Filtra per sport" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Filtruj według sportu" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Filtrar por desporto" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Фильтр по виду спорта" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按运动筛选" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "依運動篩選" } }
+      }
+    },
+    "Filter by source": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Nach Quelle filtern" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Filtrar por fuente" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Filtrer par source" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Filtra per fonte" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Filtruj według źródła" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Filtrar por fonte" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Фильтр по источнику" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "按来源筛选" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "依來源篩選" } }
+      }
+    },
+    "Clear filters": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Filter zurücksetzen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Borrar filtros" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Effacer les filtres" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Cancella filtri" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Wyczyść filtry" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Limpar filtros" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Сбросить фильтры" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "清除筛选" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "清除篩選" } }
+      }
+    },
+    " · filtered": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": " · gefiltert" } },
+        "es": { "stringUnit": { "state": "translated", "value": " · filtradas" } },
+        "fr": { "stringUnit": { "state": "translated", "value": " · filtrées" } },
+        "it": { "stringUnit": { "state": "translated", "value": " · filtrate" } },
+        "pl": { "stringUnit": { "state": "translated", "value": " · przefiltrowane" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": " · filtradas" } },
+        "ru": { "stringUnit": { "state": "translated", "value": " · с фильтром" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": " · 已筛选" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": " · 已篩選" } }
+      }
+    },
+    "Finish selecting": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Auswahl beenden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Terminar selección" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Terminer la sélection" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Termina selezione" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Zakończ wybieranie" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Concluir seleção" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Завершить выбор" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "完成选择" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "完成選擇" } }
+      }
+    },
+    "Select sessions to merge or delete": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Sitzungen zum Zusammenführen oder Löschen auswählen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Selecciona sesiones para combinar o eliminar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Sélectionner des séances à fusionner ou supprimer" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Seleziona sessioni da unire o eliminare" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Wybierz sesje do scalenia lub usunięcia" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Selecionar sessões para unir ou eliminar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Выберите сессии для объединения или удаления" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "选择要合并或删除的会话" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "選擇要合併或刪除的訓練" } }
+      }
+    },
+    "Double-tap to select": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zum Auswählen doppeltippen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Toca dos veces para seleccionar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Appuyez deux fois pour sélectionner" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Tocca due volte per selezionare" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Stuknij dwukrotnie, aby wybrać" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Toque duas vezes para selecionar" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Дважды коснитесь, чтобы выбрать" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "双击以选择" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "連按兩下以選擇" } }
+      }
+    },
+    "Imported history can't be merged": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Importierte Daten können nicht zusammengeführt werden" } },
+        "es": { "stringUnit": { "state": "translated", "value": "El historial importado no se puede combinar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "L'historique importé ne peut pas être fusionné" } },
+        "it": { "stringUnit": { "state": "translated", "value": "La cronologia importata non può essere unita" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Zaimportowanej historii nie można scalić" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "O histórico importado não pode ser unido" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Импортированную историю нельзя объединить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "导入的历史记录无法合并" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "匯入的歷史記錄無法合併" } }
+      }
+    },
+    "no Effort recorded": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "keine Belastung erfasst" } },
+        "es": { "stringUnit": { "state": "translated", "value": "sin Esfuerzo registrado" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "aucun Effort enregistré" } },
+        "it": { "stringUnit": { "state": "translated", "value": "nessuno Sforzo registrato" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "brak zapisanego Wysiłku" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "sem Esforço registado" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Усилие не записано" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "无消耗记录" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "無消耗記錄" } }
+      }
+    },
+    "Effort %@": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Belastung %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esfuerzo %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Effort %@" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sforzo %@" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Wysiłek %@" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Esforço %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Усилие %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "消耗 %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "消耗 %@" } }
+      }
+    },
+    "Typical effort %@": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Typische Belastung %@" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esfuerzo habitual %@" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Effort habituel %@" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sforzo tipico %@" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Typowy wysiłek %@" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Esforço típico %@" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Типичное усилие %@" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "典型消耗 %@" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "典型消耗 %@" } }
+      }
+    },
+    "Typical effort, no data": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Typische Belastung, keine Daten" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Esfuerzo habitual, sin datos" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Effort habituel, aucune donnée" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sforzo tipico, nessun dato" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Typowy wysiłek, brak danych" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Esforço típico, sem dados" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Типичное усилие, нет данных" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "典型消耗，无数据" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "典型消耗，無資料" } }
+      }
+    },
+    "Name the merged session": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Name der zusammengeführten Sitzung" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Nombre de la sesión combinada" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Nom de la séance fusionnée" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Nome della sessione unita" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Nazwa scalonej sesji" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Nome da sessão unida" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Название объединённой сессии" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "合并后会话的名称" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "合併後訓練的名稱" } }
+      }
+    },
+    "These sessions have no sport label yet. Pick one for the merged session.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Diese Sitzungen haben noch keine Sportart. Wähle eine für die zusammengeführte Sitzung." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Estas sesiones aún no tienen deporte. Elige uno para la sesión combinada." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Ces séances n'ont pas encore de sport. Choisis-en un pour la séance fusionnée." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Queste sessioni non hanno ancora uno sport. Scegline uno per la sessione unita." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Te sesje nie mają jeszcze przypisanego sportu. Wybierz go dla scalonej sesji." } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Estas sessões ainda não têm desporto. Escolhe um para a sessão unida." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "У этих сессий пока нет вида спорта. Выберите его для объединённой сессии." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "这些会话尚未设置运动类型。请为合并后的会话选择一个。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "這些訓練尚未設定運動類型。請為合併後的訓練選擇一個。" } }
+      }
+    },
+    "Merge": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zusammenführen" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Combinar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Fusionner" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Unisci" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Scal" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Unir" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Объединить" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "合并" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "合併" } }
+      }
+    },
+    "Merge (%lld)": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zusammenführen (%lld)" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Combinar (%lld)" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Fusionner (%lld)" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Unisci (%lld)" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Scal (%lld)" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Unir (%lld)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Объединить (%lld)" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "合并 (%lld)" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "合併 (%lld)" } }
+      }
+    },
+    "Delete (%lld)": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Löschen (%lld)" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Eliminar (%lld)" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Supprimer (%lld)" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Elimina (%lld)" } },
+        "pl": { "stringUnit": { "state": "translated", "value": "Usuń (%lld)" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Eliminar (%lld)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Удалить (%lld)" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "删除 (%lld)" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "刪除 (%lld)" } }
+      }
+    },
+    "%@. Imported, can't be merged.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "%@. Importiert, kann nicht zusammengeführt werden." } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@. Importado, no se puede combinar." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%@. Importé, ne peut pas être fusionné." } },
+        "it": { "stringUnit": { "state": "translated", "value": "%@. Importato, non può essere unito." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "%@. Zaimportowano, nie można scalić." } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "%@. Importado, não pode ser unido." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@. Импортировано, объединить нельзя." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%@。已导入，无法合并。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@。已匯入，無法合併。" } }
+      }
+    },
+    "%@. Selected.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "%@. Ausgewählt." } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@. Seleccionado." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%@. Sélectionné." } },
+        "it": { "stringUnit": { "state": "translated", "value": "%@. Selezionato." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "%@. Wybrano." } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "%@. Selecionado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@. Выбрано." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%@。已选择。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@。已選擇。" } }
+      }
+    },
+    "%@. Not selected.": {
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "%@. Nicht ausgewählt." } },
+        "es": { "stringUnit": { "state": "translated", "value": "%@. No seleccionado." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "%@. Non sélectionné." } },
+        "it": { "stringUnit": { "state": "translated", "value": "%@. Non selezionato." } },
+        "pl": { "stringUnit": { "state": "translated", "value": "%@. Nie wybrano." } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "%@. Não selecionado." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "%@. Не выбрано." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "%@。未选择。" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "%@。未選擇。" } }
+      }
+    },
     "Last 13 weeks": {
       "localizations": {
         "de": {
