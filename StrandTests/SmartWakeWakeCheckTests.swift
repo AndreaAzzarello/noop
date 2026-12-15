@@ -111,6 +111,29 @@ final class SmartWakeWakeCheckTests: XCTestCase {
         XCTAssertEqual(check.evaluate(at: tap.addingTimeInterval(500)), .confirmedAwake(at: tap.addingTimeInterval(150)))
     }
 
+    private func plan(_ kind: SmartWakeWakeCheck.RunKind, max: TimeInterval, switchOn: Bool = true, dayOn: Bool = true)
+        -> SmartWakeWakeCheck.Plan {
+        SmartWakeWakeCheck.plan(runKind: kind, doubleTapAt: tap, maximumWakeTime: tap.addingTimeInterval(max),
+                                switchOn: switchOn, dayEnabled: dayOn)
+    }
+
+    func testPlanAtMaximumTimeSchedulesSevenMinutesAfterTap() {
+        XCTAssertEqual(plan(.maximumTime, max: -24), .schedule(at: tap.addingTimeInterval(7 * 60)))
+    }
+
+    func testPlanSkipsWhenSwitchOrDayIsOff() {
+        XCTAssertEqual(plan(.maximumTime, max: -24, switchOn: false), .skip(.switchOff))
+        XCTAssertEqual(plan(.maximumTime, max: -24, dayOn: false), .skip(.dayOff))
+        XCTAssertEqual(plan(.early, max: 20 * 60, switchOn: false), .skip(.switchOff))
+    }
+
+    func testPlanEarlyKeepsTheMaximumGuard() {
+        XCTAssertEqual(plan(.early, max: 20 * 60), .schedule(at: tap.addingTimeInterval(7 * 60)))
+        XCTAssertEqual(plan(.early, max: 9 * 60 - 1), .skip(.tooCloseToMaximum))
+        // An insistent early run can repeat past the maximum: a tap after it still never schedules.
+        XCTAssertEqual(plan(.early, max: -60), .skip(.tooCloseToMaximum))
+    }
+
     func testNoRingWithinTwoMinutesOfMaximum() {
         // tap + 7 min <= max - 2 min  <=>  max >= tap + 9 min.
         XCTAssertTrue(SmartWakeWakeCheck.shouldSchedule(doubleTapAt: tap, maximumWakeTime: tap.addingTimeInterval(9 * 60)))

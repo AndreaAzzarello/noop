@@ -23,10 +23,11 @@ enum SmartWakeLiveWiring {
         guard var check = activeWakeCheck else { return }
         let outcome = check.ingest(bpm: bpm, at: timestamp, now: Date())
         activeWakeCheck = outcome == .waiting ? check : nil
-        handleWakeCheck(outcome, maximumWakeTime: check.maximumWakeTime)
+        handleWakeCheck(outcome, maximumWakeTime: check.maximumWakeTime, runKind: check.runKind)
     }
 
-    private static func handleWakeCheck(_ outcome: SmartWakeWakeCheck.Outcome, maximumWakeTime: Date) {
+    private static func handleWakeCheck(_ outcome: SmartWakeWakeCheck.Outcome, maximumWakeTime: Date,
+                                        runKind: SmartWakeWakeCheck.RunKind) {
         switch outcome {
         case .waiting:
             return
@@ -34,7 +35,11 @@ enum SmartWakeLiveWiring {
             SmartWakeDiagnostics.record("wake check: awake confirmed (sustained rise of at least +\(Int(SmartWakeWakeCheck.Configuration.standard.riseThresholdBPM)) bpm over the sleep baseline); confirmation alarm cancelled")
             #if canImport(AlarmKit)
             if #available(iOS 26.0, *) {
-                Task { await SmartWakeAlarmScheduler.shared.confirmEarlyWakeFromStrap(maximumWakeTime: maximumWakeTime) }
+                Task {
+                    // At the maximum time nothing was moved: proof of wakefulness only withdraws the one-shot.
+                    if runKind == .maximumTime { await SmartWakeAlarmScheduler.shared.cancelWakeCheckAlarm() }
+                    else { await SmartWakeAlarmScheduler.shared.confirmEarlyWakeFromStrap(maximumWakeTime: maximumWakeTime) }
+                }
             }
             #endif
         case .deadlinePassed:
@@ -124,9 +129,10 @@ enum SmartWakeLiveWiring {
 
         // After a double tap with "Wake confirmation" on, the pure check watches the heart rate until the confirmation
         // alarm is due. The baseline is the engine's own pre-window median; without one nothing can be confirmed.
-        strapAlarm.onWakeCheckStarted = { [weak controller] tapAt, maximumWakeTime in
+        strapAlarm.onWakeCheckStarted = { [weak controller] tapAt, maximumWakeTime, runKind in
             let baseline = controller?.sleepBaselineMedian(for: maximumWakeTime)
-            let check = SmartWakeWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, sleepBaselineBPM: baseline)
+            let check = SmartWakeWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, sleepBaselineBPM: baseline,
+                                           runKind: runKind)
             activeWakeCheck = check
             SmartWakeDiagnostics.record("wake check: started, confirmation alarm in \(Int(check.configuration.delay / 60)) min, baseline \(baseline == nil ? "unavailable" : "known")")
             // A silent strap sends no samples: report the deadline once even then (no action, the alarm rings by itself).
@@ -134,7 +140,7 @@ enum SmartWakeLiveWiring {
                 try? await Task.sleep(nanoseconds: UInt64((check.configuration.delay + 1) * 1_000_000_000))
                 guard var pending = activeWakeCheck, pending.doubleTapAt == tapAt else { return }
                 let outcome = pending.evaluate(at: Date())
-                if outcome != .waiting { activeWakeCheck = nil; handleWakeCheck(outcome, maximumWakeTime: maximumWakeTime) }
+                if outcome != .waiting { activeWakeCheck = nil; handleWakeCheck(outcome, maximumWakeTime: maximumWakeTime, runKind: runKind) }
             }
         }
 

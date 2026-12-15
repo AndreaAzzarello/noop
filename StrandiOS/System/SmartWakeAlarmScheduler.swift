@@ -591,13 +591,15 @@ final class SmartWakeAlarmScheduler {
     /// alarm is armed; false leaves backup and maximum alarm exactly as they were (at worst they ring).
     @discardableResult
     func beginWakeCheck(doubleTapAt: Date, maximumWakeTime: Date,
+                        runKind: SmartWakeWakeCheck.RunKind = .early,
                         delay: TimeInterval = SmartWakeWakeCheck.Configuration.standard.delay) async -> Bool {
         await serialized {
-            await self.performBeginWakeCheck(doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime, delay: delay)
+            await self.performBeginWakeCheck(doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime, runKind: runKind, delay: delay)
         }
     }
 
-    private func performBeginWakeCheck(doubleTapAt: Date, maximumWakeTime: Date, delay: TimeInterval) async -> Bool {
+    private func performBeginWakeCheck(doubleTapAt: Date, maximumWakeTime: Date,
+                                       runKind: SmartWakeWakeCheck.RunKind, delay: TimeInterval) async -> Bool {
         guard defaults.bool(forKey: enabledKey), manager.authorizationState == .authorized else {
             log("wake check: skipped, Smart Wake is off or AlarmKit is not authorized")
             return false
@@ -605,9 +607,18 @@ final class SmartWakeAlarmScheduler {
         var configuration = SmartWakeWakeCheck.Configuration.standard
         configuration.delay = delay
         let weekday = Calendar.current.component(.weekday, from: maximumWakeTime)
-        guard SmartWakeWakeCheck.shouldSchedule(doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime,
-                                                configuration: configuration) else {
-            log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
+        let kindLabel = runKind == .early ? "early wake" : "maximum time"
+        let plan = SmartWakeWakeCheck.plan(
+            runKind: runKind, doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime,
+            switchOn: defaults.bool(forKey: SmartWakeStrapAlarm.confirmWakeKey),
+            dayEnabled: loadSchedule()?.isEnabled(onWeekday: weekday) == true,
+            configuration: configuration)
+        guard case .schedule = plan else {
+            if case .skip(.tooCloseToMaximum) = plan {
+                log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
+            } else if case let .skip(reason) = plan {
+                log("wake check: skipped (\(reason.rawValue), \(kindLabel)) for weekday \(weekday)")
+            }
             return false
         }
         guard activeFallbackID(for: weekday) != nil else {
@@ -622,7 +633,8 @@ final class SmartWakeAlarmScheduler {
         let alarmConfiguration = Self.alarmConfiguration(
             schedule: .fixed(alertDate),
             title: SmartWakeAlarmTitle.early(at: alertDate),
-            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: true)
+            // At the maximum time today's occurrence has passed and the weekly fallback was never moved: restore, never skip.
+            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: runKind == .early)
         )
         let previousID = defaults.string(forKey: earlyAlarmIDKey)
         let previousWeekday = defaults.object(forKey: earlyAlarmWeekdayKey)
@@ -653,8 +665,28 @@ final class SmartWakeAlarmScheduler {
         if let previousID, let backupID = UUID(uuidString: previousID), backupID != confirmID {
             try? manager.cancel(id: backupID)
         }
-        log("wake check: confirmation alarm scheduled for \(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now; weekday \(weekday) maximum alarm kept")
+        let alertClock = DateFormatter()
+        alertClock.dateFormat = "HH:mm:ss"
+        log("wake check: confirmation alarm scheduled for \(alertClock.string(from: alertDate)) (\(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now, \(kindLabel)); weekday \(weekday)\(runKind == .early ? " maximum alarm kept" : "")")
         return true
+    }
+
+    /// Proof of wakefulness after a wake check at the maximum time: withdraws the pending one-shot only. The weekly
+    /// fallback was never touched there, so nothing is re-armed or skipped. Keys go first so a late `alarmUpdates`
+    /// delivery cannot read the removal as a dismissal.
+    func cancelWakeCheckAlarm() async {
+        await serialized {
+            guard let raw = self.defaults.string(forKey: self.earlyAlarmIDKey), let id = UUID(uuidString: raw) else {
+                self.log("wake check: awake confirmed, no pending confirmation alarm to cancel")
+                return
+            }
+            self.defaults.removeObject(forKey: self.earlyAlarmIDKey)
+            self.defaults.removeObject(forKey: self.earlyAlarmWeekdayKey)
+            self.defaults.removeObject(forKey: self.earlyAlarmScheduledKey)
+            self.defaults.removeObject(forKey: self.earlyKeepsFallbackKey)
+            try? self.manager.cancel(id: id)
+            self.log("wake check: confirmation alarm cancelled; weekly alarm untouched")
+        }
     }
 
     /// Stops NOOP's own alarms that are ringing right now (the user double-tapped the strap). A one-shot early
@@ -856,6 +888,16 @@ final class SmartWakeAlarmScheduler {
 
         for weekday in removeDays.sorted() {
             for id in fallbackIDs(for: weekday) { try? manager.cancel(id: id) }
+            // A one-shot (backup or wake confirmation) waiting for a day that was just switched off must not ring.
+            if defaults.object(forKey: earlyAlarmWeekdayKey) as? Int == weekday,
+               let raw = defaults.string(forKey: earlyAlarmIDKey), let id = UUID(uuidString: raw) {
+                defaults.removeObject(forKey: earlyAlarmIDKey)
+                defaults.removeObject(forKey: earlyAlarmWeekdayKey)
+                defaults.removeObject(forKey: earlyAlarmScheduledKey)
+                defaults.removeObject(forKey: earlyKeepsFallbackKey)
+                try? manager.cancel(id: id)
+                log("weekday \(weekday) removed: pending one-shot alarm cancelled")
+            }
         }
 
         if let firstFailure { throw firstFailure }

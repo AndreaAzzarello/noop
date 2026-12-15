@@ -34,6 +34,8 @@ struct SmartWakeWakeCheck {
     let maximumWakeTime: Date
     let sleepBaselineBPM: Double?
     let configuration: Configuration
+    /// Kind of run the tap ended: at the maximum time nothing was moved, so awake proof only cancels the confirmation.
+    let runKind: RunKind
 
     private var recent: [(timestamp: Date, isElevated: Bool)] = []
     private var seriesStart: Date?
@@ -44,12 +46,14 @@ struct SmartWakeWakeCheck {
         doubleTapAt: Date,
         maximumWakeTime: Date,
         sleepBaselineBPM: Double?,
-        configuration: Configuration = .standard
+        configuration: Configuration = .standard,
+        runKind: RunKind = .early
     ) {
         self.doubleTapAt = doubleTapAt
         self.maximumWakeTime = maximumWakeTime
         self.sleepBaselineBPM = sleepBaselineBPM
         self.configuration = configuration
+        self.runKind = runKind
     }
 
     /// When the confirmation alarm rings.
@@ -64,6 +68,33 @@ struct SmartWakeWakeCheck {
     ) -> Bool {
         let ring = doubleTapAt.addingTimeInterval(configuration.delay)
         return ring <= maximumWakeTime.addingTimeInterval(-configuration.maximumGuard)
+    }
+
+    /// Which kind of run the double tap ended.
+    enum RunKind: Equatable { case early, maximumTime }
+    enum SkipReason: String, Equatable { case switchOff, dayOff, tooCloseToMaximum }
+    enum Plan: Equatable {
+        case schedule(at: Date)
+        case skip(SkipReason)
+    }
+
+    /// The single decision: ring a confirmation alarm after this tap, and when. An early run keeps the
+    /// `shouldSchedule` guard; a run at the maximum time has no later limit, so the tap time alone decides.
+    static func plan(
+        runKind: RunKind,
+        doubleTapAt: Date,
+        maximumWakeTime: Date,
+        switchOn: Bool,
+        dayEnabled: Bool,
+        configuration: Configuration = .standard
+    ) -> Plan {
+        guard switchOn else { return .skip(.switchOff) }
+        guard dayEnabled else { return .skip(.dayOff) }
+        if runKind == .early,
+           !shouldSchedule(doubleTapAt: doubleTapAt, maximumWakeTime: maximumWakeTime, configuration: configuration) {
+            return .skip(.tooCloseToMaximum)
+        }
+        return .schedule(at: doubleTapAt.addingTimeInterval(configuration.delay))
     }
 
     /// Feed one newly received sample at `now`. Once an outcome other than `.waiting` is reached it is

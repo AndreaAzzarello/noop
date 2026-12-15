@@ -44,9 +44,9 @@ final class SmartWakeStrapAlarm {
     /// UserDefaults key of the "Wake confirmation" switch (off by default): after the double tap, a confirmation alarm
     /// replaces the immediate move of the maximum alarm unless the heart rate proves the user is awake.
     static let confirmWakeKey = "smartWake.confirmWake.enabled"
-    /// Called when a wake confirmation alarm was armed after a double tap: (tap time, maximum wake time).
+    /// Called when a wake confirmation alarm was armed after a double tap: (tap time, maximum wake time, run kind).
     /// The wiring then feeds the heart-rate stream to the pure check.
-    var onWakeCheckStarted: ((Date, Date) -> Void)?
+    var onWakeCheckStarted: ((Date, Date, SmartWakeWakeCheck.RunKind) -> Void)?
 
     init(model: AppModel, defaults: UserDefaults = .standard) {
         self.model = model
@@ -194,7 +194,8 @@ final class SmartWakeStrapAlarm {
         runIsTest = false
         runIsEarly = false
 
-        if reason == .doubleTap { stopPhoneAndConfirm(maximumWakeTime: wasEarly ? maximumWakeTime : nil) }
+        // A test run never schedules a confirmation (its stale maximum time must not leak in).
+        if reason == .doubleTap { stopPhoneAndConfirm(maximumWakeTime: wasTest ? nil : maximumWakeTime, isEarly: wasEarly) }
 
         if wasTest {
             SmartWakeDiagnostics.record("strap alarm test ended (\(reason == .doubleTap ? "double tap stopped it" : "no double tap")); normal alarm restored")
@@ -208,7 +209,7 @@ final class SmartWakeStrapAlarm {
 
     /// A double tap stops whatever the iPhone is ringing and, for an early wake, moves the weekday's maximum-time
     /// alarm to next week (the next occurrence is scheduled before today's is removed, so it never passes through zero).
-    private func stopPhoneAndConfirm(maximumWakeTime: Date?) {
+    private func stopPhoneAndConfirm(maximumWakeTime: Date?, isEarly: Bool) {
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
             let tapAt = Date()
@@ -216,17 +217,20 @@ final class SmartWakeStrapAlarm {
             Task {
                 await SmartWakeAlarmScheduler.shared.stopAlertingAlarms()
                 guard let maximumWakeTime else {
-                    SmartWakeDiagnostics.record("wake check: not evaluated, the run was not an early wake (switch \(wakeCheck ? "on" : "off"))")
+                    SmartWakeDiagnostics.record("wake check: not evaluated, the run was the strap test")
                     return
                 }
                 if wakeCheck {
                     // Confirmation alarm instead of moving the maximum alarm: that only happens on proof of wakefulness.
-                    if await SmartWakeAlarmScheduler.shared.beginWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime) {
-                        onWakeCheckStarted?(tapAt, maximumWakeTime)
+                    let kind: SmartWakeWakeCheck.RunKind = isEarly ? .early : .maximumTime
+                    if await SmartWakeAlarmScheduler.shared.beginWakeCheck(
+                        doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, runKind: kind) {
+                        onWakeCheckStarted?(tapAt, maximumWakeTime, kind)
                     }
                 } else {
-                    SmartWakeDiagnostics.record("wake check: skipped, switch off")
-                    await SmartWakeAlarmScheduler.shared.confirmEarlyWakeFromStrap(maximumWakeTime: maximumWakeTime)
+                    SmartWakeDiagnostics.record("wake check: skipped, switch off (\(isEarly ? "early wake" : "maximum time"))")
+                    // At the maximum time nothing was moved, so there is nothing to confirm without the switch.
+                    if isEarly { await SmartWakeAlarmScheduler.shared.confirmEarlyWakeFromStrap(maximumWakeTime: maximumWakeTime) }
                 }
             }
         }

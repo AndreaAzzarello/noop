@@ -3328,6 +3328,24 @@
         }
       }
     },
+    "After the double tap that stops an early or insistent wake-up, if you stay in bed the alarm rings again after 7 minutes" : {
+      "comment" : "Secondary line under the Wake confirmation toggle (replaces the shorter line; covers early and insistent maximum-time wake-ups).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After the double tap that stops an early or insistent wake-up, if you stay in bed the alarm rings again after 7 minutes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo il doppio tap che ferma un risveglio anticipato o insistente, se resti a letto la sveglia suona di nuovo dopo 7 minuti"
+          }
+        }
+      }
+    },
     "Your strap vibrates in your lightest sleep before the set time; double tap to stop it, or the iPhone rings." : {
       "comment" : "Secondary line under the Smart Wake toggle.",
       "extractionState" : "manual",
