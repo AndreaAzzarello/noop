@@ -401,7 +401,7 @@ Known limits:
 
 - The reminder follows the app: the span is stored after an offload and its re-score, so a day without a sync keeps the last span. The 15-minute re-score tick (without an offload) and a re-score deferred to a background task do not update the reminder until the next offload refresh.
 - With per-day wake overrides, all seven weekday triggers carry today's span.
-- The reminder's wake time (`windDown.wakeMinutes` and its per-day overrides) is not the card's (the next alarm's latest time); this predates G02 and is unchanged, so the reminder and the card's bedtime can still differ by that gap.
+- The reminder's wake time (`windDown.wakeMinutes` and its per-day overrides) is not the card's (the next alarm's latest time); this predates G02 and is unchanged, so the reminder and the card's bedtime can still differ by that gap. G02b closes the gap while the switch and Smart Wake are both on; with Smart Wake off the limit stands.
 - With the switch on, the Night card compares last night with the personal base, while `PastNightSummaryCard` still uses the stored 480.
 - The Night card reads 15 calendar days of sessions to credit naps; if the 14 usable nights span more days because of gaps, older naps are not credited and the debt can exceed the Sleep tab's.
 - `SleepModel.sleepNeedMin` (the descriptive need behind the "hours vs needed" tile) is out of scope and unchanged. The personal base passes `age: nil`, as the debt surfaces do; the scoring engine passes the profile age, so the two differ only under 18.
@@ -437,11 +437,35 @@ Steps: neither Today had tiers. Classic has no bar; Liquid filled its bar agains
 
 Experimental section: Settings > Advanced > a card "Experimental" (heading with the header trait) with one sentence ("Estimates and trials: they can change, and they never feed Effort or any score.") and the two fork switches, G14 Movement and G02 adaptive sleep need, as rows. The switches, their `UserDefaults` keys (`noop.fork.workoutMovement`, `noop.fork.adaptiveSleepNeed`) and defaults are unchanged, and G02 keeps its `@State` and the `TonightSleepNeed.setEnabled` race guard. The two "Experimental · ..." title keys are gone from `Fork.xcstrings`. The upstream experimental cards (Liquid Today, Live Sessions, Blood Oxygen with its Oura / 5-MG condition, Oura all-day heart rate with its Oura condition, Sleep staging, Diagnostics) stay where they were, below the new card, with their conditions unchanged. The sentence about scores covers only the two rows inside the card; the upstream cards keep their own text. G20's auto-detection sensitivity is not experimental and stays in the Features card.
 
-Bedtime banner: the "Tonight in bed by ..." line of the compact Night card is unchanged and already uses the G02 plan. Its figures agree with the reminder: with a 550-minute in-bed span (need plus the 15-minute falling-asleep margin) and a 07:20 wake, the banner reads 22:10 and the reminder 21:40, 30 minutes earlier because of the lead. The "6h 56m" in the banner is last night's sleep, not a need. What was wrong is the Smart Alarm caption under "Your usual wake time", which still used the stored need: `SleepNeedPlan.nudgeLeadCaption` keeps the old text exactly with the switch off (for every lead) and states need plus lead with it on. Known limit, unchanged: the banner's wake time is the next alarm's latest time, the reminder's is `windDown.wakeMinutes` (and its per-day overrides), so the two can differ by that gap.
+Bedtime banner: the "Tonight in bed by ..." line of the compact Night card is unchanged and already uses the G02 plan. Its figures agree with the reminder: with a 550-minute in-bed span (need plus the 15-minute falling-asleep margin) and a 07:20 wake, the banner reads 22:10 and the reminder 21:40, 30 minutes earlier because of the lead. The "6h 56m" in the banner is last night's sleep, not a need. What was wrong is the Smart Alarm caption under "Your usual wake time", which still used the stored need: `SleepNeedPlan.nudgeLeadCaption` keeps the old text exactly with the switch off (for every lead) and states need plus lead with it on. Known limit, unchanged: the banner's wake time is the next alarm's latest time, the reminder's is `windDown.wakeMinutes` (and its per-day overrides), so the two can differ by that gap; since G02b this holds only with Smart Wake off.
 
 Known limit, from G02: with the adaptive sleep need off, the two Smart Alarm captions can say different things. `SmartAlarmView:145` ("A calm nudge ... before your usual wake time.") adds the lead to the need, while `:393` ("The nudge fires ... before this.") keeps its old form, the need's whole hours and the lead's minutes as typed. With a 90-minute lead they read "9h 30m" and "8h 90m". The rule "identical with the switch off" keeps `:393` as it was; with the switch on both state the real gap.
 
 Parity: no Kotlin twin, nothing persisted, no data-model change.
+
+## G02b: the evening reminder follows Smart Wake
+
+With the adaptive switch on AND Smart Wake on, the reminder counts back from each weekday's Smart Wake maximum time, the same base the Night card and the Today banner use, instead of `windDown.wakeMinutes`. The card said "in bed by 01:40" for a 10:00 maximum while the reminder said 22:30 for the usual 07:20; both now resolve from the maximum. Smart Wake behaviour (alarm, confirmation, slots A/B) is untouched: it is only a source of the wake time.
+
+The gate is `WindDownNudge.g02bActive`: switch on and the maxima present. With either off, every reader returns exactly what it did before: the single daily trigger (or the per-day fan-out when overrides exist), the same minutes and day shifts, the same strings and string keys. With the gate on the reminder fans out to the seven weekday triggers (the existing #1863 ids), each at its own day's maximum minus the need and the lead. A weekday without a Smart Wake alarm keeps today's base (the day's override, else `windDown.wakeMinutes`); the reminder is not dropped, so the set of scheduled notifications does not change.
+
+Upstream files touched (every added line marked `// fork: G02b`):
+
+| File | Change |
+|---|---|
+| `Strand/System/WindDownNudge.swift` | +104/-3: in-memory `smartWakeMaxima` (weekday → maximum minute, nil with Smart Wake off), `g02bActive`, the pure `nudgeWakeMinutes(weekday:adaptive:maxima:fallback:)` and its funnel `nudgeWakeMinutes(forWeekday:)` read by both `nudgeMinuteOfDay(forWeekday:)` and `nudgeDayShift(forWeekday:)`, `setSmartWakeMaxima` (re-arms only when the resolved maxima change; posts `smartWakeMaximaChanged` whenever they change), pure `nextNudge` and `nudgeReadout`; `schedule()` fans out when `hasPerDayOverrides \|\| g02bActive` |
+| `StrandiOS/System/SmartWakeLiveWiring.swift` | +4: `refreshSchedule(from:)`, the one place the schedule is built, hands the active days' maxima to `setSmartWakeMaxima` |
+| `Strand/Data/BehaviorStore.swift` | +1/-1: `smartWakeEnabled`'s `didSet` clears the maxima when Smart Wake turns off, on every path that switches it off (the toggle, a refused authorisation) |
+| `Strand/Screens/SmartAlarmView.swift` | +40/-9: one `readout` (`WindDownNudge.nudgeReadout()`, re-read when `smartWakeMaximaChanged` bumps a state counter) feeds the "Wind down" time, "You'll be reminded around" and, when the next reminder counts back from a maximum, the figure beside it (a second `heroTime` labelled "Smart Wake max" in an `if/else`; the "Usual wake" line is untouched) and three captions from `Fork.xcstrings`; `heroTime` takes an optional `tableName` (nil = as before) |
+| `Strand/Resources/Fork.xcstrings` | +48: four new keys (en source, it), none renamed |
+
+Storage: none. The maxima live in memory and are rebuilt by every Smart Wake schedule refresh, including the one at launch; no `UserDefaults` key is added and no default changes. Tests: `StrandTests/WindDownNudgeG02bTests`.
+
+Known limits:
+
+- Smart Alarm's captions read the next reminder, so on a day without a Smart Wake alarm they keep today's wording while the time may belong to another weekday's base.
+- The Night card still names "in bed by" for the next alarm even when it is days away (`recommendedBedtime` only checks that the time is ahead); the reminder works per weekday and does not inherit this.
+- Android has no twin: out of scope.
 
 ## Polish 2: Workouts screen labels
 
