@@ -42,6 +42,107 @@ enum WindDownNudge {
         return min(max(tonight, SleepNeedPlan.minimumNeedMin), SleepNeedPlan.maximumNeedMin + SleepNeedPlan.fallingAsleepMarginMin)
     }
 
+    // MARK: - fork: G02b — the wake base follows Smart Wake
+
+    /// fork: G02b. Weekday (1=Sun…7=Sat) → Smart Wake maximum wake time (minutes since midnight) of the alarm that rings that
+    /// day. nil with Smart Wake off (and always on macOS); a weekday without an alarm has no entry. In memory only, set by
+    /// `setSmartWakeMaxima` from the debounced Smart Wake commit; no stored key, no default.
+    private(set) static var smartWakeMaxima: [Int: Int]?
+
+    /// fork: G02b. Posted when the stored maxima change, so Smart Alarm re-reads what the reminder says.
+    static let smartWakeMaximaChanged = Notification.Name("noop.fork.g02b.smartWakeMaximaChanged")
+
+    private static var adaptiveOn: Bool { UserDefaults.standard.bool(forKey: TonightSleepNeed.enabledKey) }
+
+    /// fork: G02b. The one gate: the adaptive switch is on AND Smart Wake supplied its maxima. Off, every reader below
+    /// returns exactly what it returned before G02b.
+    static var g02bActive: Bool { adaptiveOn && smartWakeMaxima != nil }
+
+    /// fork: G02b. The wake minute the reminder for `weekday` is derived from: that day's Smart Wake maximum while the gate
+    /// is on and the day has an alarm, else `fallback` (the day's override, else the usual wake time).
+    static func nudgeWakeMinutes(weekday: Int, adaptive: Bool, maxima: [Int: Int]?, fallback: Int) -> Int {
+        guard adaptive, let maxima, let max = maxima[weekday] else { return fallback }
+        return max
+    }
+
+    /// fork: G02b. The single funnel `nudgeMinuteOfDay(forWeekday:)` and `nudgeDayShift(forWeekday:)` both read, so the
+    /// minute and the day it is pinned to (#1863) can never come from two different bases.
+    static func nudgeWakeMinutes(forWeekday weekday: Int) -> Int {
+        nudgeWakeMinutes(weekday: weekday, adaptive: adaptiveOn, maxima: smartWakeMaxima,
+                         fallback: wakeMinutes(forWeekday: weekday))
+    }
+
+    /// fork: G02b. Stores the maxima and re-arms the reminder only when what it resolves to changed: the last
+    /// maxima that counted (adaptive off → none) differ from the new ones. A foreground that re-commits the same schedule
+    /// re-adds nothing, and `schedule()` never calls back into the Smart Wake commit, so there is no loop.
+    static func setSmartWakeMaxima(_ new: [Int: Int]?, adaptive: Bool? = nil, reschedule: (() -> Void)? = nil) {
+        let on = adaptive ?? adaptiveOn
+        let before = on ? smartWakeMaxima : nil
+        let changed = smartWakeMaxima != new
+        smartWakeMaxima = new
+        // The debounced Smart Wake commit changes this static after the screen last rendered: tell it to read again.
+        if changed { NotificationCenter.default.post(name: smartWakeMaximaChanged, object: nil) }
+        if before != (on ? new : nil) { (reschedule ?? { rescheduleIfEnabled() })() }
+    }
+
+    /// fork: G02b. The first of the seven per-weekday reminders that fires after `now`, with the wake it precedes.
+    /// Pure: the caller passes the clock, the calendar and every figure.
+    struct NextNudge: Equatable {
+        let fire: Date
+        let wakeWeekday: Int
+        let wakeMinute: Int
+    }
+
+    static func nextNudge(after now: Date, calendar: Calendar, need: Int, lead: Int, wake: (Int) -> Int) -> NextNudge? {
+        let day = 24 * 60
+        let start = calendar.startOfDay(for: now)
+        var best: NextNudge?
+        for weekday in 1...7 {
+            let wakeMinute = wake(weekday)
+            let raw = wakeMinute - need - lead
+            let minute = ((raw % day) + day) % day
+            let shift = raw < 0 ? -(((-raw - 1) / day) + 1) : raw / day
+            let triggerWeekday = shiftedWeekday(weekday: weekday, by: shift)
+            for offset in 0...7 {
+                guard let d = calendar.date(byAdding: .day, value: offset, to: start),
+                      calendar.component(.weekday, from: d) == triggerWeekday,
+                      let fire = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: d),
+                      fire > now else { continue }
+                if best == nil || fire < best!.fire { best = NextNudge(fire: fire, wakeWeekday: weekday, wakeMinute: wakeMinute) }
+                break
+            }
+        }
+        return best
+    }
+
+    /// fork: G02b. What Smart Alarm states about the reminder: its time, the wake time it counts back from, and whether
+    /// that wake is a Smart Wake maximum. Gate off: `todayNudgeMinute` and `todayWake` unchanged, `smartWake` false.
+    struct Readout: Equatable {
+        let nudgeMinute: Int
+        let wakeMinute: Int
+        let smartWake: Bool
+    }
+
+    /// Every figure is injectable for the tests; nil reads the live one.
+    static func nudgeReadout(now: Date = Date(), calendar: Calendar = .current, adaptive: Bool? = nil,
+                             maxima: [Int: Int]?? = nil, need: Int? = nil, lead: Int? = nil,
+                             todayNudgeMinute: Int? = nil, todayWake: Int? = nil,
+                             wakeFor: ((Int) -> Int)? = nil) -> Readout {
+        let off = Readout(nudgeMinute: todayNudgeMinute ?? nudgeMinuteOfDay(), wakeMinute: todayWake ?? wakeMinutes, smartWake: false)
+        let maxima = maxima ?? smartWakeMaxima
+        guard adaptive ?? adaptiveOn, let maxima else { return off }
+        let overrides = perDayWakeOverrides   // decoded once, not once per weekday
+        let usual = wakeMinutes
+        let wakeFor = wakeFor ?? { overrides[$0] ?? usual }
+        let next = nextNudge(after: now, calendar: calendar, need: need ?? effectiveNeedMinutes(), lead: lead ?? leadMinutes) {
+            nudgeWakeMinutes(weekday: $0, adaptive: true, maxima: maxima, fallback: wakeFor($0))
+        }
+        guard let next else { return off }
+        let c = calendar.dateComponents([.hour, .minute], from: next.fire)
+        return Readout(nudgeMinute: (c.hour ?? 0) * 60 + (c.minute ?? 0), wakeMinute: next.wakeMinute,
+                       smartWake: maxima[next.wakeWeekday] != nil)
+    }
+
     /// fork: G02. Re-arms the evening reminder after the effective need changed; a no-op while the reminder is off.
     static func rescheduleIfEnabled() { if isEnabled { schedule() } }
 
@@ -101,7 +202,7 @@ enum WindDownNudge {
     /// The nudge minute-of-day for a given weekday — that day's wake (override or default) minus sleep need
     /// minus lead, wrapped into [0, 1440). Pure; mirrors `nudgeMinuteOfDay()` per-day. (PR#554)
     static func nudgeMinuteOfDay(forWeekday weekday: Int) -> Int {
-        let raw = wakeMinutes(forWeekday: weekday) - effectiveNeedMinutes() - leadMinutes   // fork: G02
+        let raw = nudgeWakeMinutes(forWeekday: weekday) - effectiveNeedMinutes() - leadMinutes   // fork: G02, G02b
         let day = 24 * 60
         return ((raw % day) + day) % day
     }
@@ -114,7 +215,7 @@ enum WindDownNudge {
     /// `raw` is always in [-780, 1139] given the clamped inputs (wake ≤ 1439, sleepNeed ≥ 300, lead ≤ 120),
     /// so the shift is always 0 or -1 — but the formula is general floor-division for safety.
     static func nudgeDayShift(forWeekday weekday: Int) -> Int {
-        let raw = wakeMinutes(forWeekday: weekday) - effectiveNeedMinutes() - leadMinutes   // fork: G02
+        let raw = nudgeWakeMinutes(forWeekday: weekday) - effectiveNeedMinutes() - leadMinutes   // fork: G02, G02b
         let day = 24 * 60
         // Floor division (Swift's `/` truncates toward zero, so adjust for negatives).
         return raw < 0 ? -(((-raw - 1) / day) + 1) : raw / day
@@ -219,7 +320,7 @@ enum WindDownNudge {
 
         // PR#554 — with per-day overrides set, fan out to seven weekday-pinned triggers each at that day's
         // own nudge time; with none, keep the single daily trigger (identical to the pre-#554 behaviour).
-        if hasPerDayOverrides {
+        if hasPerDayOverrides || g02bActive {   // fork: G02b
             for weekday in 1...7 {
                 let minute = nudgeMinuteOfDay(forWeekday: weekday)
                 // #1863 — an early wake (e.g. 03:30) wraps the nudge minute to the previous evening
