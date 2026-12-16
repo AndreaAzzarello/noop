@@ -126,6 +126,43 @@ final class WindDownNudgeG02bTests: XCTestCase {
         XCTAssertFalse(src.contains("WindDownNudge.nudgeMinuteOfDay()"), "the card must not state a second, Smart-Wake-blind time")
     }
 
+    // MARK: State right after launch, no alarm edited
+
+    /// What `SmartWakeLiveWiring.refreshSchedule` leaves behind at launch (one call, no debounce, no edit): with the adaptive
+    /// switch on the gate is true and the readout names the next day's maximum. Thursday 07:40 (460) is the only alarm.
+    func testGateAndReadoutRightAfterLaunchWithoutAnyEdit() {
+        let key = TonightSleepNeed.enabledKey
+        let previous = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(true, forKey: key)
+        defer { if let previous { UserDefaults.standard.set(previous, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+        XCTAssertFalse(WindDownNudge.g02bActive, "no maxima before the launch wiring ran")
+        WindDownNudge.setSmartWakeMaxima([5: 460], adaptive: true) {}
+        XCTAssertTrue(WindDownNudge.g02bActive)
+        // Wednesday 2027-01-13 12:00: Thursday's reminder is the next one, 460 − 500 − 30 wraps to 22:50 the evening before.
+        func read(_ day: Int) -> WindDownNudge.Readout {
+            WindDownNudge.nudgeReadout(now: at(day: day, 12), calendar: cal, need: 500, lead: 30, wakeFor: { _ in 1000 })
+        }
+        XCTAssertEqual(read(13), WindDownNudge.Readout(nudgeMinute: 1370, wakeMinute: 460, smartWake: true))
+        XCTAssertFalse(read(14).smartWake, "from Thursday noon the next wake is a day without an alarm: usual base, no Smart Wake label")
+    }
+
+    /// The launch path itself is iOS-only, so StrandTests reads its source: the app entry installs the wiring, and the
+    /// wiring's `refreshSchedule` (run by `install`) is what stores the maxima.
+    func testLaunchWiringStoresTheMaximaBeforeAnyScreen() throws {
+        func source(_ path: String) throws -> String {
+            var dir = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent()
+            for _ in 0..<4 {
+                if let s = try? String(contentsOf: dir.appendingPathComponent(path), encoding: .utf8) { return s }
+                dir = dir.deletingLastPathComponent()
+            }
+            return try XCTUnwrap(nil, "\(path) not reachable")   // not a skip: a skip would be green
+        }
+        XCTAssertTrue(try source("StrandiOS/App/StrandiOSApp.swift").contains("SmartWakeLiveWiring.install(model:"))
+        let wiring = try source("StrandiOS/System/SmartWakeLiveWiring.swift")
+        XCTAssertTrue(wiring.contains("WindDownNudge.setSmartWakeMaxima("))
+        XCTAssertTrue(wiring.contains("let controller = SmartWakeLiveController(schedule: refreshSchedule(from: model.behavior)"))
+    }
+
     // MARK: Card and reminder agree
 
     func testReminderIsTheCardsBedtimeMinusTheLead() {
