@@ -32,6 +32,10 @@ struct SmartWakeAlarmsScreen: View {
     @State private var smartWakeFailure: String?
     @State private var windDownOn = WindDownNudge.isEnabled
     @State private var usualWake = WindDownNudge.wakeMinutes
+    /// fork: G02b. Bumped when the Smart Wake maxima change after this screen rendered (the commit is debounced), so `readout` is read again.
+    @State private var maximaTick = 0
+    /// fork: G02b. The reminder's time and the wake it counts back from, from the one resolver Smart Alarm uses.
+    private var readout: WindDownNudge.Readout { _ = maximaTick; return WindDownNudge.nudgeReadout() }
     @State private var showNotifDeniedAlert = false
     @AppStorage("alarm.rejectStreak") private var alarmRejectStreak = 0
     @AppStorage(SmartWakeStrapAlarm.confirmWakeKey) private var confirmWake = false
@@ -66,6 +70,7 @@ struct SmartWakeAlarmsScreen: View {
             healScheduling()
         }
         .onDisappear { SmartWakeCommitDebouncer.shared.flush() }
+        .onReceive(NotificationCenter.default.publisher(for: WindDownNudge.smartWakeMaximaChanged)) { _ in maximaTick += 1 }   // fork: G02b
     }
 
     // MARK: Alarms panel
@@ -212,13 +217,20 @@ struct SmartWakeAlarmsScreen: View {
                     }
                 if windDownOn {
                     HStack {
-                        Text("Your usual wake time").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
-                        Spacer()
-                        DatePicker("", selection: usualWakeBinding, displayedComponents: .hourAndMinute)
-                            .labelsHidden()
-                            .accessibilityLabel("Your usual wake time")
+                        if readout.smartWake {   // fork: G02b. The wake is a Smart Wake maximum, edited in the list above
+                            ForkCopy.text("Smart Wake max").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                            Spacer()
+                            Text(verbatim: Self.timeLabel(readout.wakeMinute))
+                                .font(StrandFont.number(18)).foregroundStyle(StrandPalette.restBright)
+                        } else {
+                            Text("Your usual wake time").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                            Spacer()
+                            DatePicker("", selection: usualWakeBinding, displayedComponents: .hourAndMinute)
+                                .labelsHidden()
+                                .accessibilityLabel("Your usual wake time")
+                        }
                     }
-                    Text("You'll be reminded around \(Self.timeLabel(WindDownNudge.nudgeMinuteOfDay())).")
+                    Text("You'll be reminded around \(Self.timeLabel(readout.nudgeMinute)).")
                         .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
                 }
             }

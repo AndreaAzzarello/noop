@@ -91,6 +91,41 @@ final class WindDownNudgeG02bTests: XCTestCase {
         XCTAssertEqual(posts, 1, "a screen re-reads only when something changed, even with the reminder logic off")
     }
 
+    // MARK: Alarms screen (Smart Wake on)
+
+    func testChangingTheDaysAlarmMovesTheStoredReadout() {
+        // Saturday's alarm 07:20 → 07:40 through the stored maxima (what the list's debounced commit sets); the other days
+        // fall back to 1000, so Friday evening is the first reminder. 440 − 530 wraps to 22:30, 460 − 530 to 22:50.
+        func read() -> WindDownNudge.Readout {
+            WindDownNudge.nudgeReadout(now: at(day: 15, 8), calendar: cal, adaptive: true,
+                                       need: 500, lead: 30, wakeFor: { _ in 1000 })
+        }
+        WindDownNudge.setSmartWakeMaxima([7: 440], adaptive: true) {}
+        XCTAssertEqual(read(), WindDownNudge.Readout(nudgeMinute: 1350, wakeMinute: 440, smartWake: true))
+        var posts = 0
+        let token = NotificationCenter.default.addObserver(forName: WindDownNudge.smartWakeMaximaChanged, object: nil, queue: nil) { _ in posts += 1 }
+        defer { NotificationCenter.default.removeObserver(token) }
+        WindDownNudge.setSmartWakeMaxima([7: 460], adaptive: true) {}
+        XCTAssertEqual(posts, 1, "the open screen is told to read again")
+        XCTAssertEqual(read(), WindDownNudge.Readout(nudgeMinute: 1370, wakeMinute: 460, smartWake: true),
+                       "reminder moved by the same 20 minutes, label still the Smart Wake maximum")
+    }
+
+    /// The Alarms screen shown with Smart Wake on reads the same resolver and refreshes on the same notification.
+    func testAlarmsScreenReadsTheSharedReadout() throws {
+        var dir = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent()
+        var source: String?
+        for _ in 0..<4 where source == nil {
+            let candidate = dir.appendingPathComponent("Strand/Screens/SmartWakeAlarmsScreen.swift")
+            source = try? String(contentsOf: candidate, encoding: .utf8)
+            dir = dir.deletingLastPathComponent()
+        }
+        let src = try XCTUnwrap(source, "SmartWakeAlarmsScreen.swift not reachable")   // not a skip: a skip would be green
+        XCTAssertTrue(src.contains("WindDownNudge.nudgeReadout()"))
+        XCTAssertTrue(src.contains("WindDownNudge.smartWakeMaximaChanged"))
+        XCTAssertFalse(src.contains("WindDownNudge.nudgeMinuteOfDay()"), "the card must not state a second, Smart-Wake-blind time")
+    }
+
     // MARK: Card and reminder agree
 
     func testReminderIsTheCardsBedtimeMinusTheLead() {
