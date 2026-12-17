@@ -1194,12 +1194,31 @@ def catalog_lookup(cat: dict, key: str) -> dict | None:
     return cat.get("strings", {}).get(key)
 
 
+FORK_CATALOG = ROOT / "Strand/Resources/Fork.xcstrings"
+FORK_TABLE_ARG = re.compile(r'(?:tableName|table):\s*"Fork"')
+FORK_TABLE_VALUE = re.compile(r'(?:tableName|table):\s*$')
+
+
+def swift_fork_table_role(text: str, offset: int, literal: str) -> str | None:
+    """Fork-only: `"value"` for the `"Fork"` of a `tableName:`/`table:` argument (not copy), `"fork"` for a
+    literal whose enclosing call names that table (its entry lives in `Fork.xcstrings`), else None."""
+    if literal == "Fork" and FORK_TABLE_VALUE.search(text[max(0, offset - 16):offset]):
+        return "value"
+    after = _skip_swift_string_literal(text, offset)
+    end = _swift_argument_span_end(text, after)
+    while end < len(text) and text[end] == ",":
+        end = _swift_argument_span_end(text, end + 1)
+    return "fork" if FORK_TABLE_ARG.search(text, after, end) else None
+
+
 def scan_ios(read: Reader | None = None) -> tuple[list[tuple[str, int, str]], dict[str, list[str]]]:
     read = read or _disk_read
     hardcoded: list[tuple[str, int, str]] = []  # not in any catalog at all
     lang_gaps: dict[str, list[str]] = {lang: [] for lang in LANGS}
     # Discovered with THIS reader, so a base-ref scan uses the names as they were at that ref.
     custom_calls = swift_custom_call_pattern(swift_localized_key_call_names(read))
+    fork_text = read(FORK_CATALOG)
+    fork_cat = json.loads(fork_text) if fork_text else {"strings": {}}
 
     for dirs, catalog_path in CATALOGS:
         cat_text = read(catalog_path)
@@ -1224,13 +1243,17 @@ def scan_ios(read: Reader | None = None) -> tuple[list[tuple[str, int, str]], di
                     # Preview fixtures are not copy; see `_swift_debug_spans`.
                     if any(lo <= offset < hi for lo, hi in debug_spans):
                         continue
-                    entry = swift_catalog_lookup(cat, literal)
+                    role = swift_fork_table_role(text, offset, literal)
+                    if role == "value":
+                        continue
+                    entry = swift_catalog_lookup(fork_cat if role == "fork" else cat, literal)
                     line_no = text.count("\n", 0, offset) + 1
                     rel = path.relative_to(ROOT).as_posix()
                     if entry is None:
                         hardcoded.append((rel, line_no, literal))
                         continue
-                    if entry.get("shouldTranslate") is False:
+                    # Fork.xcstrings carries en + it only, by design: existence is checked, focus-locale gaps are not.
+                    if role == "fork" or entry.get("shouldTranslate") is False:
                         continue
                     for lang in LANGS:
                         if not _is_translated(entry, lang):

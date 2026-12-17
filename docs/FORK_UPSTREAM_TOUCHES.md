@@ -480,3 +480,9 @@ Left untranslated on purpose: the pure-format keys `%@, %@, %@` (VoiceOver row) 
 The "Last 13 weeks" heatmap (`WorkoutsView.heatmapSection`) appears between the summary tiles and the sport breakdown, only when the Workouts list has at least one session and at least one day of the last 13 weeks has `activeKcalEst` in the daily metrics (`ActivityHeatmap.isEmpty`); otherwise the whole section is hidden.
 
 Parity: no Kotlin twin (iOS/macOS strings catalogue), nothing persisted, no data-model change.
+
+## Test tooling
+
+| File | Total | Reason |
+|---|---|---|
+| `Tools/i18n_audit.py` | +25/-2 | `scan_ios` reads `Strand/Resources/Fork.xcstrings` for literals whose call names `tableName:`/`table: "Fork"` (existence only: that catalogue is en + it by design) and no longer reports the `"Fork"` table value as copy. Self-check: `Tools/test_i18n_fork_table.py` (fork-only). |

@@ -46,5 +46,9 @@ TMPDIR=$(python3 -c 'import os,tempfile;print(os.path.realpath(tempfile.gettempd
 - `tests.test_parity_governance_acceptance` (2 tests): the derived twin map drifted from fork source
   (`fingerprintsCanBeSkipped` has no Kotlin twin). Fixing it needs `parity_ledger --refresh-derived`, which
   rewrites checked-in upstream files, so it is left as is.
+- `python3 Tools/i18n_audit.py --ci fork-main` exits 0. Against `upstream/main` it still exits 1 (33 new
+  literals, down from 367): fork screens and widgets whose copy is absent from every catalogue, among them
+  `ForkEnergyReportCard.swift`, which is missing from `Fork.xcstrings`. Real gaps, left as they are.
+  `Fork.xcstrings` is checked for existence only; it carries en + it, so focus-locale gaps are not gated.
 - `UnescalatedWorkTests.testAwaitingADetachedTaskEscalatesItInstead` is known flaky; it passed in every run
   made for this baseline.
