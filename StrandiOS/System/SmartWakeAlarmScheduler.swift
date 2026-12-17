@@ -1,4 +1,5 @@
 #if os(iOS) && canImport(AlarmKit)
+import ActivityKit
 import AlarmKit
 import AppIntents
 import Foundation
@@ -296,6 +297,13 @@ final class SmartWakeAlarmScheduler {
             let weekdayFallbackIDs = fallbackIDs(for: weekday)
             let fallbackIsPresent = alarms.contains(where: { weekdayFallbackIDs.contains($0.id) })
             if earlyIsPresent {
+                // Evidence only: AlarmKit reports the one-shot as alerting. Whether audio played cannot be observed, and a
+                // suspended app may see this late. Keyed by the one-shot so a backup and a confirmation stay distinct.
+                if let alarm = alarms.first(where: { $0.id == earlyID }), case .alerting = alarm.state {
+                    let prefix = String(raw.prefix(8))
+                    logReconcile("early-alerting-\(prefix)", weekday: weekday,
+                                 "reconcile: one-shot alarm \(prefix) reported alerting by AlarmKit (audio cannot be observed)")
+                }
                 // Recover a crash between scheduling the early alert and cancelling its fallback.
                 if !defaults.bool(forKey: earlyAlarmScheduledKey) { defaults.set(true, forKey: earlyAlarmScheduledKey) }
                 // A backup to the strap vibration leaves the maximum-time fallback in place: a stale alarm list
@@ -671,7 +679,8 @@ final class SmartWakeAlarmScheduler {
         }
         let alertClock = DateFormatter()
         alertClock.dateFormat = "HH:mm:ss"
-        log("wake check: confirmation alarm scheduled for \(alertClock.string(from: alertDate)) (\(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now, \(kindLabel)); weekday \(weekday)\(runKind == .early ? " maximum alarm kept" : "")")
+        let liveActivities = ActivityAuthorizationInfo().areActivitiesEnabled ? "on" : "OFF"
+        log("wake check: confirmation alarm \(confirmID.uuidString.prefix(8)) scheduled for \(alertClock.string(from: alertDate)) (\(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now, \(kindLabel)); weekday \(weekday)\(runKind == .early ? " maximum alarm kept" : ""); live activities \(liveActivities)")
         return true
     }
 

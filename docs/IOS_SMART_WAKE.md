@@ -129,7 +129,15 @@ The same confirmation also follows a double tap that ends an **insistent** run a
   - If removing the superseded slot fails after a re-arm, two alarms sit at the same time until the next reconcile removes the spare (`cancelIdle`).
 - No Kotlin twin: this is the iOS-only Smart Wake strap path.
 
-The diagnostics log gets one line each for start, confirmation and deadline, plus one for every skipped evaluation (`wake check: skipped (<reason>, <run kind>)`, the switch-off, no-fallback and not-authorized cases) and the managed alarm states when a tap stops nothing; no heart-rate values are written. The +12 bpm threshold is a physiological hypothesis (lying awake raises the rate by roughly 5-8 bpm, getting up by more) that is not yet validated: `Tools/SmartWakeReplay --tap <unix ts>` prints the post-tap heart rate and the rule's verdict for a recorded night, and the switch stays off until real nights and a device run confirm the threshold.
+Known limits of the confirmation alarm (17 Dec report: it showed on screen but nothing was heard):
+
+- It is **phone only** by design: `beginWakeCheck` only schedules AlarmKit and never arms the strap firmware alarm, so no "strap alarm armed" line follows it.
+- The double tap that ended the early run already skipped this morning's firmware vibration (`onEarlyWakeConfirmed`, with "Vibrate the strap too" on), whether or not Wake confirmation is on. Once the confirmation is dismissed, the maximum alarm is moved to next week as well (`reconcile: early alarm … was dismissed`), so nothing from NOOP can ring again that morning.
+- Its configuration is the one every Smart Wake alarm uses (`alarmConfiguration`: `sound: .default`); the code has no silent or delayed variant. A silent alert is a device state: Live Activities off for NOOP (the Smart Wake card warns about it), or an OS volume reduction while the phone is unlocked and looked at (a hypothesis, not confirmed).
+- The app cannot observe audio. The log can only say that AlarmKit reported the one-shot as `alerting`; `alarmUpdates` may arrive late while the app is suspended, so a missing line does not prove silence. The same line serves the backup and the confirmation; the ID prefix tells them apart.
+- To retest: Live Activities on for NOOP, Diagnostics test alarm with the silent switch on and the phone locked and untouched, then once unlocked while looking at it.
+
+The diagnostics log gets one line each for start, confirmation (with the alarm's ID prefix and `live activities on/OFF`) and deadline ("is due": whether it rings is up to AlarmKit), a `reconcile: one-shot alarm <id> reported alerting by AlarmKit` line once per one-shot, plus one for every skipped evaluation (`wake check: skipped (<reason>, <run kind>)`, the switch-off, no-fallback and not-authorized cases) and the managed alarm states when a tap stops nothing; no heart-rate values are written. The +12 bpm threshold is a physiological hypothesis (lying awake raises the rate by roughly 5-8 bpm, getting up by more) that is not yet validated: `Tools/SmartWakeReplay --tap <unix ts>` prints the post-tap heart rate and the rule's verdict for a recorded night, and the switch stays off until real nights and a device run confirm the threshold.
 
 ## WHOOP firmware alarm after an early wake
 

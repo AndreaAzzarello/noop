@@ -43,7 +43,7 @@ enum SmartWakeLiveWiring {
             }
             #endif
         case .deadlinePassed:
-            SmartWakeDiagnostics.record("wake check: no proof of wakefulness before the deadline; the confirmation alarm rings")
+            SmartWakeDiagnostics.record("wake check: no proof of wakefulness before the deadline; the confirmation alarm is due (AlarmKit alone decides whether it rings)")
         }
     }
 
