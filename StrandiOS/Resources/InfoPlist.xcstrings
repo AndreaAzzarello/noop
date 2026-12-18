@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Location permission prompt. Keep the English text identical to the value in project.yml.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP registra il tuo percorso durante un allenamento all'aperto per mostrare distanza, passo e mappa, e continua a registrare a schermo spento. Il percorso resta sul tuo dispositivo. Non esce da qui."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

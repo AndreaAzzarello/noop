@@ -13,5 +13,19 @@ final class ForkExperimentalKeysTests: XCTestCase {
         XCTAssertEqual(PuffinExperiment.experimentalSleepV2Key, "noopExperimentalSleepV2")
         XCTAssertEqual(PuffinExperiment.motionAwareWakeKey, "noopMotionAwareWake")
         XCTAssertEqual(RhythmConsent.enabledKey, "noopRhythmScreening")
+        XCTAssertEqual(ForkGpsRoute.recordingKey, "noop.fork.gpsRouteRecording")
+    }
+
+    /// Absent means on: that is what upstream did before the switch existed.
+    func testGpsRouteSwitchDefaultsOnAndGatesDistanceSportsOnly() {
+        let suite = "ForkGpsRoute.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: suite)!
+        defer { d.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(ForkGpsRoute.recordingEnabled(d))
+        XCTAssertTrue(ForkGpsRoute.shouldRecord(sport: "Running", defaults: d))
+        XCTAssertFalse(ForkGpsRoute.shouldRecord(sport: "Yoga", defaults: d))
+        d.set(false, forKey: ForkGpsRoute.recordingKey)
+        XCTAssertFalse(ForkGpsRoute.recordingEnabled(d))
+        XCTAssertFalse(ForkGpsRoute.shouldRecord(sport: "Running", defaults: d))
     }
 }

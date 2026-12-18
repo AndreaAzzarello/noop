@@ -150,6 +150,8 @@ struct RawFix: Equatable {
     let lon: Double
     let accuracyM: Double   // horizontal accuracy radius; < 0 from CoreLocation means "invalid"
     let tMs: Int64          // fix time, ms since epoch
+    /// Altitude in metres, only when CoreLocation vouched for it (`ForkRouteAnalysis.usableAltitude`); else nil.
+    var altitudeM: Double? = nil
 }
 
 /// Pure, stateful fix gate: drops low-accuracy fixes and physically-impossible jumps, returning the
@@ -211,6 +213,9 @@ struct WorkoutRoutePoint: Equatable, Codable {
     var lon: Double
     var accuracyM: Double
     var tMs: Int64
+    /// Altitude in metres, nil when unknown or untrusted. Absent in blobs saved before this field, which decode
+    /// as nil (synthesized Codable uses decodeIfPresent for optionals).
+    var altitudeM: Double? = nil
 }
 
 /// The route persisted for one finished workout: an encoded polyline, its GPS distance, and (when
@@ -664,7 +669,8 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
                 }
                 track.append(pt)
                 routePoints.append(WorkoutRoutePoint(lat: fix.lat, lon: fix.lon,
-                                                     accuracyM: fix.accuracyM, tMs: fix.tMs))
+                                                     accuracyM: fix.accuracyM, tMs: fix.tMs,
+                                                     altitudeM: fix.altitudeM))
                 changed = true
             }
         }
@@ -720,7 +726,8 @@ extension GpsWorkoutRecorder: @preconcurrency CLLocationManagerDelegate {
             RawFix(lat: $0.coordinate.latitude,
                    lon: $0.coordinate.longitude,
                    accuracyM: $0.horizontalAccuracy,
-                   tMs: Int64($0.timestamp.timeIntervalSince1970 * 1000))
+                   tMs: Int64($0.timestamp.timeIntervalSince1970 * 1000),
+                   altitudeM: ForkRouteAnalysis.usableAltitude($0.altitude, verticalAccuracy: $0.verticalAccuracy))
         }
         ingest(fixes)
     }

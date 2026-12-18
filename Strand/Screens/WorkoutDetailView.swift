@@ -93,7 +93,11 @@ struct WorkoutDetailView: View {
                        bottomClearance: NoopMetrics.space8) {
             headerCard
             statStrip
+            #if os(iOS)
+            ForkRouteCard(row: row) // fork: zone-coloured route, Watch route first
+            #else
             routeCard
+            #endif
             hrCurveCard
             #if os(iOS)
             WorkoutGlucoseSection(row: row)
