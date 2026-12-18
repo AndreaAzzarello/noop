@@ -40,9 +40,6 @@ TMPDIR=$(python3 -c 'import os,tempfile;print(os.path.realpath(tempfile.gettempd
 - `AppLanguageTests.testExplicitLanguageWritesAndSystemRemovesAppleOverride`: created by the forcing itself.
   `-testLanguage` puts `-AppleLanguages` in the argument domain, which outranks the test's own suite.
   It passes without the option.
-- `DetectedWorkoutReconciliationTests.testOptInCandidatePublishesTwelveMinutesAndOnlyLogsTenFifteenMinuteShadows`:
-  the upstream test has no motion data, and the fork-only G20 gate (`AutoWorkoutMotionGate`, `requireMotion`
-  on by default) rejects the candidate as `motionMissing`. Open question: obsolete test or product behaviour.
 - `tests.test_parity_governance_acceptance` (2 tests): the derived twin map drifted from fork source
   (`fingerprintsCanBeSkipped` has no Kotlin twin). Fixing it needs `parity_ledger --refresh-derived`, which
   rewrites checked-in upstream files, so it is left as is.
