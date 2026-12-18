@@ -5,16 +5,40 @@
       "comment" : "Location permission prompt. Keep the English text identical to the value in project.yml.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP zeichnet deine Route bei einem Outdoor-Training auf, um Distanz, Tempo und eine Karte anzuzeigen, und zeichnet auch bei ausgeschaltetem Bildschirm weiter auf. Die Route bleibt auf deinem Gerät. Nichts verlässt es."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOOP records your route during an outdoor workout to show distance, pace, and a map, and keeps recording while the screen is off. The route stays on your device. Nothing leaves it."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP registra tu ruta durante un entrenamiento al aire libre para mostrar distancia, ritmo y un mapa, y sigue registrando con la pantalla apagada. La ruta se queda en tu dispositivo. Nada sale de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOOP enregistre votre itinéraire pendant une séance en extérieur pour afficher la distance, l'allure et une carte, et continue d'enregistrer écran éteint. L'itinéraire reste sur votre appareil. Rien n'en sort."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "NOOP registra il tuo percorso durante un allenamento all'aperto per mostrare distanza, passo e mappa, e continua a registrare a schermo spento. Il percorso resta sul tuo dispositivo. Non esce da qui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NOOP regista a tua rota durante um treino ao ar livre para mostrar distância, ritmo e um mapa, e continua a registar com o ecrã desligado. A rota fica no teu dispositivo. Nada sai dele."
           }
         }
       }

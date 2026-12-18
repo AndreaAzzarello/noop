@@ -3,7 +3,25 @@
   "strings": {
     "Charge": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energie"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Charge"
@@ -14,12 +32,36 @@
             "state": "translated",
             "value": "Carica"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga"
+          }
         }
       }
     },
     "Effort": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belastung"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esfuerzo"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Effort"
@@ -30,15 +72,39 @@
             "state": "translated",
             "value": "Sforzo"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esforço"
+          }
         }
       }
     },
     "Rest": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erholung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repos"
           }
         },
         "it": {
@@ -46,18 +112,48 @@
             "state": "translated",
             "value": "Riposo"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descanso"
+          }
         }
       }
     },
     "HRV": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HRV"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VFC"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VFC"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "HRV"
@@ -67,10 +163,28 @@
     },
     "Rest HR": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruhe-HF"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rest HR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC reposo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC repos"
           }
         },
         "it": {
@@ -78,18 +192,48 @@
             "state": "translated",
             "value": "FC riposo"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC repouso"
+          }
         }
       }
     },
     "HR": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HR"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "FC"
@@ -99,10 +243,28 @@
     },
     "Battery": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akku"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Battery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batería"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie"
           }
         },
         "it": {
@@ -110,15 +272,39 @@
             "state": "translated",
             "value": "Batteria"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bateria"
+          }
         }
       }
     },
     "HR today": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF heute"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HR today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC aujourd'hui"
           }
         },
         "it": {
@@ -126,15 +312,39 @@
             "state": "translated",
             "value": "FC oggi"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC hoje"
+          }
         }
       }
     },
     "HR today · until %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF heute · bis %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HR today · until %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC hoy · hasta las %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC aujourd'hui · jusqu'à %@"
           }
         },
         "it": {
@@ -142,12 +352,36 @@
             "state": "translated",
             "value": "FC oggi · fino alle %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC hoje · até às %@"
+          }
         }
       }
     },
     "min %lld · max %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "min %lld · max %lld"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "min %lld · max %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mín %lld · máx %lld"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "min %lld · max %lld"
@@ -157,13 +391,37 @@
           "stringUnit": {
             "state": "translated",
             "value": "min %lld · max %lld"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mín %lld · máx %lld"
           }
         }
       }
     },
     "max %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "max %lld"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "max %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "máx %lld"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "max %lld"
@@ -174,15 +432,39 @@
             "state": "translated",
             "value": "max %lld"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "máx %lld"
+          }
         }
       }
     },
     "Sleep %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlaf %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sleep %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sueño %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil %@"
           }
         },
         "it": {
@@ -190,15 +472,39 @@
             "state": "translated",
             "value": "Sonno %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono %@"
+          }
         }
       }
     },
     "Sleep last night %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlaf letzte Nacht %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sleep last night %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sueño de anoche %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil cette nuit %@"
           }
         },
         "it": {
@@ -206,15 +512,39 @@
             "state": "translated",
             "value": "Sonno di stanotte %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sono da noite passada %@"
+          }
         }
       }
     },
     "Wake %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufwachen %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Wake %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despertar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réveil %@"
           }
         },
         "it": {
@@ -222,15 +552,39 @@
             "state": "translated",
             "value": "Sveglia %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordar %@"
+          }
         }
       }
     },
     "Wake %@–%@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufwachen %@–%@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Wake %@–%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despertar %@–%@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réveil %@–%@"
           }
         },
         "it": {
@@ -238,15 +592,39 @@
             "state": "translated",
             "value": "Sveglia %@–%@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acordar %@–%@"
+          }
         }
       }
     },
     "Updated at %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisiert um %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Updated at %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizado a las %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour à %@"
           }
         },
         "it": {
@@ -254,15 +632,39 @@
             "state": "translated",
             "value": "Aggiornato alle %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualizado às %@"
+          }
         }
       }
     },
     "Updated %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualisiert %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Updated %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizado %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour %@"
           }
         },
         "it": {
@@ -270,15 +672,39 @@
             "state": "translated",
             "value": "Aggiornato %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualizado %@"
+          }
         }
       }
     },
     "No heart rate today": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine HF-Daten heute"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No heart rate today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin datos de FC hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée FC aujourd'hui"
           }
         },
         "it": {
@@ -286,12 +712,36 @@
             "state": "translated",
             "value": "Nessun dato FC oggi"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem dados de FC hoje"
+          }
         }
       }
     },
     "%lldh %lldm": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldh %lldm"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldh %lldm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldh %lldm"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%lldh %lldm"
@@ -302,15 +752,39 @@
             "state": "translated",
             "value": "%lld h %lld min"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lldh %lldm"
+          }
         }
       }
     },
     "%@ out of %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ von %lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ out of %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sur %lld"
           }
         },
         "it": {
@@ -318,15 +792,39 @@
             "state": "translated",
             "value": "%@ su %lld"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de %lld"
+          }
         }
       }
     },
     "%lld out of 100": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von 100"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld out of 100"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de 100"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sur 100"
           }
         },
         "it": {
@@ -334,15 +832,39 @@
             "state": "translated",
             "value": "%lld su 100"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de 100"
+          }
         }
       }
     },
     "no data": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine Daten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "no data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin datos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pas de données"
           }
         },
         "it": {
@@ -350,15 +872,39 @@
             "state": "translated",
             "value": "nessun dato"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sem dados"
+          }
         }
       }
     },
     "%lld milliseconds": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Millisekunden"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld milliseconds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld milisegundos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld millisecondes"
           }
         },
         "it": {
@@ -366,15 +912,39 @@
             "state": "translated",
             "value": "%lld millisecondi"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld milissegundos"
+          }
         }
       }
     },
     "%lld beats per minute": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Schläge pro Minute"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld beats per minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pulsaciones por minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld battements par minute"
           }
         },
         "it": {
@@ -382,15 +952,39 @@
             "state": "translated",
             "value": "%lld battiti al minuto"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld batimentos por minuto"
+          }
         }
       }
     },
     "%lld percent": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Prozent"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld percent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld por ciento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pour cent"
           }
         },
         "it": {
@@ -398,15 +992,39 @@
             "state": "translated",
             "value": "%lld per cento"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percentagem"
+          }
         }
       }
     },
     "Strap connected": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap verbunden"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Strap connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsera conectada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bracelet connecté"
           }
         },
         "it": {
@@ -414,15 +1032,39 @@
             "state": "translated",
             "value": "Fascia connessa"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulseira ligada"
+          }
         }
       }
     },
     "Strap disconnected": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap getrennt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Strap disconnected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsera desconectada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bracelet déconnecté"
           }
         },
         "it": {
@@ -430,15 +1072,39 @@
             "state": "translated",
             "value": "Fascia non connessa"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulseira desligada"
+          }
         }
       }
     },
     "%@, data may be out of date": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Daten könnten veraltet sein"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, data may be out of date"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, los datos podrían estar desactualizados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, les données peuvent être obsolètes"
           }
         },
         "it": {
@@ -446,15 +1112,39 @@
             "state": "translated",
             "value": "%@, i dati potrebbero essere vecchi"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, os dados podem estar desatualizados"
+          }
         }
       }
     },
     "Heart rate today, minimum %lld, maximum %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herzfrequenz heute, Minimum %lld, Maximum %lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Heart rate today, minimum %lld, maximum %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frecuencia cardíaca de hoy, mínimo %lld, máximo %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence cardiaque aujourd'hui, minimum %lld, maximum %lld"
           }
         },
         "it": {
@@ -462,12 +1152,36 @@
             "state": "translated",
             "value": "Frequenza cardiaca di oggi, minimo %lld, massimo %lld"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequência cardíaca de hoje, mínimo %lld, máximo %lld"
+          }
         }
       }
     },
     "Charge %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energie %lld"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga %lld"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Charge %lld"
@@ -478,18 +1192,48 @@
             "state": "translated",
             "value": "Carica %lld"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga %lld"
+          }
         }
       }
     },
     "HR %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF %lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HR %lld"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC %lld"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC %lld"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "FC %lld"
@@ -499,13 +1243,37 @@
     },
     "NOOP+": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP+"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "NOOP+"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP+"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP+"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOOP+"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "NOOP+"
@@ -515,10 +1283,28 @@
     },
     "Charge, Effort and Rest, today's heart rate by zone, sleep and the next Smart Wake.": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Energie, Belastung und Erholung, heutige Herzfrequenz nach Zonen, Schlaf und der nächste Smart Wake."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Charge, Effort and Rest, today's heart rate by zone, sleep and the next Smart Wake."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga, Esfuerzo y Descanso, la FC de hoy por zonas, el sueño y el próximo Smart Wake."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge, Effort et Repos, FC du jour par zones, sommeil et prochain Smart Wake."
           }
         },
         "it": {
@@ -526,15 +1312,39 @@
             "state": "translated",
             "value": "Carica, Sforzo e Riposo, FC di oggi per zone, sonno e prossima Smart Wake."
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga, Esforço e Descanso, a FC de hoje por zonas, o sono e o próximo Smart Wake."
+          }
         }
       }
     },
     "Stress today": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress heute"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Stress today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estrés hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress aujourd'hui"
           }
         },
         "it": {
@@ -542,15 +1352,39 @@
             "state": "translated",
             "value": "Stress oggi"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress hoje"
+          }
         }
       }
     },
     "Stress today, now %@, peak %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress heute, jetzt %@, Spitze %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Stress today, now %@, peak %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estrés hoy, ahora %@, pico %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress aujourd'hui, maintenant %@, pic %@"
           }
         },
         "it": {
@@ -558,15 +1392,39 @@
             "state": "translated",
             "value": "Stress oggi, ora %@, picco %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress hoje, agora %@, pico %@"
+          }
         }
       }
     },
     "now %@ · peak %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jetzt %@ · Spitze %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "now %@ · peak %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ahora %@ · pico %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maintenant %@ · pic %@"
           }
         },
         "it": {
@@ -574,18 +1432,48 @@
             "state": "translated",
             "value": "ora %@ · picco %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agora %@ · pico %@"
+          }
         }
       }
     },
     "Resp. rate": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atemfreq."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Resp. rate"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frec. resp."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréq. resp."
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freq. resp."
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "Freq. resp."
@@ -595,13 +1483,37 @@
     },
     "/min": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/min"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "/min"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/min"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/min"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "/min"
@@ -611,10 +1523,28 @@
     },
     "%@ breaths per minute": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Atemzüge pro Minute"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ breaths per minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respiraciones por minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respirations par minute"
           }
         },
         "it": {
@@ -622,15 +1552,39 @@
             "state": "translated",
             "value": "%@ respiri al minuto"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respirações por minuto"
+          }
         }
       }
     },
     "Skin temp": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauttemp."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Skin temp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp. de la piel"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp. cutanée"
           }
         },
         "it": {
@@ -638,15 +1592,39 @@
             "state": "translated",
             "value": "Temp. cutanea"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatura da pele"
+          }
         }
       }
     },
     "Deep": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tief"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Deep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profundo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profond"
           }
         },
         "it": {
@@ -654,18 +1632,48 @@
             "state": "translated",
             "value": "Profondo"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profundo"
+          }
         }
       }
     },
     "REM": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "REM"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "REM"
@@ -675,10 +1683,28 @@
     },
     "Light": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Light"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligero"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Léger"
           }
         },
         "it": {
@@ -686,15 +1712,39 @@
             "state": "translated",
             "value": "Leggero"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leve"
+          }
         }
       }
     },
     "Sleep stages, deep %@, REM %@, light %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlafphasen, tief %@, REM %@, leicht %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sleep stages, deep %@, REM %@, light %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fases del sueño, profundo %@, REM %@, ligero %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phases du sommeil, profond %@, REM %@, léger %@"
           }
         },
         "it": {
@@ -702,15 +1752,39 @@
             "state": "translated",
             "value": "Fasi del sonno, profondo %@, REM %@, leggero %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fases do sono, profundo %@, REM %@, leve %@"
+          }
         }
       }
     },
     "Efficiency %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effizienz %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Efficiency %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eficiencia %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efficacité %@"
           }
         },
         "it": {
@@ -718,18 +1792,48 @@
             "state": "translated",
             "value": "Efficienza %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eficiência %@"
+          }
         }
       }
     },
     "%lld min": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Min"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
@@ -739,7 +1843,25 @@
     },
     "Effort %@": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belastung %@"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esfuerzo %@"
+          }
+        },
+        "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Effort %@"
@@ -750,15 +1872,39 @@
             "state": "translated",
             "value": "Sforzo %@"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esforço %@"
+          }
         }
       }
     },
     "HR avg %lld · max %lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF Ø %lld · max %lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HR avg %lld · max %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC media %lld · máx %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC moy %lld · max %lld"
           }
         },
         "it": {
@@ -766,18 +1912,48 @@
             "state": "translated",
             "value": "FC media %lld · max %lld"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC média %lld · máx %lld"
+          }
         }
       }
     },
     "HR %lld/%lld": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HF %lld/%lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "HR %lld/%lld"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC %lld/%lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC %lld/%lld"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC %lld/%lld"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "FC %lld/%lld"
@@ -787,13 +1963,37 @@
     },
     "%lld bpm": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld bpm"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ppm"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bpm"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld bpm"
@@ -803,13 +2003,37 @@
     },
     "%lld kcal": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld kcal"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kcal"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld kcal"
@@ -819,10 +2043,28 @@
     },
     "7 days": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 Tage"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "7 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 jours"
           }
         },
         "it": {
@@ -830,15 +2072,39 @@
             "state": "translated",
             "value": "7 giorni"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 dias"
+          }
         }
       }
     },
     "Last 7 days of Charge, Effort and Rest": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte 7 Tage Energie, Belastung und Erholung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Last 7 days of Charge, Effort and Rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 7 días de Carga, Esfuerzo y Descanso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 derniers jours de Charge, Effort et Repos"
           }
         },
         "it": {
@@ -846,18 +2112,48 @@
             "state": "translated",
             "value": "Ultimi 7 giorni di Carica, Sforzo e Riposo"
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 7 dias de Carga, Esforço e Descanso"
+          }
         }
       }
     },
     "Smart Wake": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Wake"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Smart Wake"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Wake"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Wake"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Wake"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "Smart Wake"
@@ -867,13 +2163,37 @@
     },
     "Deep (short)": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tief"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Deep"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prof."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prof."
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prof."
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "Prof."
@@ -883,13 +2203,37 @@
     },
     "REM (short)": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "REM"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
         "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        },
+        "pt-PT": {
           "stringUnit": {
             "state": "translated",
             "value": "REM"
@@ -899,10 +2243,28 @@
     },
     "Light (short)": {
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leicht"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Light"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lig."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lég."
           }
         },
         "it": {
@@ -910,43 +2272,73 @@
             "state": "translated",
             "value": "Legg."
           }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leve"
+          }
         }
       }
     },
     "Goals": {
       "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Ziele" } },
         "en": { "stringUnit": { "state": "translated", "value": "Goals" } },
-        "it": { "stringUnit": { "state": "translated", "value": "Obiettivi" } }
+        "es": { "stringUnit": { "state": "translated", "value": "Objetivos" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Objectifs" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Obiettivi" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Objetivos" } }
       }
     },
     "Steps today, zones 4-5 minutes and strength sessions this week, against your goals.": {
       "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Schritte heute, Minuten in Zone 4-5 und Krafttrainings dieser Woche im Vergleich zu deinen Zielen." } },
         "en": { "stringUnit": { "state": "translated", "value": "Steps today, zones 4-5 minutes and strength sessions this week, against your goals." } },
-        "it": { "stringUnit": { "state": "translated", "value": "Passi di oggi, minuti nelle zone 4-5 e sedute di forza della settimana, rispetto ai tuoi obiettivi." } }
+        "es": { "stringUnit": { "state": "translated", "value": "Pasos de hoy, minutos en las zonas 4-5 y sesiones de fuerza de esta semana, frente a tus objetivos." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Pas du jour, minutes en zones 4-5 et séances de force de la semaine, par rapport à vos objectifs." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Passi di oggi, minuti nelle zone 4-5 e sedute di forza della settimana, rispetto ai tuoi obiettivi." } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Passos de hoje, minutos nas zonas 4-5 e sessões de força desta semana, face aos teus objetivos." } }
       }
     },
     "Set goals in Settings": {
       "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Ziele in den Einstellungen festlegen" } },
         "en": { "stringUnit": { "state": "translated", "value": "Set goals in Settings" } },
-        "it": { "stringUnit": { "state": "translated", "value": "Imposta gli obiettivi in Impostazioni" } }
+        "es": { "stringUnit": { "state": "translated", "value": "Define tus objetivos en Ajustes" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Définissez vos objectifs dans Réglages" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Imposta gli obiettivi in Impostazioni" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Define os teus objetivos em Definições" } }
       }
     },
     "Steps today": {
       "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Schritte heute" } },
         "en": { "stringUnit": { "state": "translated", "value": "Steps today" } },
-        "it": { "stringUnit": { "state": "translated", "value": "Passi oggi" } }
+        "es": { "stringUnit": { "state": "translated", "value": "Pasos hoy" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Pas aujourd'hui" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Passi oggi" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Passos hoje" } }
       }
     },
     "Zones 4-5 this week": {
       "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Zonen 4-5 diese Woche" } },
         "en": { "stringUnit": { "state": "translated", "value": "Zones 4-5 this week" } },
-        "it": { "stringUnit": { "state": "translated", "value": "Zone 4-5 questa settimana" } }
+        "es": { "stringUnit": { "state": "translated", "value": "Zonas 4-5 esta semana" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Zones 4-5 cette semaine" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Zone 4-5 questa settimana" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Zonas 4-5 esta semana" } }
       }
     },
     "Strength sessions this week": {
       "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Krafttrainings diese Woche" } },
         "en": { "stringUnit": { "state": "translated", "value": "Strength sessions this week" } },
-        "it": { "stringUnit": { "state": "translated", "value": "Sedute di forza questa settimana" } }
+        "es": { "stringUnit": { "state": "translated", "value": "Sesiones de fuerza esta semana" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Séances de force cette semaine" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Sedute di forza questa settimana" } },
+        "pt-PT": { "stringUnit": { "state": "translated", "value": "Sessões de força esta semana" } }
       }
     }
   },
