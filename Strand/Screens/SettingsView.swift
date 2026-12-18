@@ -252,7 +252,28 @@ struct SettingsView: View {
     /// Persisted so it remembers the user's choice; mirrors the Android `noop.settingsAdvancedOpen` key.
     @AppStorage(SettingsDisclosureDefaults.advancedOpenKey) private var advancedOpen = SettingsDisclosureDefaults.advancedOpenDefault
 
+    /// fork: iOS More > Experimental features embeds this screen with only the experimental cards.
+    private let experimentalOnly: Bool
+    init(experimentalOnly: Bool = false) { self.experimentalOnly = experimentalOnly }
+
     var body: some View {
+        if experimentalOnly { experimentalFeatureCards } else { settingsBody }
+    }
+
+    /// fork: the cards that moved out of Settings > Advanced into More > Experimental features (iOS).
+    /// Gates, bindings and re-score side effects are the card's own and unchanged.
+    @ViewBuilder var experimentalFeatureCards: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.sectionSpacing) {
+            ForkExperimentalSection(repo: model.repo)
+            liquidTodayCard
+            liveSessionsCard
+            if showFiveMGControls || model.repo.activeDeviceIsOura { spo2CandidateCard }
+            if model.repo.activeDeviceIsOura { ouraAllDayLiveHRCard }
+            sleepStagingCard
+        }
+    }
+
+    private var settingsBody: some View {
         ScreenScaffold(title: "Settings",
                        subtitle: "Your numbers, your strap, and how NOOP works. All on \(Platform.deviceNounPhrase).",
                        // The day-of-sky liquid backdrop, matching Today / Health / Sleep / Trends / Devices:
@@ -1905,6 +1926,10 @@ struct SettingsView: View {
     /// model — a 4.0 owner still needs the export to share decoded streams. The SpO2 candidate card is
     /// split out the same way (see `spo2CandidateCard`'s comment) — it is NOT WHOOP-5/MG-specific.
     @ViewBuilder private var experimentalCard: some View {
+        #if os(iOS)
+        // fork: the experimental switches live in More > Experimental features on iOS.
+        rawSensorDiagnosticsCard
+        #else
         ForkExperimentalSection(repo: model.repo) // fork
         liquidTodayCard
         liveSessionsCard
@@ -1914,6 +1939,7 @@ struct SettingsView: View {
         if model.repo.activeDeviceIsOura { ouraAllDayLiveHRCard }   // item 27
         sleepStagingCard
         rawSensorDiagnosticsCard
+        #endif
     }
 
     /// Opt-in liquid Today redesign (default ON in this build). Off falls back to the

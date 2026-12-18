@@ -37,13 +37,14 @@ enum MoreSearch {
         case insightsHub, intelligence, insights, explore, compare
         case live, workouts, liftLog, health, labBook, stress, breathe, intervals, rhythm
         case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, noopLimitations
-        case alarms, automations, testCentre, siriShortcuts, powerSaving, settings
+        case alarms, automations, testCentre, experimentalFeatures, siriShortcuts, powerSaving, settings
     }
 
     // MARK: Index
 
-    private static func row(_ route: Route, _ title: String, _ symbol: String, _ keywords: [String]) -> Entry {
-        Entry(id: "more.\(route.rawValue)", route: route, title: title, table: .main, parent: "More",
+    private static func row(_ route: Route, _ title: String, _ symbol: String, _ keywords: [String],
+                            table: Table = .main) -> Entry {
+        Entry(id: "more.\(route.rawValue)", route: route, title: title, table: table, parent: "More",
               symbol: symbol, keywords: keywords)
     }
 
@@ -93,6 +94,12 @@ enum MoreSearch {
             ["automazione", "notifiche", "polso", "notifications", "wrist"]),
         row(.testCentre, "Test Centre", "stethoscope",
             ["centro test", "diagnostica", "segnala", "bug", "log", "diagnostics", "report", "debug"]),
+        row(.experimentalFeatures, "Experimental features", "flask",
+            ["funzioni sperimentali", "sperimentale", "prova", "beta", "prototipo", "liquid today", "live sessions",
+             "avvia sessione", "sessioni live", "start session", "coach", "guardian", "vibra", "spo2", "ossigeno",
+             "oura", "ritmo", "rhythm", "stadiazione", "sonno", "fasi", "profondo", "sleep", "stages", "rem", "deep",
+             "sonno adattivo", "adaptive sleep", "movimento", "movement", "experimental"],
+            table: .fork),
         row(.siriShortcuts, "Siri & Shortcuts", "mic.fill", ["siri", "comandi rapidi", "voce", "shortcuts", "voice"]),
         row(.powerSaving, "Power saving", "battery.25",
             ["batteria", "risparmio", "energia", "autonomia", "battery", "power"]),
@@ -123,9 +130,6 @@ enum MoreSearch {
                 ["rilevamento allenamenti", "rilevamento automatico", "durata minima", "movimento", "rileva",
                  "workout detection", "auto detect", "minimum duration", "motion"]),
         setting("hrv", "HRV", "waveform.path.ecg.rectangle", ["variabilita", "rmssd", "variability"]),
-        setting("sleepStaging", "Sleep staging", "bed.double", ["sonno", "fasi", "profondo", "sleep", "stages", "rem", "deep"]),
-        setting("liveSessions", "Live Sessions (beta)", "shield.lefthalf.filled",
-                ["avvia sessione", "sessioni live", "start session", "live sessions", "coach", "guardian", "vibra"]),
         setting("diagnostics", "Diagnostics", "stethoscope.circle", ["diagnostica", "log", "debug", "trace"]),
         setting("backupRestore", "Backup & restore", "arrow.triangle.2.circlepath",
                 ["backup", "ripristino", "esporta", "importa", "restore", "export", "noopbak"]),

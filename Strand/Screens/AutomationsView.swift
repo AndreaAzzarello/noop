@@ -66,7 +66,11 @@ struct AutomationsView: View {
             // wake/wind-down control lives in one place. Automations is just inputs-to-actions now.
             inactivityCard
             illnessCard
+            #if os(iOS)
+            if cycleOptInApplies { healthInsightsCard }   // fork: Rhythm moved out, nothing else in the card
+            #else
             healthInsightsCard
+            #endif
             batteryCard
             strainTargetCard
         }
@@ -345,10 +349,16 @@ struct AutomationsView: View {
 
     // MARK: - Health insights (v5: cycle awareness opt-in · experimental Rhythm)
 
+    #if os(iOS)
+    private var rhythmActive: Bool { false }
+    #else
+    private var rhythmActive: Bool { rhythmEnabled }
+    #endif
+
     private var healthInsightsCard: some View {
         Section2(icon: "thermometer.medium", title: String(localized: "Health insights"),
                  blurb: String(localized: "Optional, on-device reads from your nightly signals. Each is off by default: for awareness only, never a diagnosis."),
-                 active: cycleAwareness || rhythmEnabled) {
+                 active: cycleAwareness || rhythmActive) {
             VStack(spacing: 0) {
                 // #801: cycle awareness reads the MENSTRUAL temperature shift, so the toggle is only
                 // offered to profiles it applies to (gated the same way as the Health opt-in card,
@@ -369,7 +379,11 @@ struct AutomationsView: View {
                                                     Task { await model.refreshV5Signals() }
                                                 }
                                             }))
+                    #if os(iOS)   // fork: no Rhythm row below any more, so no trailing hairlines
+                    if !cycleHidden { rowDivider }
+                    #else
                     rowDivider
+                    #endif
                     if !cycleHidden {
                         ToggleRow(label: String(localized: "Cycle awareness"),
                                   help: String(localized: "Reads a coarse menstrual-cycle phase from your nightly skin temperature, entirely on \(Platform.deviceNounPhrase). Awareness only: not contraception, not a fertility predictor, not a medical service. The card appears in Health."),
@@ -378,9 +392,12 @@ struct AutomationsView: View {
                                 model.cycleAwarenessEnabled = on
                                 Task { await model.refreshV5Signals() }
                             }
+                        #if !os(iOS)
                         rowDivider
+                        #endif
                     }
                 }
+                #if !os(iOS)   // fork: on iOS the Rhythm switch lives in More > Experimental features
                 ToggleRow(label: String(localized: "Rhythm visualization (experimental)"),
                           help: String(localized: "An experimental picture of your beat-to-beat heart timing. Not an ECG and not a diagnosis. You'll read and accept an experimental note before it shows anything."),
                           isOn: $rhythmEnabled)
@@ -396,6 +413,7 @@ struct AutomationsView: View {
                     }
                     .frame(minHeight: 42).padding(.vertical, 4)
                 }
+                #endif
             }
         }
     }

@@ -1565,6 +1565,20 @@
         "it" : { "stringUnit" : { "state" : "translated", "value" : "Stime e prove: possono cambiare e non alimentano mai Sforzo né alcun punteggio." } }
       }
     },
+    "Experimental features" : {
+      "comment" : "More tab row and screen title: the experimental switches gathered in one place.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Funzioni sperimentali" } }
+      }
+    },
+    "Features in trial: they can change or be inaccurate." : {
+      "comment" : "Subtitle of the Experimental features screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Funzioni in prova: possono cambiare o essere imprecise." } }
+      }
+    },
     "Plans tonight's sleep from your personal need, today's Effort and your sleep debt, and moves the bedtime and the wind-down reminder to match. A planning estimate, not a measurement: it never feeds Effort or any score." : {
       "comment" : "Explanation under the adaptive sleep need switch in Settings.",
       "extractionState" : "manual",

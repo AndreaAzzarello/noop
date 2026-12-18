@@ -481,6 +481,23 @@ The "Last 13 weeks" heatmap (`WorkoutsView.heatmapSection`) appears between the 
 
 Parity: no Kotlin twin (iOS/macOS strings catalogue), nothing persisted, no data-model change.
 
+## More > Experimental features (iOS)
+
+The experimental switches moved out of Settings > Advanced and Automations into one More row. iOS only: the
+removals sit under `#if os(iOS)` / `#if !os(iOS)`, so macOS Settings and Automations are unchanged. Storage keys
+and defaults are untouched (pinned by `StrandTests/ForkExperimentalKeysTests.swift`). Fork-only files:
+`StrandiOS/App/ExperimentalFeaturesView.swift`, `Strand/Screens/ForkExperimentalSection.swift` (Rhythm row).
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/Screens/SettingsView.swift` | +26/-0 | `init(experimentalOnly:)`; `experimentalFeatureCards` renders the moved cards; on iOS `experimentalCard` keeps only the CSV diagnostics |
+| `Strand/Screens/AutomationsView.swift` | +13/-1 | Rhythm rows only on macOS; Health insights card hidden on iOS when cycle awareness does not apply |
+| `StrandiOS/App/RootTabView.swift` | +3/-1 | "Experimental features" row between Test Centre and Siri; `MoreDestination.experimentalFeatures` |
+
+Known leftovers (left unchanged on purpose, upstream copy): `Strand/Screens/TodayCustomizationSheet.swift` says
+"Requires Live Sessions to be enabled in Settings." but the switch now lives in More > Experimental features on
+iOS; the Settings > Advanced subtitle still mentions "experimental probes".
+
 ## Test tooling
 
 | File | Total | Reason |

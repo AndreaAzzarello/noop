@@ -54,7 +54,7 @@ final class MoreSearchTests: XCTestCase {
         XCTAssertTrue(ids("sonno leggero").contains("setting.smartWake"))
         XCTAssertTrue(ids("rilevamento allenamenti").contains("setting.autoDetect"))
         XCTAssertTrue(ids("lingua").contains("setting.language"))
-        XCTAssertTrue(ids("avvia sessione").contains("setting.liveSessions"))
+        XCTAssertTrue(ids("avvia sessione").contains("more.experimentalFeatures"))
         XCTAssertTrue(ids("centro test").contains("more.testCentre"))
         XCTAssertTrue(ids("test centre").contains("more.testCentre"))
     }
@@ -99,7 +99,18 @@ final class MoreSearchTests: XCTestCase {
             XCTAssertTrue(MoreSearch.entries.contains { $0.id == "more.\(route.rawValue)" && $0.route == route },
                           "no row entry for \(route)")
         }
-        XCTAssertEqual(MoreSearch.Route.allCases.count, 27)
+        XCTAssertEqual(MoreSearch.Route.allCases.count, 28)
+    }
+
+    /// The More tab lists Test Centre, Experimental features, Siri & Shortcuts in this order; the index mirrors
+    /// the tab (RootTabView is iOS-only and private, so this is the testable stand-in for the row order).
+    func testExperimentalFeaturesSitsBetweenTestCentreAndSiri() {
+        let rows = MoreSearch.entries.map(\.id)
+        let t = rows.firstIndex(of: "more.testCentre"), e = rows.firstIndex(of: "more.experimentalFeatures"),
+            s = rows.firstIndex(of: "more.siriShortcuts")
+        XCTAssertNotNil(e)
+        XCTAssertEqual(e, t.map { $0 + 1 })
+        XCTAssertEqual(s, e.map { $0 + 1 })
     }
 
     func testTitlesResolveToNonEmptyText() {

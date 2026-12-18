@@ -142,6 +142,7 @@ extension MoreDestination {
         case .alarms: self = .alarms
         case .automations: self = .automations
         case .testCentre: self = .testCentre
+        case .experimentalFeatures: self = .experimentalFeatures
         case .siriShortcuts: self = .siriShortcuts
         case .powerSaving: self = .powerSaving
         case .settings: self = .settings
