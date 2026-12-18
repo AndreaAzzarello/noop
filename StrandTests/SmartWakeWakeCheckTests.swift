@@ -1,4 +1,5 @@
 import XCTest
+@testable import Strand
 
 final class SmartWakeWakeCheckTests: XCTestCase {
     private let tap = Date(timeIntervalSince1970: 1_800_000_000)
@@ -139,5 +140,114 @@ final class SmartWakeWakeCheckTests: XCTestCase {
         XCTAssertTrue(SmartWakeWakeCheck.shouldSchedule(doubleTapAt: tap, maximumWakeTime: tap.addingTimeInterval(9 * 60)))
         XCTAssertFalse(SmartWakeWakeCheck.shouldSchedule(doubleTapAt: tap, maximumWakeTime: tap.addingTimeInterval(9 * 60 - 1)))
         XCTAssertFalse(SmartWakeWakeCheck.shouldSchedule(doubleTapAt: tap, maximumWakeTime: tap.addingTimeInterval(-60)))
+    }
+
+    // MARK: Confirmation cycle (`SmartWakeRecheck`)
+
+    private func chain(early: Bool, links: Int = 1, fromMaximum: Int = 0, moved: Bool = false) -> SmartWakeRecheckChain {
+        var chain = SmartWakeRecheckChain(maximumWakeTime: maximum, isEarly: early)
+        chain.links = links
+        chain.linksFromMaximum = fromMaximum
+        chain.maximumMoved = moved
+        return chain
+    }
+
+    private func next(_ chain: SmartWakeRecheckChain, closedAfter seconds: Double, switchOn: Bool = true,
+                      dayEnabled: Bool = true, strap: Bool = true) -> SmartWakeRecheck.Step {
+        SmartWakeRecheck.nextLink(chain: chain, closedAt: tap.addingTimeInterval(seconds), switchOn: switchOn,
+                                  dayEnabled: dayEnabled, strapUsable: strap)
+    }
+
+    func testMaximumDirectWithoutEarlyWakeRingsAtMaximumPlusN() {
+        let step = SmartWakeRecheck.maximumStart(maximumWakeTime: maximum, now: maximum, switchOn: true, dayEnabled: true,
+                                                 strapUsable: true)
+        XCTAssertEqual(step, .schedule(at: maximum.addingTimeInterval(7 * 60), strap: true))
+        // A first sample long after the maximum starts nothing.
+        XCTAssertEqual(SmartWakeRecheck.maximumStart(maximumWakeTime: maximum, now: maximum.addingTimeInterval(7 * 60),
+                                                     switchOn: true, dayEnabled: true, strapUsable: true), .end(.tooLate))
+    }
+
+    func testClosedConfirmationRestartsTheCycleAfterN() {
+        // Early cycle, closed 18 min before the maximum: the next link rings N later, strap included.
+        XCTAssertEqual(next(chain(early: true), closedAfter: 2 * 60), .schedule(at: tap.addingTimeInterval(9 * 60), strap: true))
+    }
+
+    func testLinkCollidingWithTheArmedMaximumMovesAfterIt() {
+        // Closed at max - 5 min: tap + 7 min would land at max + 2 min, around the maximum alarm that is still armed.
+        XCTAssertEqual(next(chain(early: true), closedAfter: 15 * 60),
+                       .schedule(at: maximum.addingTimeInterval(7 * 60), strap: true))
+        // Once an earlier stop moved the maximum alarm away, nothing rings there: no shift.
+        XCTAssertEqual(next(chain(early: true, moved: true), closedAfter: 15 * 60),
+                       .schedule(at: tap.addingTimeInterval(22 * 60), strap: true))
+    }
+
+    func testLinkCapCountsOnlyLinksFromTheMaximum() {
+        let afterMax = maximum.timeIntervalSince(tap) + 60
+        XCTAssertEqual(next(chain(early: false, links: 2, fromMaximum: 2), closedAfter: afterMax),
+                       .schedule(at: tap.addingTimeInterval(afterMax + 7 * 60), strap: true))
+        XCTAssertEqual(next(chain(early: false, links: 3, fromMaximum: 3), closedAfter: afterMax), .end(.linkCap))
+        // Before the maximum the count never ends the cycle: an early cycle with many links still continues.
+        XCTAssertEqual(next(chain(early: true, links: 4), closedAfter: 60), .schedule(at: tap.addingTimeInterval(8 * 60), strap: true))
+    }
+
+    func testTimeCapIsSixtyMinutesAfterTheMaximum() {
+        let limit = maximum.timeIntervalSince(tap) + 60 * 60
+        XCTAssertEqual(next(chain(early: false, links: 1, fromMaximum: 1), closedAfter: limit - 7 * 60),
+                       .schedule(at: tap.addingTimeInterval(limit), strap: true))
+        XCTAssertEqual(next(chain(early: false, links: 1, fromMaximum: 1), closedAfter: limit - 7 * 60 + 1), .end(.timeCap))
+    }
+
+    func testSwitchOffAndDayOffEndTheCycle() {
+        XCTAssertEqual(next(chain(early: true), closedAfter: 60, switchOn: false), .end(.switchOff))
+        XCTAssertEqual(next(chain(early: true), closedAfter: 60, dayEnabled: false), .end(.dayOff))
+        XCTAssertEqual(SmartWakeRecheck.maximumStart(maximumWakeTime: maximum, now: maximum, switchOn: false, dayEnabled: true,
+                                                     strapUsable: true), .end(.switchOff))
+    }
+
+    func testStrapNotConnectedFallsBackToPhoneOnly() {
+        XCTAssertEqual(next(chain(early: true), closedAfter: 60, strap: false), .schedule(at: tap.addingTimeInterval(8 * 60), strap: false))
+        // Too far ahead for the firmware override: phone only as well.
+        XCTAssertFalse(SmartWakeRecheck.strapReaches(usable: true, at: tap.addingTimeInterval(15 * 60), closedAt: tap))
+        XCTAssertLessThanOrEqual(SmartWakeRecheck.Limits.standard.strapReach, SmartWakeFirmwareWake.maximumAhead)
+        XCTAssertLessThanOrEqual(SmartWakeRecheck.Limits.standard.delay, SmartWakeFirmwareWake.maximumAhead)
+    }
+
+    func testOnlyThePendingAlarmClosesTheChainAndOnlyOnce() {
+        var chain = chain(early: true)
+        chain.pendingID = "A"
+        chain.pendingSkipsMaximum = true
+        XCTAssertFalse(chain.close(id: "B"))          // some other alarm
+        XCTAssertFalse(chain.maximumMoved)
+        XCTAssertTrue(chain.close(id: "A"))           // the pending one: phone Stop or strap tap, whichever comes first
+        XCTAssertTrue(chain.maximumMoved)             // its stop took today's maximum alarm away
+        XCTAssertFalse(chain.close(id: "A"))          // the same closure reported again schedules nothing
+    }
+
+    func testProofOfWakefulnessEndsTheCycleForGood() {
+        var chain = chain(early: true)
+        chain.pendingID = "A"
+        XCTAssertTrue(chain.end(.awake))
+        XCTAssertEqual(chain.endReason, SmartWakeRecheck.End.awake.rawValue)
+        XCTAssertNil(chain.pendingID)
+        XCTAssertFalse(chain.close(id: "A"))          // a closure after the proof advances nothing
+        XCTAssertFalse(chain.end(.linkCap))           // the first reason stays
+        XCTAssertEqual(chain.endReason, SmartWakeRecheck.End.awake.rawValue)
+    }
+
+    func testMaximumRingAfterAnEarlyWakeStillStartsACycle() {
+        // An early wake that left no link (only a stub, links == 0): the maximum-time start is the same rule.
+        var stub = SmartWakeRecheckChain(maximumWakeTime: maximum, isEarly: true)
+        stub.pendingID = "BACKUP"
+        XCTAssertEqual(stub.links, 0)
+        XCTAssertEqual(SmartWakeRecheck.maximumStart(maximumWakeTime: maximum, now: maximum.addingTimeInterval(120),
+                                                     switchOn: true, dayEnabled: true, strapUsable: true),
+                       .schedule(at: maximum.addingTimeInterval(7 * 60), strap: true))
+    }
+
+    func testChainSurvivesEncodingSoACapCannotBeResetByARelaunch() throws {
+        var original = chain(early: true, links: 2, fromMaximum: 1, moved: true)
+        original.pendingID = "ABC"
+        let data = try JSONEncoder().encode(original)
+        XCTAssertEqual(try JSONDecoder().decode(SmartWakeRecheckChain.self, from: data), original)
     }
 }

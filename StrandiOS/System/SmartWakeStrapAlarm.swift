@@ -46,7 +46,10 @@ final class SmartWakeStrapAlarm {
     static let confirmWakeKey = "smartWake.confirmWake.enabled"
     /// Called when a wake confirmation alarm was armed after a double tap: (tap time, maximum wake time, run kind).
     /// The wiring then feeds the heart-rate stream to the pure check.
-    var onWakeCheckStarted: ((Date, Date, SmartWakeWakeCheck.RunKind) -> Void)?
+    /// The last argument is the delay from the closure to the confirmation (the check's deadline).
+    var onWakeCheckStarted: ((Date, Date, SmartWakeWakeCheck.RunKind, TimeInterval) -> Void)?
+    /// ID of the pending confirmation alarm the current run vibrates for; nil for every other run.
+    private var runConfirmationID: String?
 
     init(model: AppModel, defaults: UserDefaults = .standard) {
         self.model = model
@@ -111,6 +114,39 @@ final class SmartWakeStrapAlarm {
         }
     }
 
+    /// Confirmation cycle: arms the firmware alarm for exactly `date` (the instant the phone's confirmation rings), so
+    /// the strap vibrates with it. Uses the same `armStrapAlarm` path as every wake-up run; no new command. Returns
+    /// false (nothing armed) when the strap cannot be used, or when a run that is not a confirmation is live (it is
+    /// never replaced). A live confirmation run is replaced by the next link.
+    @discardableResult
+    func beginConfirmation(at date: Date, pendingID: String, now: Date = Date()) -> Bool {
+        guard unusableReason() == nil else { return false }
+        // Never cut short another wake-up run (an insistent repeat, an early wake still vibrating, the test): phone only.
+        if alarm.isActive, runConfirmationID == nil { return false }
+        stopTimer()
+        var configuration = InsistentWakeAlarm.Configuration.single
+        configuration.firmwareMargin = max(1, date.timeIntervalSince(now))
+        alarm = InsistentWakeAlarm(configuration: configuration)
+        runIsTest = false
+        runIsEarly = false
+        runConfirmationID = pendingID
+        SmartWakeDiagnostics.record("strap wake-up started (confirmation, single)")
+        handle(alarm.start(at: now))
+        ensureTimer()
+        return true
+    }
+
+    /// Proof of wakefulness: the confirmation vibration is withdrawn and the normal firmware alarm armed again.
+    func cancelConfirmation() {
+        guard runConfirmationID != nil else { return }
+        runConfirmationID = nil
+        stopTimer()
+        alarm = InsistentWakeAlarm(configuration: .single)
+        SmartWakeFirmwareWake.clear(defaults: defaults)
+        SmartWakeDiagnostics.record("strap wake-up ended: awake confirmed, confirmation withdrawn")
+        model?.applySmartAlarm()
+    }
+
     /// Call on every heart-rate sample; advances the run, if any.
     func tick(now: Date) {
         handle(alarm.tick(now: now))
@@ -128,6 +164,8 @@ final class SmartWakeStrapAlarm {
     /// Returns true when the tap was consumed here (it ended a run), so the caller must not also run the user's
     /// own double-tap action.
     func handleDoubleTap(now: Date = Date()) -> Bool {
+        // Before the confirmation instant nothing vibrates yet: a tap then is not an answer to it.
+        if runConfirmationID != nil, case .armed = alarm.phase { return false }
         let result = alarm.doubleTap()
         guard result.consumed else { return false }
         handle(result.actions)
@@ -154,6 +192,7 @@ final class SmartWakeStrapAlarm {
         if runIsTest { stopTimer(); runIsTest = false }
         runForMaximumWakeTime = maximumWakeTime
         runIsEarly = isEarly
+        runConfirmationID = nil
         alarm = InsistentWakeAlarm(configuration: configuration)
         SmartWakeDiagnostics.record("strap wake-up started (\(reason), \(configuration.maximumRepeats > 0 ? "repeating" : "single"))")
         // At the maximum time the firmware alarm is already armed for exactly that instant.
@@ -191,11 +230,15 @@ final class SmartWakeStrapAlarm {
         let wasTest = runIsTest
         let wasEarly = runIsEarly
         let maximumWakeTime = runForMaximumWakeTime
+        let confirmationID = runConfirmationID
+        runConfirmationID = nil
         runIsTest = false
         runIsEarly = false
 
         // A test run never schedules a confirmation (its stale maximum time must not leak in).
-        if reason == .doubleTap { stopPhoneAndConfirm(maximumWakeTime: wasTest ? nil : maximumWakeTime, isEarly: wasEarly) }
+        if reason == .doubleTap {
+            stopPhoneAndConfirm(maximumWakeTime: wasTest ? nil : maximumWakeTime, isEarly: wasEarly, confirmationID: confirmationID)
+        }
 
         if wasTest {
             SmartWakeDiagnostics.record("strap alarm test ended (\(reason == .doubleTap ? "double tap stopped it" : "no double tap")); normal alarm restored")
@@ -209,13 +252,18 @@ final class SmartWakeStrapAlarm {
 
     /// A double tap stops whatever the iPhone is ringing and, for an early wake, moves the weekday's maximum-time
     /// alarm to next week (the next occurrence is scheduled before today's is removed, so it never passes through zero).
-    private func stopPhoneAndConfirm(maximumWakeTime: Date?, isEarly: Bool) {
+    private func stopPhoneAndConfirm(maximumWakeTime: Date?, isEarly: Bool, confirmationID: String?) {
         #if canImport(AlarmKit)
         if #available(iOS 26.0, *) {
-            let tapAt = Date()
             let wakeCheck = defaults.bool(forKey: Self.confirmWakeKey)
             Task {
                 await SmartWakeAlarmScheduler.shared.stopAlertingAlarms()
+                // A tap that ends a confirmation closes that link: the cycle goes on (or ends) from here. The ID makes
+                // a closure already seen on the phone harmless.
+                if let confirmationID {
+                    await SmartWakeAlarmScheduler.shared.advanceRecheck(closedID: confirmationID, by: "strap")
+                    return
+                }
                 guard let maximumWakeTime else {
                     SmartWakeDiagnostics.record("wake check: not evaluated, the run was the strap test")
                     return
@@ -223,10 +271,9 @@ final class SmartWakeStrapAlarm {
                 if wakeCheck {
                     // Confirmation alarm instead of moving the maximum alarm: that only happens on proof of wakefulness.
                     let kind: SmartWakeWakeCheck.RunKind = isEarly ? .early : .maximumTime
-                    if await SmartWakeAlarmScheduler.shared.beginWakeCheck(
-                        doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, runKind: kind) {
-                        onWakeCheckStarted?(tapAt, maximumWakeTime, kind)
-                    }
+                    // The scheduler records the cycle, arms the strap for the confirmation and starts the heart-rate check.
+                    await SmartWakeAlarmScheduler.shared.beginWakeCheck(
+                        doubleTapAt: Date(), maximumWakeTime: maximumWakeTime, runKind: kind)
                 } else {
                     SmartWakeDiagnostics.record("wake check: skipped, switch off (\(isEarly ? "early wake" : "maximum time"))")
                     // At the maximum time nothing was moved, so there is nothing to confirm without the switch.

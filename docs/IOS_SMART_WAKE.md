@@ -111,10 +111,10 @@ Off by default (`smartWake.confirmWake.enabled`, the "Wake confirmation" switch 
 With it on, the double tap no longer moves the maximum-time alarm at once. A morning where the user falls back asleep (early wake 06:55, double tap 06:56, asleep again until after the maximum time) would otherwise end with no alarm at all.
 
 1. The double tap stops what rings and calls `beginWakeCheck`: a one-shot AlarmKit alarm is scheduled for **tap + 7 minutes** in the early slot (`keepsFallback`, stop intent `SmartWakeRearmIntent(skip: true)`), and only then is the backup cancelled. The keys are written before the async call. The maximum-time alarm is **not** moved.
-2. No confirmation alarm is scheduled when `tap + 7 min` falls within 2 minutes of the maximum time: the maximum alarm is the confirmation.
+2. When `tap + 7 min` falls within 2 minutes of the maximum time, the maximum alarm rings in between and the confirmation follows it, at maximum + 7 min.
 3. The pure rule `SmartWakeWakeCheck` watches the live heart rate until the deadline. It ignores the first 30 s after the tap and confirms "awake" only when, in a rolling 120 s window, at least 80% of the samples (at least 100) are at least 12 bpm above the pre-window sleep baseline, with no gap over 30 s. A gap restarts the series. Missing data, no baseline, a removed band or a killed app never confirm anything: the alarm rings.
 4. On proof of wakefulness `confirmEarlyWakeFromStrap` runs unchanged: the next week's alarm is scheduled first, then the confirmation alarm is cancelled. No alarm rings that morning.
-5. Otherwise the confirmation alarm rings once. Stopping it runs the existing re-arm path and ends the morning. At most one extra ring.
+5. Otherwise the confirmation alarm rings, on the phone **and** on the strap (see "Confirmation cycle"). Stopping it (Stop on the phone, or a double tap on the strap) restarts the check for the next link.
 
 ### At the maximum time
 
@@ -129,10 +129,28 @@ The same confirmation also follows a double tap that ends an **insistent** run a
   - If removing the superseded slot fails after a re-arm, two alarms sit at the same time until the next reconcile removes the spare (`cancelIdle`).
 - No Kotlin twin: this is the iOS-only Smart Wake strap path.
 
-Known limits of the confirmation alarm (17 Dec report: it showed on screen but nothing was heard):
+### Confirmation cycle
 
-- It is **phone only** by design: `beginWakeCheck` only schedules AlarmKit and never arms the strap firmware alarm, so no "strap alarm armed" line follows it.
-- The double tap that ended the early run already skipped this morning's firmware vibration (`onEarlyWakeConfirmed`, with "Vibrate the strap too" on), whether or not Wake confirmation is on. Once the confirmation is dismissed, the maximum alarm is moved to next week as well (`reconcile: early alarm … was dismissed`), so nothing from NOOP can ring again that morning.
+Only with "Wake confirmation" on; with it off none of this runs. One morning's cycle is a chain of confirmation alarms, **one pending at a time** (early slot, a new ID per link), persisted in `smartWake.recheck.chain` (`SmartWakeRecheckChain`) so a relaunch cannot reset the caps. The pure rules are `SmartWakeRecheck.nextLink` / `maximumStart`.
+
+- **Start.** Early wake: the strap double tap (link 1 at tap + 7 min), or Stop on the phone backup (the backup is a stub of the chain). The maximum-time ring (plain, or after an early wake that left no link): the first heart-rate sample 2 min past the maximum schedules link 1 at **maximum + 7 min** (the maximum alarm's own closing is not observable: the weekly alarm has no stop intent; the 2 min keep the strap's own maximum vibration from being overwritten). A cycle that already has a link for that maximum is never restarted.
+- **Restart.** Closing a link starts the next one at closure + 7 min, with a fresh heart-rate check (same rule as above): Stop on the phone runs `SmartWakeRearmIntent`, which then calls `advanceRecheck(closedID:)`; a strap double tap during a confirmation does the same. Only the pending alarm's ID advances the chain, so a closure seen twice (intent and strap) schedules one link. Reconcile and foreground never advance it (`alarmUpdates` can arrive hours late).
+- **Strap too.** Each link arms the firmware alarm for the same instant through the existing `armStrapAlarm` path (`SmartWakeStrapAlarm.beginConfirmation`, single vibration; no new command). Not connected, 5/MG without probes, or an instant more than 14 min ahead: phone only, and the log says why. A double tap before the confirmation instant is not consumed (it goes to the user's own action).
+- **End.** Proof of wakefulness (the strap confirmation is withdrawn and the normal alarm armed again), switch off, weekday off, or the caps: at most **3 links at or after the maximum** and none later than **maximum + 60 min**. Before the maximum there is no count cap (the window bounds it), so a cycle never ends before the maximum without proof. A link that would ring within 2 min of the still-armed maximum alarm moves to maximum + 7 min.
+- **Diagnostics.** `wake recheck: link <n> <id> scheduled for HH:mm:ss (<early wake|maximum time>, closed by <strap|phone|maximum>); strap armed | strap not armed (<why>)`, `wake recheck: ended (<reason>) after <n> link(s)`, `wake recheck: closure of <id> ignored …`, `wake recheck: not started at the maximum time (<reason>)`.
+
+Known limits of the confirmation cycle:
+
+- The maximum-time start is driven by the first heart-rate sample 2 min past the maximum: with the strap silent then, or the app force-quit, no link is scheduled (the maximum alarm itself still rings).
+- The chain advances only from an in-process closure. If the stop intent does not run, reconcile moves the maximum as before but the cycle does not continue.
+- A link never cuts short another strap run (an insistent repeat, an early wake still vibrating, the test): it is phone only and the log says `strap not armed (wake-up run in progress)`.
+- Stop on the phone does not silence a strap that is vibrating: a double tap does; the next link re-arms the firmware alarm over it.
+- When the strap is disconnected at the moment of proof, a confirmation already armed on the strap still vibrates (the normal alarm is re-armed on the next connect).
+- Whether re-arming the firmware alarm during a vibration cuts it short is not verified on a strap. No Kotlin twin.
+
+Known limits of the confirmation alarm (17 Dec report: it showed on screen but nothing was heard). Until the cycle it was phone only; it now also vibrates the strap, which does not change the phone-side limits below:
+
+- The double tap that ended the early run already skipped this morning's firmware vibration (`onEarlyWakeConfirmed`, with "Vibrate the strap too" on), whether or not Wake confirmation is on. The confirmation vibration is armed separately through the run override (`SmartWakeFirmwareWake`), so the skip does not suppress it. Once a confirmation is dismissed, the maximum alarm is moved to next week as well (`reconcile: early alarm … was dismissed`); the cycle is what keeps ringing after that.
 - Its configuration is the one every Smart Wake alarm uses (`alarmConfiguration`: `sound: .default`); the code has no silent or delayed variant. A silent alert is a device state: Live Activities off for NOOP (the Smart Wake card warns about it), or an OS volume reduction while the phone is unlocked and looked at (a hypothesis, not confirmed).
 - The app cannot observe audio. The log can only say that AlarmKit reported the one-shot as `alerting`; `alarmUpdates` may arrive late while the app is suspended, so a missing line does not prove silence. The same line serves the backup and the confirmation; the ID prefix tells them apart.
 - To retest: Live Activities on for NOOP, Diagnostics test alarm with the silent switch on and the phone locked and untouched, then once unlocked while looking at it.

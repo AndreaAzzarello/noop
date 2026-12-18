@@ -154,3 +154,105 @@ struct SmartWakeWakeCheck {
         return .waiting
     }
 }
+
+/// State of one morning's confirmation cycle, persisted (JSON) so a relaunch cannot reset the caps. At most one
+/// confirmation alarm is pending at a time (`pendingID`); each closure schedules the next link.
+struct SmartWakeRecheckChain: Codable, Equatable {
+    var maximumWakeTime: Date
+    /// True when the cycle started from an early wake (today's maximum alarm was still armed at the first link).
+    var isEarly: Bool
+    /// Confirmation alarms scheduled so far. 0 = only the early-wake backup is pending (a stub).
+    var links = 0
+    /// Links scheduled at or after the maximum time (the capped ones).
+    var linksFromMaximum = 0
+    var pendingID: String?
+    /// True while the pending alarm's stop moves today's maximum alarm to next week.
+    var pendingSkipsMaximum = false
+    /// True once a closed alarm of this cycle moved (or may have moved) today's maximum alarm away.
+    var maximumMoved = false
+    /// `SmartWakeRecheck.End` raw value; nil while the cycle is open.
+    var endReason: String?
+
+    var isOpen: Bool { endReason == nil }
+
+    /// The pending alarm `id` was closed. True only for the pending ID of an open cycle: a closure reported twice
+    /// (phone and strap) or for any other alarm changes nothing and schedules nothing.
+    mutating func close(id: String) -> Bool {
+        guard isOpen, pendingID == id else { return false }
+        if pendingSkipsMaximum { maximumMoved = true }
+        pendingID = nil
+        pendingSkipsMaximum = false
+        return true
+    }
+
+    /// Ends an open cycle (sticky: the first reason stays). True when this call ended it.
+    mutating func end(_ reason: SmartWakeRecheck.End) -> Bool {
+        guard isOpen else { return false }
+        endReason = reason.rawValue
+        pendingID = nil
+        pendingSkipsMaximum = false
+        return true
+    }
+}
+
+/// Pure rules of the confirmation cycle: when the next link rings, and when the cycle ends.
+enum SmartWakeRecheck {
+    enum End: String, Equatable {
+        case switchOff, dayOff, linkCap, timeCap, tooLate, awake, scheduleFailed
+    }
+
+    enum Step: Equatable {
+        /// Ring a confirmation alarm at `at`; `strap` says whether the strap's firmware alarm is armed for it too.
+        case schedule(at: Date, strap: Bool)
+        case end(End)
+    }
+
+    struct Limits: Equatable {
+        /// Wait between a closure and the next link (N).
+        var delay = SmartWakeWakeCheck.Configuration.standard.delay
+        var maximumGuard = SmartWakeWakeCheck.Configuration.standard.maximumGuard
+        /// Links allowed at or after the maximum time. Before it the window bounds the count.
+        var maxLinksFromMaximum = 3
+        var maxAfterMaximum: TimeInterval = 60 * 60
+        /// The firmware alarm override is only honoured up to 15 min ahead (`SmartWakeFirmwareWake.maximumAhead`).
+        var strapReach: TimeInterval = 14 * 60
+
+        static let standard = Limits()
+    }
+
+    /// Whether the strap can be armed for `at`: usable link, and close enough for the firmware override.
+    static func strapReaches(usable: Bool, at: Date, closedAt: Date, limits: Limits = .standard) -> Bool {
+        usable && at.timeIntervalSince(closedAt) <= limits.strapReach
+    }
+
+    /// The link that follows a closure at `closedAt`.
+    static func nextLink(
+        chain: SmartWakeRecheckChain, closedAt: Date, switchOn: Bool, dayEnabled: Bool, strapUsable: Bool,
+        limits: Limits = .standard
+    ) -> Step {
+        guard switchOn else { return .end(.switchOff) }
+        guard dayEnabled else { return .end(.dayOff) }
+        let maximum = chain.maximumWakeTime
+        var at = closedAt.addingTimeInterval(limits.delay)
+        // The maximum alarm is still armed and would ring in the middle of this link: let it ring, confirm after it.
+        if !chain.maximumMoved, at >= maximum.addingTimeInterval(-limits.maximumGuard),
+           at < maximum.addingTimeInterval(limits.delay) {
+            at = maximum.addingTimeInterval(limits.delay)
+        }
+        if at > maximum.addingTimeInterval(limits.maxAfterMaximum) { return .end(.timeCap) }
+        if at >= maximum, chain.linksFromMaximum >= limits.maxLinksFromMaximum { return .end(.linkCap) }
+        return .schedule(at: at, strap: strapReaches(usable: strapUsable, at: at, closedAt: closedAt, limits: limits))
+    }
+
+    /// The first link of a plain maximum-time ring (nothing was tapped): `maximum + N`, unless that is already past.
+    static func maximumStart(
+        maximumWakeTime: Date, now: Date, switchOn: Bool, dayEnabled: Bool, strapUsable: Bool,
+        limits: Limits = .standard
+    ) -> Step {
+        guard switchOn else { return .end(.switchOff) }
+        guard dayEnabled else { return .end(.dayOff) }
+        let at = maximumWakeTime.addingTimeInterval(limits.delay)
+        guard now < at else { return .end(.tooLate) }
+        return .schedule(at: at, strap: strapReaches(usable: strapUsable, at: at, closedAt: maximumWakeTime, limits: limits))
+    }
+}

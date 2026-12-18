@@ -23,6 +23,15 @@ final class SmartWakeConfirmationTelemetryTests: XCTestCase {
         XCTAssertTrue(source.contains("the confirmation alarm is due (AlarmKit alone decides whether it rings)"))
     }
 
+    func testRecheckLinesNameTheLinkTheAlarmAndTheStrap() throws {
+        let source = try Self.source("StrandiOS/System/SmartWakeAlarmScheduler.swift")
+        XCTAssertTrue(source.contains("wake recheck: link \\(chain.links) \\(id.uuidString.prefix(8)) scheduled for"))
+        XCTAssertTrue(source.contains("closed by \\(closer)); \\(strapNote)"))
+        XCTAssertTrue(source.contains("wake recheck: ended (\\(reason.rawValue)) after \\(chain.links) link(s)"))
+        XCTAssertTrue(source.contains("wake recheck: closure of \\(closedID.prefix(8)) ignored (not the pending confirmation)"))
+        XCTAssertTrue(source.contains("wake recheck: not started at the maximum time ("))
+    }
+
     /// A named error rather than `XCTSkip`: a skip is green, so an unreachable file would check nothing.
     private struct SourceNotReachable: Error, CustomStringConvertible {
         let path: String

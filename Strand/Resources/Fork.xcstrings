@@ -2057,6 +2057,18 @@
         }
       }
     },
+    "Alarm" : {
+      "comment" : "AppIntent parameter title (not discoverable): the one-shot alarm the stop intent belongs to.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sveglia"
+          }
+        }
+      }
+    },
     "A calm nudge %lldh %lldm before your Smart Wake maximum time." : {
       "comment" : "Smart Alarm hero caption (G02b): the evening reminder counts back from the Smart Wake maximum time. Two hour and minute numbers.",
       "extractionState" : "manual",

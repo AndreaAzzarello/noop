@@ -17,6 +17,24 @@ enum SmartWakeLiveWiring {
     /// The wake confirmation running after a double tap, if any (in memory only: when the app dies the
     /// confirmation alarm simply rings).
     private static var activeWakeCheck: SmartWakeWakeCheck?
+    /// The maximum time of the morning's wake decision, and the one that already asked for a confirmation cycle (in
+    /// memory; the cycle itself is persisted, so a repeat after a relaunch changes nothing).
+    private static var recheckMaximum: Date?
+    private static var recheckLatch: Date?
+    /// How long after the maximum the cycle's first link is requested: past the strap's own maximum vibration (its arm
+    /// must not overwrite it) and before maximum + N.
+    private static let recheckStartDelay: TimeInterval = 120
+
+    /// Wake confirmation after the maximum: once the stream passes the maximum by 2 min, a morning without a cycle
+    /// (plain maximum ring, or an early wake that left none) gets its first link at maximum + N.
+    private static func startRecheckAfterMaximum(at timestamp: Date) {
+        #if canImport(AlarmKit)
+        guard #available(iOS 26.0, *), let maximum = recheckMaximum, recheckLatch != maximum,
+              timestamp >= maximum.addingTimeInterval(recheckStartDelay) else { return }
+        recheckLatch = maximum
+        Task { await SmartWakeAlarmScheduler.shared.startRecheckAtMaximum(maximumWakeTime: maximum, now: timestamp) }
+        #endif
+    }
 
     /// Feeds one heart-rate sample to the running wake check and acts on its outcome.
     private static func feedWakeCheck(bpm: Int, timestamp: Date) {
@@ -33,6 +51,7 @@ enum SmartWakeLiveWiring {
             return
         case .confirmedAwake:
             SmartWakeDiagnostics.record("wake check: awake confirmed (sustained rise of at least +\(Int(SmartWakeWakeCheck.Configuration.standard.riseThresholdBPM)) bpm over the sleep baseline)")
+            SmartWakeStrapAlarm.current?.cancelConfirmation()   // the strap's confirmation vibration goes too
             #if canImport(AlarmKit)
             if #available(iOS 26.0, *) {
                 Task {
@@ -133,10 +152,13 @@ enum SmartWakeLiveWiring {
 
         // After a double tap with "Wake confirmation" on, the pure check watches the heart rate until the confirmation
         // alarm is due. The baseline is the engine's own pre-window median; without one nothing can be confirmed.
-        strapAlarm.onWakeCheckStarted = { [weak controller] tapAt, maximumWakeTime, runKind in
+        // Called for every link of the confirmation cycle; `delay` is the time to that link's alarm.
+        strapAlarm.onWakeCheckStarted = { [weak controller] tapAt, maximumWakeTime, runKind, delay in
             let baseline = controller?.sleepBaselineMedian(for: maximumWakeTime)
+            var configuration = SmartWakeWakeCheck.Configuration.standard
+            configuration.delay = delay
             let check = SmartWakeWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, sleepBaselineBPM: baseline,
-                                           runKind: runKind)
+                                           configuration: configuration, runKind: runKind)
             activeWakeCheck = check
             SmartWakeDiagnostics.record("wake check: started, confirmation alarm in \(Int(check.configuration.delay / 60)) min, baseline \(baseline == nil ? "unavailable" : "known")")
             // A silent strap sends no samples: report the deadline once even then (no action, the alarm rings by itself).
@@ -177,8 +199,12 @@ enum SmartWakeLiveWiring {
             ) ?? .waiting
             strapAlarm.tick(now: timestamp)
             feedWakeCheck(bpm: bpm, timestamp: timestamp)
+            startRecheckAfterMaximum(at: timestamp)
 
             guard case let .wake(reason) = decision, let maximumWakeTime = controller?.maximumWakeTime else { return }
+            // Any wake decision (early or at the maximum) fixes the morning's maximum; the engine never reports the
+            // maximum after an early wake, so the confirmation cycle is started from the sample stream instead.
+            recheckMaximum = maximumWakeTime
             switch reason {
             case .lightSleep, .sustainedHeartRateRise:
                 let label = reason == .lightSleep ? "light sleep" : "heart-rate rise"

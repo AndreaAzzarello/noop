@@ -547,7 +547,7 @@ final class SmartWakeAlarmScheduler {
         let configuration = Self.alarmConfiguration(
             schedule: earlySchedule,
             title: SmartWakeAlarmTitle.early(at: alertDate),
-            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: true)
+            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: true, alarmID: earlyID.uuidString)
         )
 
         // Persist the handoff before the first async system call. If iOS kills the process between
@@ -562,10 +562,12 @@ final class SmartWakeAlarmScheduler {
             defaults.set(true, forKey: earlyAlarmScheduledKey)
             if keepFallback {
                 defaults.set(true, forKey: earlyKeepsFallbackKey)
+                saveStub(maximumWakeTime: maximumWakeTime, id: earlyID, maximumMoved: false)
                 log("backup alarm scheduled for \(Int(alertDate.timeIntervalSinceNow / 60)) min from now; weekday \(weekday) fallback kept")
                 return true
             }
             log("early alarm scheduled; removing weekday \(weekday) fallback")
+            saveStub(maximumWakeTime: maximumWakeTime, id: earlyID, maximumMoved: true)   // the maximum alarm is replaced by this one
             do {
                 try manager.cancel(id: fallbackID)
                 // The idle slot normally holds nothing; clear a leftover so it cannot ring as well.
@@ -621,32 +623,57 @@ final class SmartWakeAlarmScheduler {
             switchOn: defaults.bool(forKey: SmartWakeStrapAlarm.confirmWakeKey),
             dayEnabled: loadSchedule()?.isEnabled(onWeekday: weekday) == true,
             configuration: configuration)
-        guard case .schedule = plan else {
-            if case .skip(.tooCloseToMaximum) = plan {
-                if doubleTapAt >= maximumWakeTime {
+        // A tap too close to the still-armed maximum: that alarm rings in between, the confirmation follows it.
+        let afterMaximum = plan == .skip(.tooCloseToMaximum) && doubleTapAt < maximumWakeTime
+        if afterMaximum {
+            log("wake check: too close to the maximum time for weekday \(weekday); the confirmation follows the maximum alarm")
+        } else {
+            guard case .schedule = plan else {
+                if case .skip(.tooCloseToMaximum) = plan {
                     log("wake check: tap after the maximum time for weekday \(weekday): no confirmation, the maximum alarm already rang")
-                } else {
-                    log("wake check: too close to the maximum time for weekday \(weekday); the maximum alarm is the confirmation")
+                } else if case let .skip(reason) = plan {
+                    log("wake check: skipped (\(reason.rawValue), \(kindLabel)) for weekday \(weekday)")
                 }
-            } else if case let .skip(reason) = plan {
-                log("wake check: skipped (\(reason.rawValue), \(kindLabel)) for weekday \(weekday)")
+                return false
             }
-            return false
         }
         guard activeFallbackID(for: weekday) != nil else {
             log("wake check: skipped, weekday \(weekday) has no armed fallback")
             return false
         }
 
+        // A cycle already open for this maximum (the maximum-time start beat the tap) keeps its pending link.
+        if let existing = loadChain(), existing.maximumWakeTime == maximumWakeTime, existing.links > 0 {
+            log("wake recheck: tap ignored, link \(existing.links) of this cycle is already \(existing.isOpen ? "pending" : "ended (\(existing.endReason ?? "?"))")")
+            return false
+        }
+        let alertDate = afterMaximum
+            ? maximumWakeTime.addingTimeInterval(delay)
+            : max(doubleTapAt.addingTimeInterval(delay), Date().addingTimeInterval(8))
+        let skipsMaximum = runKind == .early && alertDate < maximumWakeTime
+        guard let confirmID = await scheduleConfirmation(at: alertDate, weekday: weekday, skipsMaximum: skipsMaximum) else { return false }
+        let alertClock = DateFormatter()
+        alertClock.dateFormat = "HH:mm:ss"
+        let liveActivities = ActivityAuthorizationInfo().areActivitiesEnabled ? "on" : "OFF"
+        log("wake check: confirmation alarm \(confirmID.uuidString.prefix(8)) scheduled for \(alertClock.string(from: alertDate)) (\(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now, \(kindLabel)); weekday \(weekday)\(runKind == .early ? " maximum alarm kept" : ""); live activities \(liveActivities)")
+        var chain = SmartWakeRecheckChain(maximumWakeTime: maximumWakeTime, isEarly: runKind == .early)
+        let strap = strapState()
+        registerLink(&chain, id: confirmID, at: alertDate, closedAt: doubleTapAt, skipsMaximum: skipsMaximum, by: "strap",
+                     strap: SmartWakeRecheck.strapReaches(usable: strap.usable, at: alertDate, closedAt: doubleTapAt), why: strap.why)
+        return true
+    }
+
+    /// Schedules one confirmation one-shot in the early slot and replaces the previous pending alarm (backup or
+    /// confirmation) with it, never passing through zero. Returns its ID, or nil with everything left as it was.
+    private func scheduleConfirmation(at alertDate: Date, weekday: Int, skipsMaximum: Bool) async -> UUID? {
         handoffInProgress = true
         defer { handoffInProgress = false }
         let confirmID = UUID()
-        let alertDate = max(doubleTapAt.addingTimeInterval(delay), Date().addingTimeInterval(8))
         let alarmConfiguration = Self.alarmConfiguration(
             schedule: .fixed(alertDate),
             title: SmartWakeAlarmTitle.early(at: alertDate),
             // At the maximum time today's occurrence has passed and the weekly fallback was never moved: restore, never skip.
-            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: runKind == .early)
+            stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: skipsMaximum, alarmID: confirmID.uuidString)
         )
         let previousID = defaults.string(forKey: earlyAlarmIDKey)
         let previousWeekday = defaults.object(forKey: earlyAlarmWeekdayKey)
@@ -671,17 +698,136 @@ final class SmartWakeAlarmScheduler {
             restore(previousWeekday, earlyAlarmWeekdayKey)
             restore(previousScheduled, earlyAlarmScheduledKey)
             restore(previousKeeps, earlyKeepsFallbackKey)
-            return false
+            return nil
         }
         defaults.set(true, forKey: earlyAlarmScheduledKey)
         if let previousID, let backupID = UUID(uuidString: previousID), backupID != confirmID {
             try? manager.cancel(id: backupID)
         }
-        let alertClock = DateFormatter()
-        alertClock.dateFormat = "HH:mm:ss"
-        let liveActivities = ActivityAuthorizationInfo().areActivitiesEnabled ? "on" : "OFF"
-        log("wake check: confirmation alarm \(confirmID.uuidString.prefix(8)) scheduled for \(alertClock.string(from: alertDate)) (\(Int(max(0, alertDate.timeIntervalSinceNow) / 60)) min from now, \(kindLabel)); weekday \(weekday)\(runKind == .early ? " maximum alarm kept" : ""); live activities \(liveActivities)")
-        return true
+        return confirmID
+    }
+
+    // MARK: Confirmation cycle
+
+    private let recheckChainKey = "smartWake.recheck.chain"
+
+    private func loadChain() -> SmartWakeRecheckChain? {
+        guard let data = defaults.data(forKey: recheckChainKey) else { return nil }
+        return try? JSONDecoder().decode(SmartWakeRecheckChain.self, from: data)
+    }
+
+    private func saveChain(_ chain: SmartWakeRecheckChain) {
+        if let data = try? JSONEncoder().encode(chain) { defaults.set(data, forKey: recheckChainKey) }
+    }
+
+    private func strapState() -> (usable: Bool, why: String) {
+        guard let strap = SmartWakeStrapAlarm.current else { return (false, "no strap alarm") }
+        if let why = strap.unusableReason() { return (false, why) }
+        return (true, "")
+    }
+
+    /// Records a scheduled link, arms the strap for it when `strap`, restarts the heart-rate check and logs it.
+    private func registerLink(_ chain: inout SmartWakeRecheckChain, id: UUID, at: Date, closedAt: Date,
+                              skipsMaximum: Bool, by closer: String, strap: Bool, why: String) {
+        chain.links += 1
+        if at >= chain.maximumWakeTime { chain.linksFromMaximum += 1 }
+        chain.pendingID = id.uuidString
+        chain.pendingSkipsMaximum = skipsMaximum
+        saveChain(chain)
+        var strapNote = "strap not armed (\(why.isEmpty ? "too far ahead" : why))"
+        if strap {
+            strapNote = SmartWakeStrapAlarm.current?.beginConfirmation(at: at, pendingID: id.uuidString) == true
+                ? "strap armed" : "strap not armed (wake-up run in progress)"
+        }
+        let clock = DateFormatter()
+        clock.dateFormat = "HH:mm:ss"
+        log("wake recheck: link \(chain.links) \(id.uuidString.prefix(8)) scheduled for \(clock.string(from: at)) (\(chain.isEarly ? "early wake" : "maximum time"), closed by \(closer)); \(strapNote)")
+        SmartWakeStrapAlarm.current?.onWakeCheckStarted?(closedAt, chain.maximumWakeTime, chain.isEarly ? .early : .maximumTime,
+                                                         at.timeIntervalSince(closedAt))
+    }
+
+    /// Cycle stub for an early one-shot (backup, or the phone-only early alarm): stopping it on the phone starts the
+    /// cycle (links == 0). Only with the switch on.
+    private func saveStub(maximumWakeTime: Date, id: UUID, maximumMoved: Bool) {
+        guard defaults.bool(forKey: SmartWakeStrapAlarm.confirmWakeKey) else { return }
+        var stub = SmartWakeRecheckChain(maximumWakeTime: maximumWakeTime, isEarly: true)
+        stub.pendingID = id.uuidString
+        stub.pendingSkipsMaximum = true
+        stub.maximumMoved = maximumMoved
+        saveChain(stub)
+    }
+
+    private func endChain(_ reason: SmartWakeRecheck.End) {
+        guard var chain = loadChain(), chain.end(reason) else { return }
+        saveChain(chain)
+        log("wake recheck: ended (\(reason.rawValue)) after \(chain.links) link(s)")
+    }
+
+    /// A confirmation or backup alarm of this cycle was closed (Stop on the phone, or a strap double tap). Schedules
+    /// the next link or ends the cycle. Only the pending alarm advances it; any other closure is ignored, so a stop
+    /// that is reported twice (intent and strap) never schedules two links. Never called from reconcile or a
+    /// foreground: `alarmUpdates` can arrive hours late.
+    func advanceRecheck(closedID: String, by closer: String, now: Date = Date()) async {
+        await serialized { await self.performAdvance(closedID: closedID, by: closer, now: now) }
+    }
+
+    private func performAdvance(closedID: String, by closer: String, now: Date) async {
+        guard var chain = loadChain(), chain.isOpen else { return }
+        let skippedMaximum = chain.pendingSkipsMaximum
+        guard chain.close(id: closedID) else {
+            log("wake recheck: closure of \(closedID.prefix(8)) ignored (not the pending confirmation)")
+            return
+        }
+        let weekday = Calendar.current.component(.weekday, from: chain.maximumWakeTime)
+        // A strap tap deletes the ringing one-shot without running its stop intent; reconcile would then read that as an
+        // early dismissal (skip). Do here what the intent does, with this link's own skip flag, before the next link.
+        if closer == "strap" { await rearm(weekday: weekday, skipCurrentOccurrence: skippedMaximum) }
+        let strap = strapState()
+        let step = SmartWakeRecheck.nextLink(
+            chain: chain, closedAt: now, switchOn: defaults.bool(forKey: SmartWakeStrapAlarm.confirmWakeKey),
+            dayEnabled: defaults.bool(forKey: enabledKey) && loadSchedule()?.isEnabled(onWeekday: weekday) == true,
+            strapUsable: strap.usable)
+        guard case let .schedule(at, withStrap) = step, manager.authorizationState == .authorized else {
+            saveChain(chain)
+            if case let .end(reason) = step { endChain(reason) } else { endChain(.scheduleFailed) }
+            return
+        }
+        let skips = chain.isEarly && at < chain.maximumWakeTime
+        guard let id = await scheduleConfirmation(at: at, weekday: weekday, skipsMaximum: skips) else {
+            saveChain(chain)
+            endChain(.scheduleFailed)
+            return
+        }
+        registerLink(&chain, id: id, at: at, closedAt: now, skipsMaximum: skips, by: closer, strap: withStrap,
+                     why: strap.usable ? "" : strap.why)
+    }
+
+    /// A plain maximum-time ring (no tap, no early wake that already runs a cycle): the first link rings at
+    /// maximum + N. Called once per morning from the heart-rate path on the first sample 2 min after the maximum.
+    func startRecheckAtMaximum(maximumWakeTime: Date, now: Date = Date()) async {
+        await serialized { await self.performStartAtMaximum(maximumWakeTime: maximumWakeTime, now: now) }
+    }
+
+    private func performStartAtMaximum(maximumWakeTime: Date, now: Date) async {
+        guard defaults.bool(forKey: SmartWakeStrapAlarm.confirmWakeKey),
+              defaults.bool(forKey: enabledKey), manager.authorizationState == .authorized else { return }
+        if let existing = loadChain(), existing.maximumWakeTime == maximumWakeTime, existing.links > 0 { return }
+        let weekday = Calendar.current.component(.weekday, from: maximumWakeTime)
+        let strap = strapState()
+        let step = SmartWakeRecheck.maximumStart(
+            maximumWakeTime: maximumWakeTime, now: now, switchOn: true,
+            dayEnabled: loadSchedule()?.isEnabled(onWeekday: weekday) == true, strapUsable: strap.usable)
+        guard case let .schedule(at, withStrap) = step else {
+            if case let .end(reason) = step { log("wake recheck: not started at the maximum time (\(reason.rawValue))") }
+            return
+        }
+        guard let id = await scheduleConfirmation(at: at, weekday: weekday, skipsMaximum: false) else {
+            log("wake recheck: not started at the maximum time (\(SmartWakeRecheck.End.scheduleFailed.rawValue))")
+            return
+        }
+        var chain = SmartWakeRecheckChain(maximumWakeTime: maximumWakeTime, isEarly: false)
+        registerLink(&chain, id: id, at: at, closedAt: maximumWakeTime, skipsMaximum: false, by: "maximum", strap: withStrap,
+                     why: strap.usable ? "" : strap.why)
     }
 
     /// Proof of wakefulness after a wake check at the maximum time: withdraws the pending one-shot only. The weekly
@@ -697,6 +843,7 @@ final class SmartWakeAlarmScheduler {
             self.defaults.removeObject(forKey: self.earlyAlarmWeekdayKey)
             self.defaults.removeObject(forKey: self.earlyAlarmScheduledKey)
             self.defaults.removeObject(forKey: self.earlyKeepsFallbackKey)
+            self.endChain(.awake)
             do {
                 try self.manager.cancel(id: id)
                 self.log("wake check: confirmation alarm cancelled; weekly alarm untouched")
@@ -760,6 +907,7 @@ final class SmartWakeAlarmScheduler {
             return
         }
         if let backupID { try? manager.cancel(id: backupID) }
+        endChain(.awake)
         log("strap confirmed the wake-up: backup cancelled, weekday \(weekday) maximum-time alarm moved to next week")
     }
 
@@ -773,6 +921,11 @@ final class SmartWakeAlarmScheduler {
                 skipCurrentOccurrence: skipCurrentOccurrence
             )
         }
+    }
+
+    fileprivate static func advanceRecheckFromIntent(closedID: String) async {
+        guard #available(iOS 26.0, *) else { return }
+        await shared.advanceRecheck(closedID: closedID, by: "phone")
     }
 
     /// The unserialized body, for callers that already run inside the queue (reconcile).
@@ -1013,18 +1166,26 @@ public struct SmartWakeRearmIntent: LiveActivityIntent {
     @Parameter(title: LocalizedStringResource("Skip current occurrence", table: "Fork"))
     public var skipCurrentOccurrence: Bool
 
-    public init(weekday: Int, skipCurrentOccurrence: Bool = true) {
+    /// The one-shot this intent belongs to; empty on alarms scheduled before the confirmation cycle existed.
+    @Parameter(title: LocalizedStringResource("Alarm", table: "Fork"), default: "")
+    public var alarmID: String
+
+    public init(weekday: Int, skipCurrentOccurrence: Bool = true, alarmID: String = "") {
         self.weekday = weekday
         self.skipCurrentOccurrence = skipCurrentOccurrence
+        self.alarmID = alarmID
     }
 
     public init() {
         self.weekday = 1
         self.skipCurrentOccurrence = false
+        self.alarmID = ""
     }
 
     public func perform() async throws -> some IntentResult {
         await SmartWakeAlarmScheduler.rearmFallback(for: weekday, skipCurrentOccurrence: skipCurrentOccurrence)
+        // Stop on the phone closes one alarm of the confirmation cycle: the next link starts here, in-process.
+        if !alarmID.isEmpty { await SmartWakeAlarmScheduler.advanceRecheckFromIntent(closedID: alarmID) }
         return .result()
     }
 }
