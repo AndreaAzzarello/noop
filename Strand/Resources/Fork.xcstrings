@@ -241,6 +241,48 @@
         }
       }
     },
+    "Stress calendar" : {
+      "comment" : "Title of the monthly Stress calendar screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Calendario dello Stress" } }
+      }
+    },
+    "Stress" : {
+      "comment" : "Stress calendar: chip, legend and day-detail row for the daily stress score.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Stress" } }
+      }
+    },
+    "Medium" : {
+      "comment" : "Stress calendar: the middle stress level (legend, day detail).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Medio" } }
+      }
+    },
+    "Details" : {
+      "comment" : "Stress calendar: button that opens the Stress detail screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Dettagli" } }
+      }
+    },
+    "No data yet" : {
+      "comment" : "Stress calendar: today has no stress score yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun dato ancora" } }
+      }
+    },
+    "Stress %@ %@" : {
+      "comment" : "Stress calendar VoiceOver: the day's stress level, then its 0-3 score.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Stress %@ %@" } }
+      }
+    },
     "All shows three rings: Charge outside, Effort in the middle, Rest inside. A missing ring means that score is missing for the day." : {
       "comment" : "Calendar legend: the All tab.",
       "extractionState" : "manual",

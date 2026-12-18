@@ -37,6 +37,8 @@ enum TabRoute: Hashable {
     case coupled
     /// The read-only monthly calendar of Charge, Effort and Rest (Trends' Calendar card).
     case calendar
+    /// fork: the Stress calendar (iOS); macOS has none and opens `StressView`.
+    case stressCalendar
 }
 
 extension View {
@@ -66,6 +68,11 @@ extension View {
             case .hydration: HydrationView()
             case .coupled: CoupledView()
             case .calendar: CalendarView()
+            #if os(iOS)
+            case .stressCalendar: StressCalendarView()
+            #else
+            case .stressCalendar: StressView()
+            #endif
             }
         }
     }

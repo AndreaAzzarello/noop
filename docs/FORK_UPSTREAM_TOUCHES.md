@@ -498,6 +498,22 @@ Known leftovers (left unchanged on purpose, upstream copy): `Strand/Screens/Toda
 "Requires Live Sessions to be enabled in Settings." but the switch now lives in More > Experimental features on
 iOS; the Settings > Advanced subtitle still mentions "experimental probes".
 
+## Stress calendar (iOS)
+
+A monthly Stress calendar opened from Today's Stress card (Liquid). It reuses the fork's `CalendarMonthBuilder` for the
+grid, `CalendarIndexMemo` for Sleep and Recovery, and the daily trend `StressView` charts (`StressModel.fullTrend`) for
+stress, so the two screens cannot disagree. Read-only: one `stress` series read per `refreshSeq`, one workout read per
+month shown, nothing persisted. macOS is unchanged: the card pushes `TabRoute.stressCard` (fork-only extension in
+`StressCalendarModel.swift`), which is `.stressCalendar` on iOS and `.stress` elsewhere. Parity: no Kotlin
+twin, no data-model change. Fork-only files: `Strand/Screens/StressCalendarModel.swift`,
+`Strand/Screens/StressCalendarView.swift` (`#if os(iOS)`), `Strand/Screens/DayWorkoutRow.swift` (the row extracted from
+`CalendarDaySheet`, now shared), `StrandTests/StressCalendarModelTests.swift`.
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/App/TabRoute.swift` | +7/-0 | `case stressCalendar` and its destination (`StressCalendarView` on iOS, `StressView` on macOS) |
+| `Strand/Liquid/LiquidTodayView.swift` | +1/-1 | the Stress card pushes `.stressCard` instead of `.stress`; the classic `TodayView` card is unchanged |
+
 ## Test tooling
 
 | File | Total | Reason |
