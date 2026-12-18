@@ -77,7 +77,14 @@ struct StrandApp: App {
                 // Single-param form (not the two-param `{ _, phase in }`) — that overload needs macOS 14,
                 // this target is macOS 13.
                 .onChange(of: scenePhase) { phase in
-                    if phase == .active { model.ble.requestSync(.foreground) }
+                    if phase == .active {
+                        model.ble.requestSync(.foreground)
+                        // Daily backup catch-up on return to foreground (launch-only skips days for a long-lived process).
+                        let backupRepo = model.repo
+                        Task.detached(priority: .utility) {
+                            await FolderBackup.catchUpIfDue(checkpoint: { await backupRepo.checkpointForBackup() })
+                        }
+                    }
                 }
         }
         .windowStyle(.hiddenTitleBar)
