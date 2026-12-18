@@ -343,14 +343,34 @@ enum FolderBackup {
         }
     }
 
-    /// On-launch catch-up: if auto is on, a folder is set, and it's been at least a day since the last
+    /// In-flight guard so launch + foreground catch-ups never write two ZIPs. Non-async helpers keep the
+    /// lock from ever being held across an `await`.
+    private static var catchUpInFlight = false
+    private static let catchUpLock = NSLock()
+    private static func beginCatchUp() -> Bool {
+        catchUpLock.lock(); defer { catchUpLock.unlock() }
+        if catchUpInFlight { return false }
+        catchUpInFlight = true
+        return true
+    }
+    private static func endCatchUp() {
+        catchUpLock.lock(); catchUpInFlight = false; catchUpLock.unlock()
+    }
+
+    /// Catch-up (launch and every foreground return): if auto is on, a folder is set, and it's been at least a day since the last
     /// backup, write one. Gated entirely on the toggle being ON (must-fix #4). The caller MUST invoke
     /// this off the launch-critical path; it does no UI work and is safe to run after the first refresh.
-    static func catchUpIfDue(checkpoint: @escaping () async -> Bool) async {
+    static func catchUpIfDue(
+        checkpoint: @escaping () async -> Bool,
+        backup: (@escaping () async -> Bool) async -> Bool = { await backupNow(checkpoint: $0) }
+    ) async {
         guard autoEnabled, hasFolder else { return }
+        // Claim before the 24 h gate: a second caller must not pass the gate while the first is still writing.
+        guard beginCatchUp() else { return }
+        defer { endCatchUp() }
         let nowMs = Int(Date().timeIntervalSince1970 * 1000.0)
         guard nowMs - lastBackupMs >= dayMs else { return }
-        await backupNow(checkpoint: checkpoint)
+        _ = await backup(checkpoint)
     }
 
     /// Diagnostic-only snapshot of the restore list's health: the chosen folder's name, its raw entry

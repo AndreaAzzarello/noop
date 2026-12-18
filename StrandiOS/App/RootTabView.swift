@@ -198,6 +198,12 @@ struct RootTabView: View {
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
             await DexcomGlucoseStore.shared.catchUpIfStale()
+            // A BLE-backgrounded process can live for days, so the launch-only backup catch-up would skip
+            // days. Same detached utility call as the launch task; the in-flight flag absorbs the overlap.
+            let backupRepo = repo
+            Task.detached(priority: .utility) {
+                await FolderBackup.catchUpIfDue(checkpoint: { await backupRepo.checkpointForBackup() })
+            }
         }
         // Quick-action sheet presents with the calm easing (~0.42s) per the README sheet spec —
         // the easing is applied where `quickAction` is set (see `presentQuickAction`), keeping the

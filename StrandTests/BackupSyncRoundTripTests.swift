@@ -60,6 +60,33 @@ final class BackupSyncRoundTripTests: XCTestCase {
                        "Restored DB should hold exactly the backed-up rows")
     }
 
+    // MARK: - Catch-up dedup: overlapping launch + foreground calls write one snapshot
+
+    func testConcurrentCatchUpsWriteOneSnapshot() async throws {
+        // Only these keys are touched (never the folder bookmark); restored afterwards.
+        let keys = ["backupSync.auto", "backupSync.useInternalFolder", "backupSync.lastMs"]
+        let d = UserDefaults.standard
+        let saved = keys.map { d.object(forKey: $0) }
+        defer { for (k, v) in zip(keys, saved) { if let v { d.set(v, forKey: k) } else { d.removeObject(forKey: k) } } }
+        d.set(true, forKey: "backupSync.auto")
+        d.set(true, forKey: "backupSync.useInternalFolder")   // hasFolder without a bookmark
+        d.removeObject(forKey: "backupSync.lastMs")
+
+        let folder = tmp!
+        // Fake writer: slow enough that both calls overlap, unique name so a duplicate run is countable.
+        let fakeWriter: (@escaping () async -> Bool) async -> Bool = { _ in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            let f = folder.appendingPathComponent("noop-backup-\(UUID().uuidString).noopbak")
+            return FileManager.default.createFile(atPath: f.path, contents: Data([0]))
+        }
+        async let a: Void = FolderBackup.catchUpIfDue(checkpoint: { true }, backup: fakeWriter)
+        async let b: Void = FolderBackup.catchUpIfDue(checkpoint: { true }, backup: fakeWriter)
+        _ = await (a, b)
+
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".noopbak") }
+        XCTAssertEqual(files.count, 1, "overlapping catch-ups must produce a single snapshot, got \(files)")
+    }
+
     // MARK: - Settings round trip (#1000: restore brings back weight/height/settings)
 
     func testBackupWithSettingsRestoresSettingsAfterDbSwap() throws {
