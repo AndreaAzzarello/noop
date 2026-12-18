@@ -899,7 +899,7 @@ final class AppModel: ObservableObject {
         // record a route, and the recorder still captures nothing unless the user grants When-In-Use
         // location (and on a Mac with no GPS it stays empty) , the session always banks HR + Effort
         // regardless. A non-distance sport (yoga, strength) never touches location at all.
-        activeWorkoutIsGps = WorkoutCatalog.sport(named: resolved)?.isDistanceSport ?? false
+        activeWorkoutIsGps = ForkGpsRoute.shouldRecord(sport: resolved) // fork: GPS route switch
         if activeWorkoutIsGps {
             gpsRecorder.start(startMs: Int64(started.timeIntervalSince1970 * 1000))
         }
@@ -988,7 +988,7 @@ final class AppModel: ObservableObject {
         // restarts CoreLocation and End never asks the recorder for its route. Re-arm from the original
         // start so newly captured fixes keep the workout's elapsed-time basis; leave a restored paused
         // session paused until the user explicitly resumes it.
-        activeWorkoutIsGps = WorkoutCatalog.sport(named: snap.sport)?.isDistanceSport ?? false
+        activeWorkoutIsGps = ForkGpsRoute.shouldRecord(sport: snap.sport) // fork: GPS route switch
         if activeWorkoutIsGps {
             gpsRecorder.restore(
                 startMs: Int64(snap.startSec) * 1000,

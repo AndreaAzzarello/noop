@@ -514,6 +514,30 @@ twin, no data-model change. Fork-only files: `Strand/Screens/StressCalendarModel
 | `Strand/App/TabRoute.swift` | +7/-0 | `case stressCalendar` and its destination (`StressCalendarView` on iOS, `StressView` on macOS) |
 | `Strand/Liquid/LiquidTodayView.swift` | +1/-1 | the Stress card pushes `.stressCard` instead of `.stress`; the classic `TodayView` card is unchanged |
 
+## GPS route on the workout detail (iOS)
+
+Builds on upstream's route support (#524 recorder, #1205 Apple Health route import, `RouteStore` in `UserDefaults`):
+adds the elevation gain, HR-zone colours, a Watch route for a NOOP session, and a switch. No data-model migration: the
+altitude is one optional field on the stored point, so move, merge, evict and remove carry it. No Kotlin twin, no
+entitlement, no `project.yml` change (`NSLocationWhenInUseUsageDescription` and the `location` background mode were
+already there). Fork-only files: `Strand/Data/ForkRouteAnalysis.swift` (pure, also compiled on macOS),
+`Strand/Data/ForkGpsRoute.swift`, `StrandiOS/Resources/InfoPlist.xcstrings` (Italian text of the location prompt, the
+only key), `StrandTests/ForkRouteAnalysisTests.swift`.
+
+Backup and export: routes live in `UserDefaults`, outside the SQLite file, so a `.noopbak` does not carry them, and the
+workouts CSV has no track. That stays. A route leaves the device only through the explicit GPX/FIT export and, upstream
+(#2340), through the Apple Health write-back when write access is granted.
+
+Known leftover, left unchanged on purpose: the Apple Health write-back (`HealthKitBridge.swift`, route builder) still
+writes `altitude: 0` for every point, although the stored points now carry the trusted altitude.
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/App/GpsWorkoutRecorder.swift` | +9/-2 | `altitudeM` on `RawFix` and `WorkoutRoutePoint`, filled from the CoreLocation fix |
+| `StrandiOS/Health/HealthKitBridge.swift` | +3/-1 | the same field, filled from the imported Watch route |
+| `Strand/Data/WorkoutSource.swift` | +1/-1 | `overlapsInTime` no longer `private`: the Watch lookup uses the dedup's own "same activity" rule |
+| `Strand/App/AppModel.swift` | +2/-2 | `ForkGpsRoute.shouldRecord` gates the recorder in `startWorkout` and `rehydrateActiveWorkout` |
+
 ## Test tooling
 
 | File | Total | Reason |

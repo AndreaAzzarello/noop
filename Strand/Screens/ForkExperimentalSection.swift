@@ -36,6 +36,8 @@ struct ForkExperimentalSection: View {
                 #if os(iOS)
                 Divider().overlay(StrandPalette.hairline)
                 RhythmExperimentalRow()
+                Divider().overlay(StrandPalette.hairline)
+                GpsRouteRecordingRow()
                 #endif
             }
         }
@@ -43,6 +45,28 @@ struct ForkExperimentalSection: View {
 }
 
 #if os(iOS)
+/// fork: the switch for recording a GPS route during a workout started in NOOP (on by default). Key and rule live in
+/// `ForkGpsRoute`.
+private struct GpsRouteRecordingRow: View {
+    @AppStorage(ForkGpsRoute.recordingKey) private var enabled = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text(String(localized: "Record GPS route", table: "Fork"))
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text(String(localized: "Records your route during outdoor workouts you start in NOOP. Turn it off and NOOP never asks for your location. A route from your Apple Watch is still shown when Apple Health has one. It all stays on your device.", table: "Fork"))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// The Rhythm switch, moved here from Automations > Health insights on iOS. Same key, default and copy.
 private struct RhythmExperimentalRow: View {
     @AppStorage(RhythmConsent.enabledKey) private var enabled = false
