@@ -62,6 +62,16 @@ enum ForkRouteAnalysis {
     /// barometer by a few metres, so counting every rise would add the noise to the climb.
     static let elevationThresholdM = 5.0
 
+    /// Worst vertical accuracy, in metres, at which a reported altitude is kept.
+    static let maxVerticalAccuracyM = 15.0
+
+    /// The altitude to store for one CoreLocation fix: nil when the vertical accuracy is invalid (negative), worse
+    /// than `maxVerticalAccuracyM`, or the value is not finite. The one rule for the recorder and the Health import.
+    static func usableAltitude(_ altitude: Double, verticalAccuracy: Double) -> Double? {
+        guard altitude.isFinite, verticalAccuracy >= 0, verticalAccuracy <= maxVerticalAccuracyM else { return nil }
+        return altitude
+    }
+
     /// Median window, in points. 5 left up to 60 m of false climb on 400 flat points of +-5 m noise; 9 with the 5 m
     /// threshold leaves 0 to 21 m there and counts a real 50 m ramp as 45 to 55 m (seeded runs, scratch program).
     static let elevationWindow = 9

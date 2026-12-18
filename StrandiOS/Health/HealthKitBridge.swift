@@ -2021,7 +2021,9 @@ final class HealthKitBridge: ObservableObject {
                         points.append(WorkoutRoutePoint(lat: loc.coordinate.latitude,
                                                         lon: loc.coordinate.longitude,
                                                         accuracyM: loc.horizontalAccuracy,
-                                                        tMs: Int64(loc.timestamp.timeIntervalSince1970 * 1000)))
+                                                        tMs: Int64(loc.timestamp.timeIntervalSince1970 * 1000),
+                                                        altitudeM: ForkRouteAnalysis.usableAltitude(
+                                                            loc.altitude, verticalAccuracy: loc.verticalAccuracy)))
                     }
                     if done { cont.resume(returning: ()) }
                 }

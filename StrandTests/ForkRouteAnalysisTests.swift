@@ -105,6 +105,39 @@ final class ForkRouteAnalysisTests: XCTestCase {
         XCTAssertEqual(ForkRouteAnalysis.elevationGain(alts)!, 0, accuracy: 0.5)
     }
 
+    // MARK: Altitude on stored points
+
+    func testUsableAltitudeNeedsValidAndTightVerticalAccuracy() {
+        XCTAssertEqual(ForkRouteAnalysis.usableAltitude(120, verticalAccuracy: 4), 120)
+        XCTAssertEqual(ForkRouteAnalysis.usableAltitude(120, verticalAccuracy: 15), 120)
+        XCTAssertNil(ForkRouteAnalysis.usableAltitude(120, verticalAccuracy: 15.1))
+        XCTAssertNil(ForkRouteAnalysis.usableAltitude(120, verticalAccuracy: -1))
+        XCTAssertNil(ForkRouteAnalysis.usableAltitude(.nan, verticalAccuracy: 3))
+        XCTAssertNil(ForkRouteAnalysis.usableAltitude(.infinity, verticalAccuracy: 3))
+    }
+
+    func testPointSavedBeforeAltitudeExistedDecodesAsNil() throws {
+        let old = #"{"lat":45.0,"lon":9.0,"accuracyM":5.0,"tMs":1000}"#.data(using: .utf8)!
+        let p = try JSONDecoder().decode(WorkoutRoutePoint.self, from: old)
+        XCTAssertNil(p.altitudeM)
+        XCTAssertEqual(p.tMs, 1000)
+    }
+
+    func testAltitudeSurvivesTheRoutePointStoreRoundTrip() throws {
+        let suite = "ForkRouteAnalysisTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let pts = [pt(0), pt(1)].enumerated().map { i, p -> WorkoutRoutePoint in
+            var q = p
+            q.altitudeM = i == 0 ? 231.5 : nil
+            return q
+        }
+        let route = WorkoutRoute(polyline: RouteMath.encode(pts.map { .init($0.lat, $0.lon) }), distanceM: 5, points: pts)
+        RouteStore.store(route, startTs: 1_000_000, sport: "Running", into: defaults)
+        let loaded = RouteStore.loadWithPoints(startTs: 1_000_000, sport: "Running", from: defaults)
+        XCTAssertEqual(loaded?.points?.map(\.altitudeM), [231.5, nil])
+    }
+
     // MARK: Zones
 
     private let zoneSet = HRZones.zones(maxHR: 200, customLowerBounds: [100, 120, 140, 160, 180])
