@@ -521,7 +521,8 @@ adds the elevation gain, HR-zone colours, a Watch route for a NOOP session, and 
 altitude is one optional field on the stored point, so move, merge, evict and remove carry it. No Kotlin twin, no
 entitlement, no `project.yml` change (`NSLocationWhenInUseUsageDescription` and the `location` background mode were
 already there). Fork-only files: `Strand/Data/ForkRouteAnalysis.swift` (pure, also compiled on macOS),
-`Strand/Data/ForkGpsRoute.swift`, `StrandiOS/Resources/InfoPlist.xcstrings` (Italian text of the location prompt, the
+`Strand/Data/ForkGpsRoute.swift`, `Strand/Data/Repository+ForkRoute.swift` and `Strand/Screens/ForkRouteCard.swift`
+(iOS only), `StrandiOS/Resources/InfoPlist.xcstrings` (Italian text of the location prompt, the
 only key), `StrandTests/ForkRouteAnalysisTests.swift`.
 
 Backup and export: routes live in `UserDefaults`, outside the SQLite file, so a `.noopbak` does not carry them, and the
@@ -537,6 +538,7 @@ writes `altitude: 0` for every point, although the stored points now carry the t
 | `StrandiOS/Health/HealthKitBridge.swift` | +3/-1 | the same field, filled from the imported Watch route |
 | `Strand/Data/WorkoutSource.swift` | +1/-1 | `overlapsInTime` no longer `private`: the Watch lookup uses the dedup's own "same activity" rule |
 | `Strand/App/AppModel.swift` | +2/-2 | `ForkGpsRoute.shouldRecord` gates the recorder in `startWorkout` and `rehydrateActiveWorkout` |
+| `Strand/Screens/WorkoutDetailView.swift` | +5/-1 | on iOS `ForkRouteCard(row:)` replaces `routeCard` (macOS keeps it); upstream's `route` state and `load()` read stay, unused on iOS |
 
 ## Test tooling
 

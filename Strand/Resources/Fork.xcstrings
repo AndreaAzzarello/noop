@@ -988,6 +988,42 @@
         }
       }
     },
+    "Apple Watch" : {
+      "comment" : "Workout detail route card: the route was recorded by the user's Apple Watch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch"
+          }
+        }
+      }
+    },
+    "Elevation gain" : {
+      "comment" : "Workout detail route card: total climb over the route.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dislivello"
+          }
+        }
+      }
+    },
+    "Your route from your Apple Watch, read from Apple Health. It stays on your device. It is never uploaded, never synced, never shared." : {
+      "comment" : "Workout detail route card footnote when the route comes from the Apple Watch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo percorso dall'Apple Watch, letto da Salute. Resta sul tuo dispositivo. Non viene mai caricato, sincronizzato o condiviso."
+          }
+        }
+      }
+    },
     "Record GPS route" : {
       "comment" : "Toggle label in More > Experimental features: record a GPS route during workouts started in NOOP.",
       "extractionState" : "manual",

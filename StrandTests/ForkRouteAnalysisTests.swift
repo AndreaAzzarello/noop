@@ -167,6 +167,55 @@ final class ForkRouteAnalysisTests: XCTestCase {
         XCTAssertEqual(segs.reduce(0) { $0 + $1.points.count - 1 }, p.count - 1)
     }
 
+    func testElevationNeedsAltitudeOnHalfOfThePoints() {
+        func track(withAltitude count: Int) -> [WorkoutRoutePoint] {
+            (0..<100).map { i in
+                var p = pt(i)
+                if i < count { p.altitudeM = Double(i) } // a steady 1 m per point climb
+                return p
+            }
+        }
+        XCTAssertNil(ForkRouteAnalysis.elevationGain(of: track(withAltitude: 2)))
+        XCTAssertNil(ForkRouteAnalysis.elevationGain(of: track(withAltitude: 49)))
+        XCTAssertNotNil(ForkRouteAnalysis.elevationGain(of: track(withAltitude: 50)))
+        XCTAssertNil(ForkRouteAnalysis.elevationGain(of: track(withAltitude: 0)))
+    }
+
+    // MARK: Source choice and render segments
+
+    func testPickSourceWatchWinsThenPhoneThenNil() {
+        let two = [pt(0), pt(1)], one = [pt(0)]
+        XCTAssertEqual(ForkRouteAnalysis.pickSource(watch: two, phone: two)?.origin, .watch)
+        // A Watch route that clipped down to one point falls to the phone track, never drawn as is.
+        XCTAssertEqual(ForkRouteAnalysis.pickSource(watch: one, phone: two)?.origin, .phone)
+        XCTAssertEqual(ForkRouteAnalysis.pickSource(watch: [], phone: two)?.points, two)
+        XCTAssertNil(ForkRouteAnalysis.pickSource(watch: one, phone: one))
+        XCTAssertNil(ForkRouteAnalysis.pickSource(watch: [], phone: []))
+    }
+
+    func testRenderSegmentsWithoutHrIsOneUncolouredPiece() {
+        let p = (0..<50).map { RouteMath.LatLng(45 + Double($0) * 0.0001, 9) }
+        let segs = ForkRouteAnalysis.renderSegments(points: p, zones: p.map { _ in nil })
+        XCTAssertEqual(segs.count, 1)
+        XCTAssertNil(segs[0].zone)
+        XCTAssertEqual(segs[0].points, [p.first!, p.last!])
+    }
+
+    func testRenderSegmentsKeepsZoneChangesAndSharedBoundary() {
+        let p = (0..<10).map { RouteMath.LatLng(45 + Double($0) * 0.0001, 9) }
+        let zones: [Int?] = [2, 2, 2, 2, 2, 4, 4, 4, 4, 4]
+        let segs = ForkRouteAnalysis.renderSegments(points: p, zones: zones)
+        XCTAssertEqual(segs.map(\.zone), [2, 4])
+        XCTAssertEqual(segs[0].points.last, segs[1].points.first)
+        XCTAssertEqual(segs[0].points.first, p.first)
+        XCTAssertEqual(segs[1].points.last, p.last)
+    }
+
+    func testRenderSegmentsFoldsZoneZeroIntoZoneOne() {
+        let p = (0..<4).map { RouteMath.LatLng(45 + Double($0) * 0.0001, 9) }
+        XCTAssertEqual(ForkRouteAnalysis.renderSegments(points: p, zones: [0, 1, 0, 1]).map(\.zone), [1])
+    }
+
     // MARK: Simplification
 
     func testSimplifyStraightLineKeepsTwoPoints() {

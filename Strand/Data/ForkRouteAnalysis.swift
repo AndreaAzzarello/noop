@@ -96,6 +96,14 @@ enum ForkRouteAnalysis {
         return gain
     }
 
+    /// Elevation gain of a track, only when at least half of its points carry a trusted altitude; with less, a few
+    /// stray fixes would pass for the whole climb, so it is unknown (nil).
+    static func elevationGain(of points: [WorkoutRoutePoint]) -> Double? {
+        let alts = points.compactMap(\.altitudeM)
+        guard alts.count * 2 >= points.count else { return nil }
+        return elevationGain(alts)
+    }
+
     /// Centred running median; the window shrinks at both ends.
     static func medianSmooth(_ values: [Double], window: Int) -> [Double] {
         guard window > 1, values.count > 1 else { return values }
@@ -236,5 +244,26 @@ enum ForkRouteAnalysis {
     static func clip(_ points: [WorkoutRoutePoint], startTs: Int, endTs: Int) -> [WorkoutRoutePoint] {
         let lo = Int64(startTs) * 1000, hi = Int64(endTs) * 1000
         return points.filter { $0.tMs >= lo && $0.tMs <= hi }
+    }
+
+    // MARK: Source choice and rendering
+
+    /// Where the drawn route came from.
+    enum Origin: Equatable { case watch, phone, imported }
+
+    /// The Watch route when it has at least two points, otherwise the phone's own, otherwise nil. A Watch row whose
+    /// points are missing or clipped away falls to the phone track; it is never drawn unclipped.
+    static func pickSource(watch: [WorkoutRoutePoint], phone: [WorkoutRoutePoint])
+        -> (points: [WorkoutRoutePoint], origin: Origin)? {
+        if watch.count >= 2 { return (watch, .watch) }
+        if phone.count >= 2 { return (phone, .phone) }
+        return nil
+    }
+
+    /// The coloured pieces to draw: zone 0 folds into zone 1 (same colour), then each piece is simplified. Without
+    /// any HR the whole route is one piece with a nil zone.
+    static func renderSegments(points: [RouteMath.LatLng], zones: [Int?]) -> [Segment] {
+        segments(points: points, zones: zones.map { $0.map { max(1, $0) } })
+            .map { Segment(zone: $0.zone, points: simplify($0.points)) }
     }
 }
