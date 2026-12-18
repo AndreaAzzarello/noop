@@ -166,7 +166,7 @@ enum WorkoutSource: Equatable {
     /// The time-overlap half of `sameActivity`: the two windows overlap by more than half of the shorter
     /// session. Sport equality is checked separately — `collapseCrossSource` buckets rows by sport, so within
     /// a bucket only this (allocation-free) half remains, which is what makes the collapse walk near-linear.
-    private static func overlapsInTime(_ a: WorkoutRow, _ b: WorkoutRow) -> Bool {
+    static func overlapsInTime(_ a: WorkoutRow, _ b: WorkoutRow) -> Bool {
         let overlap = min(a.endTs, b.endTs) - max(a.startTs, b.startTs)
         guard overlap > 0 else { return false }
         let shorter = max(1, min(a.endTs - a.startTs, b.endTs - b.startTs))
