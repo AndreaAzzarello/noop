@@ -153,8 +153,8 @@ enum SmartWakeLiveWiring {
         // After a double tap with "Wake confirmation" on, the pure check watches the heart rate until the confirmation
         // alarm is due. The baseline is the engine's own pre-window median; without one nothing can be confirmed.
         // Called for every link of the confirmation cycle; `delay` is the time to that link's alarm.
-        strapAlarm.onWakeCheckStarted = { [weak controller] tapAt, maximumWakeTime, runKind, delay in
-            let baseline = controller?.sleepBaselineMedian(for: maximumWakeTime)
+        strapAlarm.sleepBaselineResolver = { [weak controller] in controller?.sleepBaselineMedian(for: $0) }
+        strapAlarm.onWakeCheckStarted = { tapAt, maximumWakeTime, runKind, delay, baseline in
             var configuration = SmartWakeWakeCheck.Configuration.standard
             configuration.delay = delay
             let check = SmartWakeWakeCheck(doubleTapAt: tapAt, maximumWakeTime: maximumWakeTime, sleepBaselineBPM: baseline,

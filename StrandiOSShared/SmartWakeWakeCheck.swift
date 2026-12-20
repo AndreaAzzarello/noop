@@ -172,8 +172,17 @@ struct SmartWakeRecheckChain: Codable, Equatable {
     var maximumMoved = false
     /// `SmartWakeRecheck.End` raw value; nil while the cycle is open.
     var endReason: String?
+    /// Pre-window sleep baseline pinned for the whole cycle: the live controller recomputes it from a buffer that
+    /// is trimmed once the day rolls over (relaunch, schedule refresh), so later links would otherwise lose it.
+    var sleepBaselineBPM: Double?
 
     var isOpen: Bool { endReason == nil }
+
+    /// The first known baseline sticks; a later value (or nil) never replaces it. Returns the one to use.
+    mutating func adoptBaseline(_ fresh: Double?) -> Double? {
+        if sleepBaselineBPM == nil { sleepBaselineBPM = fresh }
+        return sleepBaselineBPM
+    }
 
     /// The pending alarm `id` was closed. True only for the pending ID of an open cycle: a closure reported twice
     /// (phone and strap) or for any other alarm changes nothing and schedules nothing.

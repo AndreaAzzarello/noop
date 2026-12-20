@@ -244,6 +244,29 @@ final class SmartWakeWakeCheckTests: XCTestCase {
                        .schedule(at: maximum.addingTimeInterval(7 * 60), strap: true))
     }
 
+    // MARK: Pinned baseline
+
+    func testFirstKnownBaselineSticksAcrossLinks() {
+        var c = chain(early: true)
+        XCTAssertNil(c.adoptBaseline(nil))            // link 1 after a relaunch: nothing known yet
+        XCTAssertEqual(c.adoptBaseline(52), 52)       // first known value is pinned
+        XCTAssertEqual(c.adoptBaseline(60), 52)       // a different later value never replaces it
+        XCTAssertEqual(c.adoptBaseline(nil), 52)      // the controller lost its buffer: the pinned value is reused
+    }
+
+    func testChainWrittenBeforeTheBaselineFieldStillDecodes() throws {
+        let original = chain(early: true, links: 2)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        json.removeValue(forKey: "sleepBaselineBPM")
+        let old = try JSONSerialization.data(withJSONObject: json)
+        let decoded = try JSONDecoder().decode(SmartWakeRecheckChain.self, from: old)
+        XCTAssertNil(decoded.sleepBaselineBPM)
+        XCTAssertEqual(decoded, original)
+        var pinned = original
+        _ = pinned.adoptBaseline(55)
+        XCTAssertEqual(try JSONDecoder().decode(SmartWakeRecheckChain.self, from: JSONEncoder().encode(pinned)).sleepBaselineBPM, 55)
+    }
+
     func testChainSurvivesEncodingSoACapCannotBeResetByARelaunch() throws {
         var original = chain(early: true, links: 2, fromMaximum: 1, moved: true)
         original.pendingID = "ABC"

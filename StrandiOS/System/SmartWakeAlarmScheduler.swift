@@ -733,6 +733,7 @@ final class SmartWakeAlarmScheduler {
         if at >= chain.maximumWakeTime { chain.linksFromMaximum += 1 }
         chain.pendingID = id.uuidString
         chain.pendingSkipsMaximum = skipsMaximum
+        let baseline = chain.adoptBaseline(SmartWakeStrapAlarm.current?.sleepBaselineResolver?(chain.maximumWakeTime))
         saveChain(chain)
         var strapNote = "strap not armed (\(why.isEmpty ? "too far ahead" : why))"
         if strap {
@@ -743,7 +744,7 @@ final class SmartWakeAlarmScheduler {
         clock.dateFormat = "HH:mm:ss"
         log("wake recheck: link \(chain.links) \(id.uuidString.prefix(8)) scheduled for \(clock.string(from: at)) (\(chain.isEarly ? "early wake" : "maximum time"), closed by \(closer)); \(strapNote)")
         SmartWakeStrapAlarm.current?.onWakeCheckStarted?(closedAt, chain.maximumWakeTime, chain.isEarly ? .early : .maximumTime,
-                                                         at.timeIntervalSince(closedAt))
+                                                         at.timeIntervalSince(closedAt), baseline)
     }
 
     /// Cycle stub for an early one-shot (backup, or the phone-only early alarm): stopping it on the phone starts the
