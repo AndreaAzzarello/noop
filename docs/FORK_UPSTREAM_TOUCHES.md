@@ -542,6 +542,41 @@ writes `altitude: 0` for every point, although the stored points now carry the t
 | `Strand/App/AppModel.swift` | +2/-2 | `ForkGpsRoute.shouldRecord` gates the recorder in `startWorkout` and `rehydrateActiveWorkout` |
 | `Strand/Screens/WorkoutDetailView.swift` | +5/-1 | on iOS `ForkRouteCard(row:)` replaces `routeCard` (macOS keeps it); upstream's `route` state and `load()` read stay, unused on iOS |
 
+## iPhone Duo: readable width, single window
+
+Wide screens (iPhone Duo inner display, iPad) get a centred readable column of at most
+`NoopMetrics.readableContentWidth` (600 pt). `RootTabView` measures each tab stack's usable width (its width minus
+the horizontal safe-area insets, so the Duo's vertical tab rail stays out of the figure) and applies ONE unconditional
+`.contentMargins(.horizontal, inset, for: .scrollContent)` per stack. The inset is `0` at or below 600 pt, so there is
+no width branch and no view-identity change (#519/#198). Backgrounds and the Liquid sky are not scroll content and stay
+full-bleed. `safeAreaPadding` was tried first and had no effect on the scroll content. The width cap is
+`NoopMetrics.readableContentInset(containerWidth:)`, covered by `ReadableContentInsetTests` in StrandDesign.
+
+| File | Total | Reason |
+|---|---|---|
+| `StrandiOS/App/RootTabView.swift` | +60/-13 | (this change +19/-0) `widthProbe` + `readableInset`; `.contentMargins` on the `tab(...)` and `moreTab(...)` stacks |
+| `Packages/StrandDesign/Sources/StrandDesign/Components.swift` | +23/-0 | (this change +6/-0) `NoopMetrics.readableContentWidth` and `readableContentInset(containerWidth:)` |
+
+Single window: `StrandiOS/Resources/Info.plist` declares no `UIApplicationSceneManifest`, so
+`UIApplicationSupportsMultipleScenes` defaults to NO. The scene is created through
+`HomeScreenQuickActionAppDelegate.application(_:configurationForConnecting:options:)`
+(`StrandiOS/System/HomeScreenQuickActions.swift`). No `openWindow`, `requestSceneSessionActivation`,
+`UISceneSessionActivationRequest` or `handlesExternalEvents` in `Strand/`, `StrandiOS/` or `StrandiOSShared/`, and the
+built `NOOP.app/Info.plist` has no scene keys. `project.yml` is unchanged.
+
+Verified (simulator, iOS 27.3): iPad mini (744 pt) shows the 600 pt column centred with full-bleed background and sky;
+iPhone Duo outer display (466 pt) is unchanged. Expected, not observed, on the Duo inner display (669 pt): the usable
+width is 669 pt minus the tab rail, so the inset is small and the cap does little there. The effect is mainly on iPad.
+
+Not verified, to check on the device:
+- Duo inner display and a real fold/unfold (Simulator.app was not available to unfold it).
+- Nested horizontal `ScrollView`s inherit the margin (BreathingView, FullDayChartView, JournalLogCard, CoachView,
+  TrendsView); on iPad a margin of up to ~72 pt inside a horizontal strip may clip it.
+- Sheets presented from `RootTabView` itself (quick actions, Devices, pillars) are not covered; sheets presented from
+  inside a tab screen may inherit the margin.
+- Fixed elements outside the scroll (for example the Coach composer) stay full-width.
+- Tabs other than Today, the pushed screens (Workouts, Calendar, route map) and a second window from Split View or the dock.
+
 ## Test tooling
 
 | File | Total | Reason |
