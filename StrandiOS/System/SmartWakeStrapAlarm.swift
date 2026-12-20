@@ -140,13 +140,14 @@ final class SmartWakeStrapAlarm {
     }
 
     /// Proof of wakefulness: the confirmation vibration is withdrawn and the normal firmware alarm armed again.
-    func cancelConfirmation() {
+    /// `reason` is the log text: proof of wakefulness by default, or the switch/day going off (never "awake confirmed" then).
+    func cancelConfirmation(reason: String = "awake confirmed") {
         guard runConfirmationID != nil else { return }
         runConfirmationID = nil
         stopTimer()
         alarm = InsistentWakeAlarm(configuration: .single)
         SmartWakeFirmwareWake.clear(defaults: defaults)
-        SmartWakeDiagnostics.record("strap wake-up ended: awake confirmed, confirmation withdrawn")
+        SmartWakeDiagnostics.record("strap wake-up ended: \(reason), confirmation withdrawn")
         model?.applySmartAlarm()
     }
 

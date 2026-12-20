@@ -229,6 +229,15 @@ enum SmartWakeRecheck {
         static let standard = Limits()
     }
 
+    /// Whether the pending confirmation alarm must be withdrawn now because the switch or the day went off.
+    /// Never for a closed cycle, a stub (`links == 0`: that pending alarm is the early-wake backup) or no pending alarm.
+    static func withdrawal(chain: SmartWakeRecheckChain, switchOn: Bool, dayEnabled: Bool) -> End? {
+        guard chain.isOpen, chain.links > 0, chain.pendingID != nil else { return nil }
+        if !switchOn { return .switchOff }
+        if !dayEnabled { return .dayOff }
+        return nil
+    }
+
     /// Whether the strap can be armed for `at`: usable link, and close enough for the firmware override.
     static func strapReaches(usable: Bool, at: Date, closedAt: Date, limits: Limits = .standard) -> Bool {
         usable && at.timeIntervalSince(closedAt) <= limits.strapReach

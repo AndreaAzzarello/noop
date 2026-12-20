@@ -424,6 +424,7 @@ final class SmartWakeAlarmScheduler {
 
     private func performDisable() async {
         log("disable requested; removing all Smart Wake alarms")
+        await withdrawConfirmationIfOff(schedule: nil)   // before the keys are cleared below
         defaults.set(false, forKey: enabledKey)
         await cancelAllManagedAlarms()
     }
@@ -454,6 +455,9 @@ final class SmartWakeAlarmScheduler {
             log("sync skipped: authorization not decided, nothing changed")
             return .unchanged
         }
+        // Wake confirmation or the day turned off: withdraw the pending confirmation first (the new `schedule` is the
+        // truth here; the saved one is still the old one, and `.nothing` below returns early).
+        await withdrawConfirmationIfOff(schedule: schedule)
         // Every foreground (and launch) reconciles against the system's actual alarm list. This is
         // deliberately independent of `alarmUpdates`: on recent iOS versions that stream may only be
         // delivered once the app runs again, so a dismissed early alarm whose stop intent did not run
@@ -835,23 +839,43 @@ final class SmartWakeAlarmScheduler {
     /// fallback was never touched there, so nothing is re-armed or skipped. Keys go first so a late `alarmUpdates`
     /// delivery cannot read the removal as a dismissal.
     func cancelWakeCheckAlarm() async {
-        await serialized {
-            guard let raw = self.defaults.string(forKey: self.earlyAlarmIDKey), let id = UUID(uuidString: raw) else {
-                self.log("wake check: awake confirmed, no pending confirmation alarm to cancel")
-                return
-            }
-            self.defaults.removeObject(forKey: self.earlyAlarmIDKey)
-            self.defaults.removeObject(forKey: self.earlyAlarmWeekdayKey)
-            self.defaults.removeObject(forKey: self.earlyAlarmScheduledKey)
-            self.defaults.removeObject(forKey: self.earlyKeepsFallbackKey)
-            self.endChain(.awake)
-            do {
-                try self.manager.cancel(id: id)
-                self.log("wake check: confirmation alarm cancelled; weekly alarm untouched")
-            } catch {
-                self.log("wake check: cancel failed: \(error.localizedDescription)")
-            }
+        await serialized { await self.performWithdraw(.awake) }
+    }
+
+    /// Withdraws the pending confirmation one-shot and ends the cycle with `reason`. Callers are already serialized.
+    private func performWithdraw(_ reason: SmartWakeRecheck.End) async {
+        let label = reason == .awake ? "awake confirmed" : "withdrawn (\(reason.rawValue))"
+        guard let raw = defaults.string(forKey: earlyAlarmIDKey), let id = UUID(uuidString: raw) else {
+            log("wake check: \(label), no pending confirmation alarm to cancel")
+            return
         }
+        defaults.removeObject(forKey: earlyAlarmIDKey)
+        defaults.removeObject(forKey: earlyAlarmWeekdayKey)
+        defaults.removeObject(forKey: earlyAlarmScheduledKey)
+        defaults.removeObject(forKey: earlyKeepsFallbackKey)
+        endChain(reason)
+        do {
+            try manager.cancel(id: id)
+            log("wake check: confirmation alarm cancelled (\(label)); weekly alarm untouched")
+        } catch {
+            log("wake check: cancel failed (\(label)): \(error.localizedDescription)")
+        }
+    }
+
+    /// "Wake confirmation" or the chain's weekday turned off (`schedule` nil: no active alarm left) while a confirmation
+    /// is pending: withdraws the one-shot and the strap vibration armed for it. Needs the open chain's own pending ID in
+    /// the early slot, so a stub (backup) or a stale chain is never touched; the keys go before the cancel, so the
+    /// removal is not read as a dismissal (which would move the maximum alarm to next week). Does nothing while both are on.
+    private func withdrawConfirmationIfOff(schedule: SmartWakeSchedule?) async {
+        guard let chain = loadChain() else { return }
+        let weekday = Calendar.current.component(.weekday, from: chain.maximumWakeTime)
+        guard let reason = SmartWakeRecheck.withdrawal(
+            chain: chain, switchOn: defaults.bool(forKey: SmartWakeStrapAlarm.confirmWakeKey),
+            dayEnabled: schedule?.isEnabled(onWeekday: weekday) == true),
+              defaults.string(forKey: earlyAlarmIDKey) == chain.pendingID else { return }
+        SmartWakeStrapAlarm.current?.cancelConfirmation(reason: "wake confirmation off (\(reason.rawValue))")
+        SmartWakeLiveWiring.endWakeCheck()
+        await performWithdraw(reason)
     }
 
     /// Stops NOOP's own alarms that are ringing right now (the user double-tapped the strap). A one-shot early

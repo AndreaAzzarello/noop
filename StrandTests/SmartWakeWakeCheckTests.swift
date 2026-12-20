@@ -267,6 +267,29 @@ final class SmartWakeWakeCheckTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SmartWakeRecheckChain.self, from: JSONEncoder().encode(pinned)).sleepBaselineBPM, 55)
     }
 
+    // MARK: Withdrawal (switch or day turned off while a confirmation is pending)
+
+    private func pending(links: Int = 1, id: String? = "P") -> SmartWakeRecheckChain {
+        var c = chain(early: true, links: links)
+        c.pendingID = id
+        return c
+    }
+
+    func testWithdrawalOnSwitchOffAndDayOff() {
+        XCTAssertEqual(SmartWakeRecheck.withdrawal(chain: pending(), switchOn: false, dayEnabled: true), .switchOff)
+        XCTAssertEqual(SmartWakeRecheck.withdrawal(chain: pending(), switchOn: true, dayEnabled: false), .dayOff)
+        XCTAssertEqual(SmartWakeRecheck.withdrawal(chain: pending(), switchOn: false, dayEnabled: false), .switchOff)
+    }
+
+    func testWithdrawalNeverTouchesStubClosedOrIdleChains() {
+        XCTAssertNil(SmartWakeRecheck.withdrawal(chain: pending(links: 0), switchOn: false, dayEnabled: false))   // early-wake backup
+        var closed = pending()
+        XCTAssertTrue(closed.end(.awake))
+        XCTAssertNil(SmartWakeRecheck.withdrawal(chain: closed, switchOn: false, dayEnabled: false))
+        XCTAssertNil(SmartWakeRecheck.withdrawal(chain: pending(id: nil), switchOn: false, dayEnabled: false))
+        XCTAssertNil(SmartWakeRecheck.withdrawal(chain: pending(), switchOn: true, dayEnabled: true))
+    }
+
     func testChainSurvivesEncodingSoACapCannotBeResetByARelaunch() throws {
         var original = chain(early: true, links: 2, fromMaximum: 1, moved: true)
         original.pendingID = "ABC"

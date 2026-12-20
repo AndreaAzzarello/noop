@@ -36,6 +36,9 @@ enum SmartWakeLiveWiring {
         #endif
     }
 
+    /// Drops the running wake check (its confirmation was withdrawn): a late "awake" must not act on a morning that no longer waits.
+    static func endWakeCheck() { activeWakeCheck = nil }
+
     /// Feeds one heart-rate sample to the running wake check and acts on its outcome.
     private static func feedWakeCheck(bpm: Int, timestamp: Date) {
         guard var check = activeWakeCheck else { return }
