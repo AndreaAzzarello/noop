@@ -28,6 +28,12 @@ public enum NoopMetrics {
     public static let sourceBadgeHeight: CGFloat = 18
     public static let hypnogramBandMinThickness: CGFloat = 14  // floor so short stages read as bars, not ticks
     public static let tabBarClearance: CGFloat = 76  // iOS: extra bottom scroll room so the last card clears the floating tab bar
+    /// Widest content column on large screens (iPhone Duo inner display, iPad). Below this width nothing changes.
+    public static let readableContentWidth: CGFloat = 600
+    /// Per-side inset that centres a `readableContentWidth` column in `containerWidth`; the `max` is the threshold (0 at or below the cap).
+    public static func readableContentInset(containerWidth: CGFloat) -> CGFloat {
+        max(0, (containerWidth - readableContentWidth) / 2)
+    }
     /// Minimum touch target (points) for any tappable control, whatever its glyph size.
     public static let minTouchTarget: CGFloat = 44
     /// Canonical diameter for compact circular controls in dense header chrome.

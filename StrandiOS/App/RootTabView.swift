@@ -52,6 +52,21 @@ struct RootTabView: View {
     /// Selected tab — bound so tab switches can crossfade (README §Motion: ~240ms opacity swap
     /// between tab roots, calm easing). Defaults to Today.
     @State private var selectedTab: Int = 0
+    /// Usable width of a tab's stack: its width minus the horizontal safe-area insets, so the vertical tab
+    /// rail on a Duo-class screen stays out of the figure. Feeds ONE unconditional horizontal scroll-content
+    /// margin on every tab's stack (0 below `NoopMetrics.readableContentWidth`), so wide screens (Duo inner
+    /// display, iPad) get a centred readable column without any width-dependent branch that would rebuild the
+    /// tab roots (#519/#198).
+    @State private var shellWidth: CGFloat = 0
+    private var readableInset: CGFloat { NoopMetrics.readableContentInset(containerWidth: shellWidth) }
+    private var widthProbe: some View {
+        GeometryReader { proxy in
+            let usable = proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing
+            Color.clear
+                .onAppear { shellWidth = usable }
+                .onChange(of: usable) { _, w in shellWidth = w }
+        }
+    }
     /// One `NavigationPath` per tab, indexed by tab tag. Re-tapping the already-active tab pops
     /// that tab's stack to its root (#135) by clearing its path — an animated pop that leaves the
     /// root view alive, so an at-root re-tap keeps scroll position and never re-runs `.task`
@@ -468,6 +483,8 @@ struct RootTabView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .tabRouteDestinations()
         }
+        .background(widthProbe)
+        .contentMargins(.horizontal, readableInset, for: .scrollContent)
         // Drive this tab's root scroll-to-top on an at-root re-tap (#198 follow-up); read by ScreenScaffold
         // / LiquidTodayView inside. Only THIS tab's token changes on its reselect, so the others don't scroll.
         .environment(\.scrollToTopSignal, scrollSignal)
@@ -559,6 +576,8 @@ struct RootTabView: View {
                     .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
+        .background(widthProbe)
+        .contentMargins(.horizontal, readableInset, for: .scrollContent)
         // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
         .environment(\.scrollToTopSignal, scrollSignal)
         .tabItem { Label("More", systemImage: "ellipsis") }
