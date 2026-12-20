@@ -131,6 +131,7 @@ struct SmartWakeAlarmsScreen: View {
                 if behavior.smartWakeEnabled {
                     Toggle(isOn: $confirmWake) { ForkCopy.text("Wake confirmation") }
                         .tint(StrandPalette.accent)
+                        .onChangeCompat(of: confirmWake) { _ in model.applySmartWakeSchedule() }
                     ForkCopy.text("After the double tap that stops an early or insistent wake-up, if you stay in bed the alarm rings again after 7 minutes")
                         .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

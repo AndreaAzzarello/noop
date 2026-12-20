@@ -172,8 +172,17 @@ struct SmartWakeRecheckChain: Codable, Equatable {
     var maximumMoved = false
     /// `SmartWakeRecheck.End` raw value; nil while the cycle is open.
     var endReason: String?
+    /// Pre-window sleep baseline pinned for the whole cycle: the live controller recomputes it from a buffer that
+    /// is trimmed once the day rolls over (relaunch, schedule refresh), so later links would otherwise lose it.
+    var sleepBaselineBPM: Double?
 
     var isOpen: Bool { endReason == nil }
+
+    /// The first known baseline sticks; a later value (or nil) never replaces it. Returns the one to use.
+    mutating func adoptBaseline(_ fresh: Double?) -> Double? {
+        if sleepBaselineBPM == nil { sleepBaselineBPM = fresh }
+        return sleepBaselineBPM
+    }
 
     /// The pending alarm `id` was closed. True only for the pending ID of an open cycle: a closure reported twice
     /// (phone and strap) or for any other alarm changes nothing and schedules nothing.
@@ -218,6 +227,15 @@ enum SmartWakeRecheck {
         var strapReach: TimeInterval = 14 * 60
 
         static let standard = Limits()
+    }
+
+    /// Whether the pending confirmation alarm must be withdrawn now because the switch or the day went off.
+    /// Never for a closed cycle, a stub (`links == 0`: that pending alarm is the early-wake backup) or no pending alarm.
+    static func withdrawal(chain: SmartWakeRecheckChain, switchOn: Bool, dayEnabled: Bool) -> End? {
+        guard chain.isOpen, chain.links > 0, chain.pendingID != nil else { return nil }
+        if !switchOn { return .switchOff }
+        if !dayEnabled { return .dayOff }
+        return nil
     }
 
     /// Whether the strap can be armed for `at`: usable link, and close enough for the firmware override.

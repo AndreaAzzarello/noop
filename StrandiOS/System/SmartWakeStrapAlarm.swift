@@ -46,8 +46,11 @@ final class SmartWakeStrapAlarm {
     static let confirmWakeKey = "smartWake.confirmWake.enabled"
     /// Called when a wake confirmation alarm was armed after a double tap: (tap time, maximum wake time, run kind).
     /// The wiring then feeds the heart-rate stream to the pure check.
-    /// The last argument is the delay from the closure to the confirmation (the check's deadline).
-    var onWakeCheckStarted: ((Date, Date, SmartWakeWakeCheck.RunKind, TimeInterval) -> Void)?
+    /// The 4th argument is the delay from the closure to the confirmation (the check's deadline); the 5th is the sleep
+    /// baseline pinned in the cycle (first known value), nil when never known.
+    var onWakeCheckStarted: ((Date, Date, SmartWakeWakeCheck.RunKind, TimeInterval, Double?) -> Void)?
+    /// Live pre-window baseline for a maximum time; the cycle pins the first non-nil value it sees.
+    var sleepBaselineResolver: ((Date) -> Double?)?
     /// ID of the pending confirmation alarm the current run vibrates for; nil for every other run.
     private var runConfirmationID: String?
 
@@ -137,13 +140,14 @@ final class SmartWakeStrapAlarm {
     }
 
     /// Proof of wakefulness: the confirmation vibration is withdrawn and the normal firmware alarm armed again.
-    func cancelConfirmation() {
+    /// `reason` is the log text: proof of wakefulness by default, or the switch/day going off (never "awake confirmed" then).
+    func cancelConfirmation(reason: String = "awake confirmed") {
         guard runConfirmationID != nil else { return }
         runConfirmationID = nil
         stopTimer()
         alarm = InsistentWakeAlarm(configuration: .single)
         SmartWakeFirmwareWake.clear(defaults: defaults)
-        SmartWakeDiagnostics.record("strap wake-up ended: awake confirmed, confirmation withdrawn")
+        SmartWakeDiagnostics.record("strap wake-up ended: \(reason), confirmation withdrawn")
         model?.applySmartAlarm()
     }
 
