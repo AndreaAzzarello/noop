@@ -696,5 +696,5 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 | File | Total | Reason |
 |---|---|---|
 | `Strand/Screens/LiveView.swift` | +1/-0 | `ForkOrthostaticEntry(...)` after the Session card |
-| `Strand/Screens/ForkExperimentalSection.swift` (fork) | +23/-0 | `OrthostaticSwitchRow` |
+| `Strand/Screens/ForkExperimentalSection.swift` (fork) | +24/-0 | `OrthostaticSwitchRow` |
 | `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |

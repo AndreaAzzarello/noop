@@ -5874,6 +5874,11 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Medie e RMSSD sui battiti puliti da 60 a 120 s da sdraiato e da 60 a 180 s dopo l'alzata. Il primo minuto dopo l'alzata è escluso e il picco subito dopo l'alzata non viene mostrato: il segnale ottico della fascia non riesce a seguirlo in modo affidabile. Se il segnale è scarso, non c'è risultato." } } }
     },
+    "On a WHOOP 5.0/MG the beat-to-beat intervals come from the optical pulse signal, which is noisier than a chest strap: treat the numbers as rough estimates." : {
+      "comment" : "Orthostatic test: method card, only for a WHOOP 5.0/MG.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Su un WHOOP 5.0/MG gli intervalli battito per battito derivano dal segnale ottico del polso, più disturbato di una fascia toracica: considera i numeri come stime approssimative." } } }
+    },
     "Lie still and breathe normally." : {
       "comment" : "Orthostatic test: spoken by VoiceOver when the test starts.",
       "extractionState" : "manual",

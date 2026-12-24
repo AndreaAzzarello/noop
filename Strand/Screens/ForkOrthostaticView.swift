@@ -360,10 +360,13 @@ struct ForkOrthostaticView: View {
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(SpotHrvReading.caveatFor(source))
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if source == .opticalPPG {
+                    Text("On a WHOOP 5.0/MG the beat-to-beat intervals come from the optical pulse signal, which is noisier than a chest strap: treat the numbers as rough estimates.",
+                         tableName: "Fork")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -437,7 +440,7 @@ struct ForkOrthostaticView: View {
         packets.append(OrthostaticTest.Packet(elapsedMs: t, rr: rr))
     }
 
-    /// Always-on evidence of how a test ended, but only in the HRV test domain (it costs nothing when off).
+    /// How a test ended, logged only while the Test Centre HRV domain is on (it costs nothing when off).
     private func log(_ what: String) {
         if TestCentre.active(.hrv) { live.append(log: "Orthostatic test: \(what)", domain: .hrv) }
     }
