@@ -61,6 +61,7 @@ struct StressCalendarView: View {
                 }
                 legend
                 detailCard
+                ForkCumulativeStressSection(byDay: stressIndex.byDay)
             }
         }
         .task(id: repo.refreshSeq) { await loadIndexes() }

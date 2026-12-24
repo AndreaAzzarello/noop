@@ -1058,6 +1058,76 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un livello da 0 a 100 che parte dalla Carica di oggi, si ricarica con i pisolini e le ore calme e si scarica con sforzo e stress. È una nostra stima, non una misura medica. Dopo averla attivata, aggiungi la card con Personalizza Oggi." } } }
     },
+    "Accumulated stress" : {
+      "comment" : "Title of the accumulated stress section and its Experimental switch.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Stress accumulato" } } }
+    },
+    "Building up" : {
+      "comment" : "Accumulated stress level: the last days are more stressful than the rest of the person's month.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In accumulo" } } }
+    },
+    "Balanced" : {
+      "comment" : "Accumulated stress level: no clear build-up or easing compared with the person's own month.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In equilibrio" } } }
+    },
+    "Easing off" : {
+      "comment" : "Accumulated stress level: the last days are calmer than the rest of the person's month.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In smaltimento" } } }
+    },
+    "Rising versus last week" : {
+      "comment" : "Accumulated stress trend against the previous week.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In aumento rispetto alla settimana scorsa" } } }
+    },
+    "Steady versus last week" : {
+      "comment" : "Accumulated stress trend against the previous week.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Stabile rispetto alla settimana scorsa" } } }
+    },
+    "Falling versus last week" : {
+      "comment" : "Accumulated stress trend against the previous week.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In calo rispetto alla settimana scorsa" } } }
+    },
+    "Not enough days to compare weeks" : {
+      "comment" : "Accumulated stress: a week has fewer than four scored days, so no weekly trend.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni insufficienti per confrontare le settimane" } } }
+    },
+    "%lld of %lld days used" : {
+      "comment" : "Accumulated stress: scored days used out of the 31-day window.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld giorni su %2$lld usati" } } }
+    },
+    "Not enough data: %lld days scored, at least %lld needed." : {
+      "comment" : "Accumulated stress: too few scored days to show a level.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dati insufficienti: %1$lld giorni con punteggio, ne servono almeno %2$lld." } } }
+    },
+    "The latest score is more than %lld days old." : {
+      "comment" : "Accumulated stress: the newest daily score is stale.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "L'ultimo punteggio ha più di %lld giorni." } } }
+    },
+    "Daily stress scores for the last %lld days" : {
+      "comment" : "VoiceOver label of the accumulated stress bar chart.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Punteggi giornalieri di stress degli ultimi %lld giorni" } } }
+    },
+    "Compared with your own last month, so a month that was stressful throughout can still read Balanced. Our estimate, not a medical measure." : {
+      "comment" : "Short note under the accumulated stress section: it is relative to the person's own month.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Confronto con il tuo ultimo mese: un mese stressante dall'inizio alla fine può risultare comunque In equilibrio. Una nostra stima, non una misura medica." } } }
+    },
+    "Shows whether the last month's stress is building up or easing off, compared with your own month. It appears in the Stress calendar on iPhone and in Stress on Mac. Our own estimate, not a medical measure." : {
+      "comment" : "Footnote under the Accumulated stress switch in Experimental.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Mostra se lo stress dell'ultimo mese si sta accumulando o smaltendo, rispetto al tuo stesso mese. Compare nel calendario Stress su iPhone e in Stress su Mac. È una nostra stima, non una misura medica." } } }
+    },
     "No night recorded yet" : {
       "comment" : "Energy battery card: no main night found.",
       "extractionState" : "manual",

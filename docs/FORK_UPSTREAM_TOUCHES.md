@@ -596,3 +596,13 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 | `Strand/Screens/TodayView.swift` | +1/-0 | same, classic Today and macOS |
 | `Strand/Screens/ForkExperimentalSection.swift` | +24/-0 | the switch (`fork.energyBank.enabled`) |
 | `StrandTests/HostedCardPrefsTests.swift` | +4/-1 | `energyBank` opens a sheet, so `route == nil` like `trendZoneMinutes` |
+
+## Accumulated stress (experimental, default off)
+
+Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/StrandAnalytics/CumulativeStress.swift`
+(+ `CumulativeStressTests.swift`), `Strand/Screens/ForkCumulativeStressSection.swift`. Texts live in
+`Strand/Resources/Fork.xcstrings` (en + it). No Today card, nothing stored, no Android twin.
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/Screens/StressView.swift` | +4/-0 | `ForkCumulativeStressSection` after the trend section, `#if os(macOS)` only (iOS shows it in the Stress calendar) |
