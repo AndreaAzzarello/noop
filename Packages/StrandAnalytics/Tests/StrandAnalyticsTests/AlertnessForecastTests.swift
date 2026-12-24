@@ -73,7 +73,6 @@ final class AlertnessForecastTests: XCTestCase {
         assertWindows(r.peaks, [(12.417, 18.9)], "A peak")
         assertWindows(r.lows, [(7, 7.583), (22.017, 23)], "A lows")
         XCTAssertFalse(r.recentSleepLow)
-        XCTAssertEqual(r.nights, 3)
     }
 
     func testShortNightMovesBothLows() throws {
@@ -131,8 +130,17 @@ final class AlertnessForecastTests: XCTestCase {
     func testOverlappingDuplicatesAreMerged() throws {
         let doubled = typical + typical + [block(-3, 1)]
         XCTAssertEqual(try XCTUnwrap(run(doubled)), try XCTUnwrap(run(typical + [block(-3, 1)])))
-        // Merged blocks are one: three nights, not seven.
-        XCTAssertEqual(try XCTUnwrap(run(doubled)).nights, 3)
+    }
+
+    func testDuplicateEndingAfterTheWakeStillCountsAsTheMainNight() throws {
+        // The same night from another source ends 6 min after the wake: it merges into one block that ends after 07:00.
+        let r = try XCTUnwrap(run(typical + [block(-0.8, 7.1)]))
+        let plain = try XCTUnwrap(run(typical))
+        XCTAssertEqual(r.recentSleepLow, plain.recentSleepLow)
+        // Same curve once awake (the 6 minutes under the merged block are asleep, so the first points are missing).
+        let later = plain.points.filter { $0.ts >= day0 + 7 * 3_600 + 360 }
+        XCTAssertEqual(r.points.count, later.count)
+        XCTAssertLessThan(r.points.first!.value, later.first!.value)   // the inertia clock restarts at 07:06
     }
 
     func testHistoryRestartsAfterAMissingNight() throws {

@@ -68,8 +68,6 @@ public enum AlertnessForecast {
     /// Ours (assumption 4).
     public static let assumedAwakeBeforeFirstSleepHours = 16.0
     public static let historyGapHours = 20.0
-    /// Blocks at least this long count as a night in `Result.nights`.
-    public static let nightMinHours = 3.0
     /// A stretch shorter than this is noise, not a window.
     public static let minWindowSeconds = 900
     public static let stepSeconds = 300
@@ -94,8 +92,6 @@ public enum AlertnessForecast {
         public let lows: [Block]
         /// S at the main wake-up is under the brake level: recent sleep is weighing on the day.
         public let recentSleepLow: Bool
-        /// Blocks of at least `nightMinHours` that fed the simulation.
-        public let nights: Int
     }
 
     // MARK: - Compute
@@ -111,7 +107,9 @@ public enum AlertnessForecast {
                                 tzOffsetSeconds: Int) -> Result? {
         guard end > wake, end - wake <= 86_400, tempMinHour.isFinite else { return nil }
         let blocks = history(sleeps)
-        guard let lastMain = blocks.last(where: { $0.end <= wake }) else { return nil }
+        // The main night is the last block that began before the wake. A duplicate of it from another source that
+        // ends a few minutes later merges into it, so `end <= wake` would wrongly pick the night before.
+        guard let mainIndex = blocks.lastIndex(where: { $0.start < wake }) else { return nil }
 
         // S at the end of every block, simulated from the first one.
         var level = lowerAsymptote + (defaultWakeLevel - lowerAsymptote) * exp(wakeDecay * assumedAwakeBeforeFirstSleepHours)
@@ -121,7 +119,7 @@ public enum AlertnessForecast {
             level = asleep(level, hours: hours(b.start, b.end))
             after.append(level)
         }
-        let atWake = after[blocks.firstIndex(of: lastMain)!]
+        let atWake = after[mainIndex]
 
         let p = tempMinHour + circadianPhaseAfterTempMinHours
         var samples: [(ts: Int, value: Double?)] = []
@@ -144,8 +142,7 @@ public enum AlertnessForecast {
         return Result(points: samples.compactMap { s in s.value.map { Point(ts: s.ts, value: $0) } },
                       peaks: windows(samples) { $0 >= top - peakMargin },
                       lows: windows(samples) { $0 < lowBelow },
-                      recentSleepLow: atWake < brakeLevel,
-                      nights: blocks.filter { hours($0.start, $0.end) >= nightMinHours }.count)
+                      recentSleepLow: atWake < brakeLevel)
     }
 
     // MARK: - Pieces (internal so the tests can pin them)

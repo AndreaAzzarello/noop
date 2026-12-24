@@ -89,12 +89,13 @@ enum ForkAlertnessDay {
         return (hour < 0 ? hour + 24 : hour, .fromSleep)
     }
 
-    /// The plan's bedtime when it is ahead of the wake; else the wake plus the day not spent asleep (24 h minus the
-    /// need). Never more than a day after the wake. Pure.
+    /// The plan's bedtime when it falls within a day after the wake; else the wake plus the day not spent asleep (24 h
+    /// minus the need). A bedtime further out (the next alarm is days away, say Monday's on a Friday) is NOT clamped
+    /// and called a bedtime: that would print a time the Night card does not show. Pure.
     static func curveEnd(wake: Int, bedtime: Date?, needMin: Int) -> (ts: Int, isBedtime: Bool) {
         if let bedtime {
             let ts = Int(bedtime.timeIntervalSince1970)
-            if ts > wake { return (min(ts, wake + 86_400), true) }
+            if ts > wake, ts <= wake + 86_400 { return (ts, true) }
         }
         return (wake + 86_400 - needMin * 60, false)
     }

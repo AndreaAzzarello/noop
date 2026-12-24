@@ -46,7 +46,13 @@ final class ForkAlertnessDayTests: XCTestCase {
         // A bedtime before the wake is no bedtime for this curve.
         let past = ForkAlertnessDay.curveEnd(wake: wake, bedtime: Date(timeIntervalSince1970: TimeInterval(wake - 60)), needMin: 480)
         XCTAssertFalse(past.isBedtime)
+        // A weekend wake with the next alarm on Monday: the bedtime is about 40 h away, so it is not this curve's bedtime
+        // (and is never clamped and labelled as one).
         let far = ForkAlertnessDay.curveEnd(wake: wake, bedtime: Date(timeIntervalSince1970: TimeInterval(wake + 40 * 3_600)), needMin: 480)
-        XCTAssertEqual(far.ts, wake + 86_400)
+        XCTAssertFalse(far.isBedtime)
+        XCTAssertEqual(far.ts, wake + 86_400 - 480 * 60)
+        // Exactly a day after the wake still counts.
+        XCTAssertTrue(ForkAlertnessDay.curveEnd(wake: wake, bedtime: Date(timeIntervalSince1970: TimeInterval(wake + 86_400)),
+                                                needMin: 480).isBedtime)
     }
 }
