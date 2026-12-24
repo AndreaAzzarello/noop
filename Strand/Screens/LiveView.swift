@@ -351,6 +351,7 @@ struct LiveView: View {
                         }
                     }
                 }
+                ForkOrthostaticEntry(source: hrvSnapshotSource, connected: activeConnection) // fork: Experimental, off by default
                 if let last = model.lastWorkout {
                     workoutSavedRow(last)
                 }

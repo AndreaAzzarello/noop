@@ -5683,6 +5683,216 @@
           }
         }
       }
+    },
+    "Orthostatic test" : {
+      "comment" : "Orthostatic test: screen title, Live card title and Experimental switch name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Test ortostatico" } } }
+    },
+    "Lie down, then stand up, and see how your heart responds. Our own estimate, not a medical measure." : {
+      "comment" : "Orthostatic test: one-line description on the Live card.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Sdraiati, poi alzati, e guarda come risponde il cuore. Stima nostra, non una misura medica." } } }
+    },
+    "Start test" : {
+      "comment" : "Orthostatic test: button that starts the test.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Inizia il test" } } }
+    },
+    "Connect your strap to take the test." : {
+      "comment" : "Orthostatic test: shown when no strap is connected.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Collega la fascia per fare il test." } } }
+    },
+    "Close orthostatic test" : {
+      "comment" : "Orthostatic test: VoiceOver label of the close button.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Chiudi il test ortostatico" } } }
+    },
+    "Do it on waking, before getting up. Lie on your back before you start, keep the strap snug, and do not talk or move. If you feel dizzy, sit down and stop the test." : {
+      "comment" : "Orthostatic test: instructions and safety warning before the test.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fallo al risveglio, prima di alzarti. Sdraiati sulla schiena prima di iniziare, tieni la fascia ben stretta, non parlare e non muoverti. Se ti gira la testa, siediti e interrompi il test." } } }
+    },
+    "It takes 5 minutes: 2 lying, then 3 standing. You will feel the strap and the phone vibrate when it is time to stand up." : {
+      "comment" : "Orthostatic test: duration and the stand-up cue.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dura 5 minuti: 2 da sdraiato, poi 3 in piedi. Fascia e telefono vibrano quando è ora di alzarsi." } } }
+    },
+    "Not a medical measure and not a diagnosis. It only compares you with your own earlier tests." : {
+      "comment" : "Orthostatic test: disclaimer.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Non è una misura medica né una diagnosi. Ti confronta solo con i tuoi test precedenti." } } }
+    },
+    "Lie still" : {
+      "comment" : "Orthostatic test: heading while lying down.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Resta sdraiato" } } }
+    },
+    "Stand up and stay still" : {
+      "comment" : "Orthostatic test: heading while standing.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Alzati e resta fermo" } } }
+    },
+    "%@, %@ left" : {
+      "comment" : "Orthostatic test: VoiceOver label of the countdown (phase heading, time as m:ss).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@ rimanenti" } } }
+    },
+    "Breathe normally. The first minute lets your heart rate settle." : {
+      "comment" : "Orthostatic test: instruction while lying.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Respira normalmente. Il primo minuto serve ad assestare il battito." } } }
+    },
+    "The first minute after standing is not counted." : {
+      "comment" : "Orthostatic test: instruction while standing.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il primo minuto dopo l'alzata non viene contato." } } }
+    },
+    "The strap disconnected, so the test was stopped." : {
+      "comment" : "Orthostatic test: stopped because the strap was lost.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "La fascia si è disconnessa, quindi il test è stato interrotto." } } }
+    },
+    "NOOP left the screen, so the test was stopped." : {
+      "comment" : "Orthostatic test: stopped because the app went to the background or the screen locked.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "NOOP ha lasciato lo schermo, quindi il test è stato interrotto." } } }
+    },
+    "No result was saved. Check that the strap is snug and try again." : {
+      "comment" : "Orthostatic test: footer of a stopped or refused test.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun risultato salvato. Controlla che la fascia sia ben stretta e riprova." } } }
+    },
+    "not enough clean beats were captured." : {
+      "comment" : "Orthostatic test: refusal reason, follows 'While lying:' or 'While standing:'.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "non sono stati rilevati abbastanza battiti puliti." } } }
+    },
+    "the signal was too noisy, too many beats had to be discarded." : {
+      "comment" : "Orthostatic test: refusal reason, follows 'While lying:' or 'While standing:'.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "il segnale era troppo disturbato, troppi battiti sono stati scartati." } } }
+    },
+    "the signal dropped out for too long." : {
+      "comment" : "Orthostatic test: refusal reason, follows 'While lying:' or 'While standing:'.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "il segnale è mancato troppo a lungo." } } }
+    },
+    "the beats did not add up to the time that passed." : {
+      "comment" : "Orthostatic test: refusal reason, follows 'While lying:' or 'While standing:'.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "i battiti non corrispondono al tempo trascorso." } } }
+    },
+    "While lying: %@" : {
+      "comment" : "Orthostatic test: refusal sentence, the reason follows.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Da sdraiato: %@" } } }
+    },
+    "While standing: %@" : {
+      "comment" : "Orthostatic test: refusal sentence, the reason follows.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In piedi: %@" } } }
+    },
+    "Test complete" : {
+      "comment" : "Orthostatic test: heading of the result, also spoken by VoiceOver.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Test completato" } } }
+    },
+    "Test stopped" : {
+      "comment" : "Orthostatic test: spoken by VoiceOver when the test ends without a result.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Test interrotto" } } }
+    },
+    "Heart rate lying" : {
+      "comment" : "Orthostatic test: result tile, mean heart rate lying down.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "FC da sdraiato" } } }
+    },
+    "Heart rate standing" : {
+      "comment" : "Orthostatic test: result tile, mean heart rate standing.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "FC in piedi" } } }
+    },
+    "Difference" : {
+      "comment" : "Orthostatic test: result tile, standing minus lying heart rate.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Differenza" } } }
+    },
+    "HRV lying (RMSSD)" : {
+      "comment" : "Orthostatic test: result tile.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "HRV da sdraiato (RMSSD)" } } }
+    },
+    "HRV standing (RMSSD)" : {
+      "comment" : "Orthostatic test: result tile.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "HRV in piedi (RMSSD)" } } }
+    },
+    "Beats used: %lld lying, %lld standing" : {
+      "comment" : "Orthostatic test: number of clean beats behind each average.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Battiti usati: %1$lld da sdraiato, %2$lld in piedi" } } }
+    },
+    "The comparison with your own mean appears from the 7th test." : {
+      "comment" : "Orthostatic test: shown until 7 tests exist.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il confronto con la tua media compare dal 7° test." } } }
+    },
+    "Your mean: %@ %@" : {
+      "comment" : "Orthostatic test: the mean of the earlier tests (value, unit).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "La tua media: %1$@ %2$@" } } }
+    },
+    "Cancel" : {
+      "comment" : "Orthostatic test: cancel button.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Annulla" } } }
+    },
+    "Take another test" : {
+      "comment" : "Orthostatic test: button after a finished test.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nuovo test" } } }
+    },
+    "Save" : {
+      "comment" : "Orthostatic test: save button.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Salva" } } }
+    },
+    "Saved" : {
+      "comment" : "Orthostatic test: save button once saved.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Salvato" } } }
+    },
+    "How this is measured" : {
+      "comment" : "Orthostatic test: heading of the method card.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Come viene misurato" } } }
+    },
+    "Averages and RMSSD over the clean beats from 60 to 120 s lying and from 60 to 180 s after standing up. The first minute after standing is skipped, and the peak right after standing is not shown: the strap's optical signal cannot follow it reliably. If the signal is poor, there is no result." : {
+      "comment" : "Orthostatic test: method card.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Medie e RMSSD sui battiti puliti da 60 a 120 s da sdraiato e da 60 a 180 s dopo l'alzata. Il primo minuto dopo l'alzata è escluso e il picco subito dopo l'alzata non viene mostrato: il segnale ottico della fascia non riesce a seguirlo in modo affidabile. Se il segnale è scarso, non c'è risultato." } } }
+    },
+    "On a WHOOP 5.0/MG the beat-to-beat intervals come from the optical pulse signal, which is noisier than a chest strap: treat the numbers as rough estimates." : {
+      "comment" : "Orthostatic test: method card, only for a WHOOP 5.0/MG.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Su un WHOOP 5.0/MG gli intervalli battito per battito derivano dal segnale ottico del polso, più disturbato di una fascia toracica: considera i numeri come stime approssimative." } } }
+    },
+    "Lie still and breathe normally." : {
+      "comment" : "Orthostatic test: spoken by VoiceOver when the test starts.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Resta sdraiato e respira normalmente." } } }
+    },
+    "Stand up now and stay still." : {
+      "comment" : "Orthostatic test: spoken by VoiceOver at the stand-up cue.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Alzati ora e resta fermo." } } }
+    },
+    "A guided test in Live: 2 minutes lying, then 3 minutes standing, to see how your heart responds to standing up and to follow it against your own earlier tests. It needs the strap's live beat-to-beat signal, and gives no result when that signal is poor. Our own estimate, not a medical measure." : {
+      "comment" : "Orthostatic test: Experimental switch description.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un test guidato in Live: 2 minuti sdraiato, poi 3 in piedi, per vedere come risponde il cuore all'alzata e seguirne l'andamento rispetto ai tuoi test precedenti. Richiede il segnale battito per battito della fascia e non dà alcun risultato quando il segnale è scarso. Stima nostra, non una misura medica." } } }
     }
   },
   "version" : "1.0"
