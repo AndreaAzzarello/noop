@@ -68,6 +68,9 @@ enum HostedCard: String, CaseIterable, Identifiable {
     /// fork: Trends tab · "Time in heart-rate zones" — weekly minutes in zones 1-3 / 4-5 (G01). Fork-only:
     /// the Android `HostedCard` has no such id, so Android drops it when it restores a `.noopbak`.
     case trendZoneMinutes = "trends.zoneMinutes"
+    /// fork: the Experimental energy battery (`ForkEnergyBankCard`). Fork-only like `trendZoneMinutes`, and
+    /// listed in Customise only while its switch in Experimental is on.
+    case energyBank = "fork.energyBank"
 
     var id: String { rawValue }
 
@@ -87,6 +90,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .trendRestingHR: return String(localized: "Resting heart rate")
         case .trendEffort: return String(localized: "Effort")
         case .trendZoneMinutes: return String(localized: "Time in heart-rate zones", table: "Fork") // fork
+        case .energyBank: return String(localized: "Energy battery", table: "Fork") // fork
         }
     }
 
@@ -97,6 +101,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .sleepMarks, .asleepDuration, .stagesVsTypical, .nightDetail, .sleepDebt, .stages, .hoursVsNeeded, .consistency: return String(localized: "Sleep")
         case .stressToday: return String(localized: "Stress")
         case .trendHRV, .trendRestingHR, .trendEffort, .trendZoneMinutes: return String(localized: "Trends")
+        case .energyBank: return String(localized: "Experimental") // fork
         }
     }
 
@@ -116,6 +121,8 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .sleepMarks: return nil
         // fork: interactive (day taps, week arrows), so like `sleepMarks` no navigation behind the press.
         case .trendZoneMinutes: return nil
+        // fork: a tap opens the day's curve in a sheet, not a tab.
+        case .energyBank: return nil
         case .asleepDuration, .stagesVsTypical, .nightDetail, .sleepDebt, .stages,
              .hoursVsNeeded, .consistency: return .sleep
         case .stressToday: return .stress
@@ -143,6 +150,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .trendRestingHR: return "heart"
         case .trendEffort: return "bolt.fill"
         case .trendZoneMinutes: return "chart.bar.xaxis" // fork
+        case .energyBank: return "battery.75percent" // fork
         }
     }
 
@@ -155,6 +163,7 @@ enum HostedCard: String, CaseIterable, Identifiable {
         case .trendRestingHR: return StrandPalette.metricRose
         case .trendEffort: return StrandPalette.effortColor
         case .trendZoneMinutes: return StrandPalette.hrZoneColor(4) // fork
+        case .energyBank: return StrandPalette.chargeColor // fork
         }
     }
 
@@ -163,7 +172,10 @@ enum HostedCard: String, CaseIterable, Identifiable {
     static let defaultSelection: [HostedCard] = []
 
     /// Canonical order used to list the not-yet-hosted remainder in the editor (mirrors `allCases`).
-    static let canonicalOrder: [HostedCard] = allCases
+    /// fork: `energyBank` is left out of the list while its Experimental switch is off.
+    static var canonicalOrder: [HostedCard] {
+        allCases.filter { $0 != .energyBank || UserDefaults.standard.bool(forKey: ForkEnergyBankDay.enabledKey) }
+    }
 }
 
 /// Display-only persistence for the Today-hosted card selection. Holds an ORDERED list of the enabled

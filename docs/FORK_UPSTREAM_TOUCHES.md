@@ -582,3 +582,17 @@ Not verified, to check on the device:
 | File | Total | Reason |
 |---|---|---|
 | `Tools/i18n_audit.py` | +25/-2 | `scan_ios` reads `Strand/Resources/Fork.xcstrings` for literals whose call names `tableName:`/`table: "Fork"` (existence only: that catalogue is en + it by design) and no longer reports the `"Fork"` table value as copy. Self-check: `Tools/test_i18n_fork_table.py` (fork-only). |
+
+## Energy battery (Experimental, off by default)
+
+Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/StrandAnalytics/EnergyBank.swift`
+(+ `EnergyBankTests.swift`), `Strand/Data/ForkEnergyBankDay.swift`, `Strand/Screens/ForkEnergyBankCard.swift`,
+`StrandTests/ForkEnergyBankDayTests.swift`. Texts live in `Strand/Resources/Fork.xcstrings` (en + it).
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/Screens/HostedCards.swift` | +13/-1 | `HostedCard.energyBank` (`fork.energyBank`, fork-only like `trendZoneMinutes`; Android drops it on restore); `canonicalOrder` hides it from Customize while its switch is off |
+| `Strand/Liquid/LiquidTodayView.swift` | +1/-0 | draw `ForkEnergyBankCard` for the new case |
+| `Strand/Screens/TodayView.swift` | +1/-0 | same, classic Today and macOS |
+| `Strand/Screens/ForkExperimentalSection.swift` | +24/-0 | the switch (`fork.energyBank.enabled`) |
+| `StrandTests/HostedCardPrefsTests.swift` | +4/-1 | `energyBank` opens a sheet, so `route == nil` like `trendZoneMinutes` |

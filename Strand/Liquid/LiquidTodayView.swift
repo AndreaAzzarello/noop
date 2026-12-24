@@ -868,6 +868,7 @@ struct LiquidTodayView: View {
         switch card {
         case .sleepMarks: SleepMarkCard()
         case .trendZoneMinutes: ZoneMinutesWeekCard() // fork: the same card the Trends tab shows
+        case .energyBank: ForkEnergyBankCard() // fork: loads itself, only while the Experimental switch is on
         case .trendHRV, .trendRestingHR, .trendEffort:
             // The Trends charts, drawn by the tab's own ChartCard + TrendChart from the SAME resolved
             // points. `HostedTrendData` walks the `days` already in hand, so unlike the sleep model and
