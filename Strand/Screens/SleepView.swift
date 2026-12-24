@@ -489,7 +489,7 @@ struct SleepView: View {
         switch section {
         case .sleepMarks:      SleepMarkCard()
         case .stages:          hero(model)
-        case .bodyClock:       bodyClockDial(model)
+        case .bodyClock:       bodyClockDial(model); ForkAlertnessSection() // fork: Experimental, off by default
         case .nightDetail:     NightDetailCard(model: model)
         case .sleepDebt:       SleepDebtLedgerCard(model: model)
         case .stagesVsTypical: StagesVsTypicalCard(model: model)

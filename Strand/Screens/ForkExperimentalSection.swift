@@ -39,6 +39,8 @@ struct ForkExperimentalSection: View {
                 CumulativeStressSwitchRow()
                 Divider().overlay(StrandPalette.hairline)
                 MonthlyReportSwitchRow()
+                Divider().overlay(StrandPalette.hairline)
+                AlertnessSwitchRow()
                 #if os(iOS)
                 Divider().overlay(StrandPalette.hairline)
                 RhythmExperimentalRow()
@@ -86,6 +88,28 @@ private struct CumulativeStressSwitchRow: View {
             .toggleStyle(.switch)
             .tint(StrandPalette.accent)
             Text("Shows whether the last month's stress is building up or easing off, compared with your own month. It appears in the Stress calendar on iPhone and in Stress on Mac. Our own estimate, not a medical measure.",
+                 tableName: "Fork")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// fork: the switch for the alertness forecast under the body clock in Sleep (off by default).
+private struct AlertnessSwitchRow: View {
+    @AppStorage(ForkAlertnessDay.enabledKey) private var enabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text("Alertness forecast", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text("A curve from waking to bedtime showing when you are likely to be sharpest or slowest, from your body clock and recent sleep. It appears under the body clock in Sleep. Our own estimate, not a medical or safety measure. Unlike the energy battery, which tracks what the day has used so far, it looks ahead.",
                  tableName: "Fork")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)

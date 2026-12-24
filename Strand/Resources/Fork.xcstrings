@@ -1373,6 +1373,76 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Indossata %1$@ di %2$@ h" } } }
     },
+    "Alertness forecast" : {
+      "comment" : "Alertness forecast: card title and Experimental switch name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Previsione di lucidità" } } }
+    },
+    "Alertness forecast. Sharpest from %@ to %@." : {
+      "comment" : "Alertness forecast: VoiceOver label of the chart (start and end time of the best stretch).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Previsione di lucidità. Più lucido dalle %1$@ alle %2$@." } } }
+    },
+    "Sharpest from %@ to %@" : {
+      "comment" : "Alertness forecast: the longest stretch of peak alertness (start and end time).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lucido dalle %1$@ alle %2$@" } } }
+    },
+    "Slower from %@ to %@" : {
+      "comment" : "Alertness forecast: a stretch of lower alertness (start and end time).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lento dalle %1$@ alle %2$@" } } }
+    },
+    "No slow stretch expected" : {
+      "comment" : "Alertness forecast: no low stretch in the curve.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun calo previsto" } } }
+    },
+    "Recent sleep is weighing on the day." : {
+      "comment" : "Alertness forecast: sleep pressure at waking is below the model's brake level.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il sonno recente pesa sulla giornata." } } }
+    },
+    "Approximate: your body clock is still being learned." : {
+      "comment" : "Alertness forecast: the body-clock fit is readable but thin.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Approssimativa: l'orologio biologico è ancora in apprendimento." } } }
+    },
+    "Body clock not readable yet: estimated from your usual sleep times." : {
+      "comment" : "Alertness forecast: no readable body clock, so the temperature minimum comes from the usual midsleep.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Orologio biologico non ancora leggibile: stimato dai tuoi orari di sonno abituali." } } }
+    },
+    "Until your planned bedtime, %@" : {
+      "comment" : "Alertness forecast: the curve ends at the bedtime the Night card shows (time).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fino all'ora di dormire prevista, %@" } } }
+    },
+    "Until about %@, %lld h after waking" : {
+      "comment" : "Alertness forecast: no planned bedtime; the curve ends at this time, this many hours after waking.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fino alle %1$@ circa, %2$lld h dopo il risveglio" } } }
+    },
+    "No body clock estimate and no usual sleep times yet. Keep wearing the strap." : {
+      "comment" : "Alertness forecast: nothing to anchor the curve on.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ancora nessuna stima dell'orologio biologico né orari di sonno abituali. Continua a indossare la fascia." } } }
+    },
+    "Unlike the energy battery, which tracks what the day has used so far, this looks ahead from your body clock and recent sleep." : {
+      "comment" : "Alertness forecast: how it differs from the energy battery, so the two do not read as contradicting each other.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "A differenza della batteria energetica, che segue quanto ha consumato la giornata finora, questa guarda avanti partendo dall'orologio biologico e dal sonno recente." } } }
+    },
+    "Our own estimate, adapted from a published sleepiness model. Not a medical or safety measure: don't use it to decide whether to drive." : {
+      "comment" : "Alertness forecast: disclaimer under the card.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Stima nostra, adattata da un modello pubblicato sulla sonnolenza. Non è una misura medica né di sicurezza: non usarla per decidere se guidare." } } }
+    },
+    "A curve from waking to bedtime showing when you are likely to be sharpest or slowest, from your body clock and recent sleep. It appears under the body clock in Sleep. Our own estimate, not a medical or safety measure. Unlike the energy battery, which tracks what the day has used so far, it looks ahead." : {
+      "comment" : "Experimental switch: description of the alertness forecast.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Una curva dal risveglio all'ora di dormire che mostra quando sei probabilmente più lucido o più lento, in base all'orologio biologico e al sonno recente. Appare sotto l'orologio biologico in Sonno. Stima nostra, non una misura medica né di sicurezza. A differenza della batteria energetica, che segue quanto ha consumato la giornata finora, guarda avanti." } } }
+    },
     "Dashed: no heart-rate data" : {
       "comment" : "Energy battery sheet: legend for the dashed stretches of the curve.",
       "extractionState" : "manual",

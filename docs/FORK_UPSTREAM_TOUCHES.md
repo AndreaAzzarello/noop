@@ -631,3 +631,31 @@ Rules (all thresholds are named constants in `MonthlyReportEngine.Limits`, teste
 - A side with fewer than 7 days of data gives no verdict. A missing metric is "no data", never zero, and nothing is filled.
 - Data comes from `repo.days` already loaded (no refresh), `TrendsReportData.metricMaps` for the five scores (same numbers as the PDF), steps through `ForkGoals.steps` with no estimate (0 steps is absent), zone 4-5 minutes from the weekly card's cache with the current zone fingerprint (about 35 days back), workouts from `repo.workoutRows()` (already de-duplicated across sources).
 - Records are "since the first day NOOP has data": highest HRV and lowest resting HR (night of at least 3 h, plausible range), most steps (today excluded, 100,000 cap), longest workout (up to 6 h), longest distance (`distanceM`, up to 300 km and 60 km/h average), longest streak of days with a Charge score (same rule as the Settings Streak card), longest streak of days with a workout. A record needs 30 qualifying days, or 5 sessions for the workout ones; below that the screen says the history is too short. No outlier rejection, because it would delete the extremes. Ties go to the earliest day.
+
+## Alertness forecast (experimental, default off)
+
+A curve from today's wake to bedtime with peak and slow windows, under the body-clock dial in Sleep (iOS and macOS). Switch
+`noop.fork.alertness` (Bool, default off, not in the `.noopbak` whitelist). Read-only: no write, notification, timer or
+background work. No Today card. **No Kotlin twin: Android is out of scope for this feature (a deliberate exception to the
+parity contract).** Our own estimate, not a medical or safety measure.
+
+Model: three-process model of alertness, Ingre et al. 2014, PLoS ONE 9(10): e108679, eq. 1.1-1.9 (constants and equation numbers
+next to each one in `AlertnessForecast.swift`). Our own assumptions, also marked in that file: the circadian phase is the
+temperature minimum + 12.3 h, sleep inertia applies after naps too, a peak is within 0.5 of the day's highest value, and the
+sleep history restarts after a gap of more than 20 h. A slow stretch is a predicted KSS of 5 or more (eq. 1.9).
+Where the body clock cannot be read (`.unreadable` or no fit) the minimum is put 1.5 h after the usual midsleep and the card
+says so; with neither, the card says there is no estimate. The bedtime that ends the curve is the Night card's (`SleepNeedPlan`
+over the same alarms).
+
+Known limits: one time-zone offset for the whole day (a clock change inside the day is not modelled), and a time-zone change
+cannot be detected (`TimeZone.current` is one zone), so the first days after travel rest on a body clock fitted in the old zone.
+
+Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/StrandAnalytics/AlertnessForecast.swift`
+(+ `AlertnessForecastTests.swift`), `Strand/Data/ForkAlertnessDay.swift` (+ `StrandTests/ForkAlertnessDayTests.swift`),
+`Strand/Screens/ForkAlertnessCard.swift`. Texts live in `Strand/Resources/Fork.xcstrings` (en + it).
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/Screens/SleepView.swift` | +1/-1 | `ForkAlertnessSection()` after the dial in the `.bodyClock` slot |
+| `Strand/Screens/ForkExperimentalSection.swift` (fork) | +22/-0 | `AlertnessSwitchRow` |
+| `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |
