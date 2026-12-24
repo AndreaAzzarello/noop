@@ -33,6 +33,8 @@ struct ForkExperimentalSection: View {
                 WorkoutMovementSettingsCard()
                 Divider().overlay(StrandPalette.hairline)
                 AdaptiveSleepNeedSettingsCard(repo: repo)
+                Divider().overlay(StrandPalette.hairline)
+                EnergyBankSwitchRow()
                 #if os(iOS)
                 Divider().overlay(StrandPalette.hairline)
                 RhythmExperimentalRow()
@@ -40,6 +42,28 @@ struct ForkExperimentalSection: View {
                 GpsRouteRecordingRow()
                 #endif
             }
+        }
+    }
+}
+
+/// fork: the switch for the energy battery card (off by default). Add the card itself from Customise on Today.
+private struct EnergyBankSwitchRow: View {
+    @AppStorage(ForkEnergyBankDay.enabledKey) private var enabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text("Energy battery", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text("A 0 to 100 level that starts at today's Charge, recharges with naps and calm hours, and drains with effort and stress. Our own estimate, not a medical measure. After turning it on, add the card with Customize Today.",
+                 tableName: "Fork")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

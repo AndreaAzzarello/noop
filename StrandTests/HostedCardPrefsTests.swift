@@ -55,7 +55,10 @@ final class HostedCardPrefsTests: XCTestCase {
         // fork: the zone-minutes card is interactive too (day taps, week arrows), so it opens nothing either.
         XCTAssertNil(HostedCard.trendZoneMinutes.route)
         XCTAssertEqual(HostedCard.trendZoneMinutes.rawValue, "trends.zoneMinutes")
-        for card in HostedCard.allCases where card != .sleepMarks && card != .trendZoneMinutes {
+        // fork: the energy battery opens a sheet, not a tab.
+        XCTAssertNil(HostedCard.energyBank.route)
+        XCTAssertEqual(HostedCard.energyBank.rawValue, "fork.energyBank")
+        for card in HostedCard.allCases where card != .sleepMarks && card != .trendZoneMinutes && card != .energyBank {
             XCTAssertNotNil(card.route, "\(card.rawValue) taps through to nothing")
         }
         // Sleep-origin cards land on the Sleep tab.

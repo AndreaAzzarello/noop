@@ -1048,6 +1048,111 @@
         }
       }
     },
+    "Energy battery" : {
+      "comment" : "Title of the experimental energy battery card, its sheet and its Experimental switch.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Batteria energetica" } } }
+    },
+    "A 0 to 100 level that starts at today's Charge, recharges with naps and calm hours, and drains with effort and stress. Our own estimate, not a medical measure. After turning it on, add the card with Customize Today." : {
+      "comment" : "Footnote under the Energy battery switch in Experimental.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un livello da 0 a 100 che parte dalla Carica di oggi, si ricarica con i pisolini e le ore calme e si scarica con sforzo e stress. È una nostra stima, non una misura medica. Dopo averla attivata, aggiungi la card con Personalizza Oggi." } } }
+    },
+    "No night recorded yet" : {
+      "comment" : "Energy battery card: no main night found.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna notte registrata" } } }
+    },
+    "No new night: estimate paused" : {
+      "comment" : "Energy battery card: the last night began 40 hours ago or more, so no value is shown.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna nuova notte: stima in pausa" } } }
+    },
+    "No Charge for this night yet. History not synced, strap not worn overnight, or the baseline is still calibrating." : {
+      "comment" : "Energy battery card: a night exists but it has no Charge, so no value is shown.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ancora nessuna Carica per questa notte. Storia non sincronizzata, fascia non indossata di notte, o baseline ancora in calibrazione." } } }
+    },
+    "Stress and rest are left out until your personal baseline is ready." : {
+      "comment" : "Energy battery card: note shown while the personal stress baseline does not exist yet.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Stress e riposo sono esclusi finché la tua baseline personale non è pronta." } } }
+    },
+    "Our own estimate from your heart rate. Not a medical measure." : {
+      "comment" : "Energy battery card and sheet: disclaimer.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Una nostra stima dalla frequenza cardiaca. Non è una misura medica." } } }
+    },
+    "Recharging" : {
+      "comment" : "Energy battery card: the last hour recharged the battery.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In ricarica" } } }
+    },
+    "Draining with effort" : {
+      "comment" : "Energy battery card: the last hour drained the battery mostly through effort.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Si scarica per lo sforzo" } } }
+    },
+    "Draining with stress" : {
+      "comment" : "Energy battery card: the last hour drained the battery mostly through stress.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Si scarica per lo stress" } } }
+    },
+    "Draining slowly" : {
+      "comment" : "Energy battery card: the last hour only cost the base waking drain.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Si scarica lentamente" } } }
+    },
+    "Steady" : {
+      "comment" : "Energy battery card: the last hour had no heart-rate data, so the level did not move.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Stabile" } } }
+    },
+    "Worn %@ of %@ h" : {
+      "comment" : "Energy battery: hours with heart rate (first) out of hours since waking (second).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Indossata %1$@ di %2$@ h" } } }
+    },
+    "Dashed: no heart-rate data" : {
+      "comment" : "Energy battery sheet: legend for the dashed stretches of the curve.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tratteggiato: nessun dato di frequenza cardiaca" } } }
+    },
+    "Totals so far today" : {
+      "comment" : "Energy battery sheet: heading of the term totals.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Totali di oggi" } } }
+    },
+    "Nap recharge" : {
+      "comment" : "Energy battery sheet: points recharged by naps.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ricarica da pisolino" } } }
+    },
+    "Rest recharge" : {
+      "comment" : "Energy battery sheet: points recharged by calm hours.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ricarica da riposo" } } }
+    },
+    "Effort drain" : {
+      "comment" : "Energy battery sheet: points drained by effort.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Scarico da sforzo" } } }
+    },
+    "Stress drain" : {
+      "comment" : "Energy battery sheet: points drained by stress.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Scarico da stress" } } }
+    },
+    "Base drain" : {
+      "comment" : "Energy battery sheet: points drained by plain waking time.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Consumo base" } } }
+    },
+    "Energy battery from %lld to %lld" : {
+      "comment" : "VoiceOver label of the energy battery curve: level on waking, then now.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Batteria energetica da %1$lld a %2$lld" } } }
+    },
     "Previous month" : {
       "comment" : "Calendar: button that shows the previous month.",
       "extractionState" : "manual",
