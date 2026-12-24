@@ -90,7 +90,8 @@ enum ForkEnergyBankDay {
         let main = SleepView.mainNightGroup(latest, habitualMidsleepSec: habitualMidsleepSec)
         guard let wake = main.map(\.endTs).max() else { return nil }
         let mainStarts = Set(main.map(\.startTs))
-        return (wake, SleepModel.nightOnsetTs(main),
+        // The real start of the night, not the displayed bedtime: the 40 h pause rule counts from it.
+        return (wake, main.map(\.effectiveStartTs).min() ?? wake,
                 latest.filter { !mainStarts.contains($0.startTs) && $0.effectiveStartTs >= wake }
                     .map { (start: $0.effectiveStartTs, end: $0.endTs) })
     }

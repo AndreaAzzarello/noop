@@ -1118,6 +1118,11 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tratteggiato: nessun dato di frequenza cardiaca" } } }
     },
+    "Hour by hour" : {
+      "comment" : "Energy battery sheet: heading of the per-hour list (end time, what moved the level, level).",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ora per ora" } } }
+    },
     "Totals so far today" : {
       "comment" : "Energy battery sheet: heading of the term totals.",
       "extractionState" : "manual",

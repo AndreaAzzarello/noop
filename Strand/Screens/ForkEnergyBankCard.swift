@@ -35,10 +35,10 @@ struct ForkEnergyBankCard: View {
                     .accessibilityAddTraits(.isHeader)
                 switch state {
                 case .ready(let r): ready(r)
-                case .noNight: note("No night recorded yet")
-                case .paused: note("No new night: estimate paused")
+                case .noNight: energyLine("No night recorded yet")
+                case .paused: energyLine("No new night: estimate paused")
                 case .noCharge:
-                    note("No Charge for this night yet. History not synced, strap not worn overnight, or the baseline is still calibrating.")
+                    energyLine("No Charge for this night yet. History not synced, strap not worn overnight, or the baseline is still calibrating.")
                 case nil: EmptyView()
                 }
             }
@@ -46,7 +46,7 @@ struct ForkEnergyBankCard: View {
         }
     }
 
-    private func note(_ key: LocalizedStringKey) -> some View {
+    private func energyLine(_ key: LocalizedStringKey) -> some View {
         Text(key, tableName: "Fork")
             .font(StrandFont.subhead)
             .foregroundStyle(StrandPalette.textTertiary)
@@ -70,9 +70,9 @@ struct ForkEnergyBankCard: View {
             .font(StrandFont.footnote)
             .foregroundStyle(StrandPalette.textTertiary)
         if !r.stressUsed {
-            note("Stress and rest are left out until your personal baseline is ready.")
+            energyLine("Stress and rest are left out until your personal baseline is ready.")
         }
-        note("Our own estimate from your heart rate. Not a medical measure.")
+        energyLine("Our own estimate from your heart rate. Not a medical measure.")
             .font(StrandFont.footnote)
     }
 }
@@ -114,6 +114,7 @@ struct ForkEnergyBankSheet: View {
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                     totals
+                    hourList
                     Text("Our own estimate from your heart rate. Not a medical measure.", tableName: "Fork")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
@@ -165,6 +166,25 @@ struct ForkEnergyBankSheet: View {
             row("Base drain", -t.base, StrandPalette.textSecondary)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// One row per segment: where it ended, what moved it, and the level then.
+    private var hourList: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Text("Hour by hour", tableName: "Fork").strandOverline()
+            ForEach(Array(result.points.dropFirst()), id: \.ts) { p in
+                HStack {
+                    Text(Date(timeIntervalSince1970: TimeInterval(p.ts)), format: .dateTime.hour().minute())
+                        .font(StrandFont.captionNumber).foregroundStyle(StrandPalette.textTertiary)
+                    Text(ForkEnergyBankText.phrase(p.cause), tableName: "Fork")
+                        .font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                    Spacer()
+                    Text(Int(p.value.rounded()), format: .number)
+                        .font(StrandFont.bodyNumber).foregroundStyle(StrandPalette.textPrimary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     private func row(_ key: LocalizedStringKey, _ points: Double, _ color: Color) -> some View {

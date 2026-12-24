@@ -19,6 +19,7 @@ final class ForkEnergyBankDayTests: XCTestCase {
         let night = [session(at(-1), at(2, 10)), session(at(2, 40), at(7))]
         let r = try XCTUnwrap(ForkEnergyBankDay.nightAndNaps(night, habitualMidsleepSec: nil))
         XCTAssertEqual(r.wake, at(7))
+        XCTAssertEqual(r.onset, at(-1))
         XCTAssertTrue(r.naps.isEmpty)
     }
 
@@ -36,6 +37,17 @@ final class ForkEnergyBankDayTests: XCTestCase {
         let before = ForkEnergyBankDay.napKey([(at(14), at(14, 30))])
         let after = ForkEnergyBankDay.napKey([(at(14), at(14, 45))])
         XCTAssertNotEqual(before, after)
+    }
+
+    /// Customize lists the card only while its Experimental switch is on.
+    func testCustomizeListsTheCardOnlyWhileTheSwitchIsOn() {
+        let key = ForkEnergyBankDay.enabledKey
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+        UserDefaults.standard.set(false, forKey: key)
+        XCTAssertFalse(HostedCard.canonicalOrder.contains(.energyBank))
+        UserDefaults.standard.set(true, forKey: key)
+        XCTAssertTrue(HostedCard.canonicalOrder.contains(.energyBank))
     }
 
     func testNoSessionsGivesNoNight() {
