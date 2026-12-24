@@ -89,6 +89,8 @@ public struct MonthlyMetricComparison: Equatable, Sendable {
 public struct WorkoutTotals: Equatable, Sendable {
     public let sessions: Int
     public let minutes: Double
+    /// Distinct days with at least one workout.
+    public let days: Int
 }
 
 public struct MonthlyReport: Equatable, Sendable {
@@ -221,7 +223,8 @@ public enum MonthlyReportEngine {
 
     private static func totals(_ ws: [MonthlyWorkout], _ a: String, _ b: String) -> WorkoutTotals {
         let inRange = ws.filter { $0.day >= a && $0.day <= b }
-        return WorkoutTotals(sessions: inRange.count, minutes: inRange.reduce(0) { $0 + $1.durationS } / 60)
+        return WorkoutTotals(sessions: inRange.count, minutes: inRange.reduce(0) { $0 + $1.durationS } / 60,
+                             days: Set(inRange.map(\.day)).count)
     }
 
     // MARK: Records

@@ -171,6 +171,7 @@ struct MonthlyReportView: View {
                 }
                 VStack(alignment: .leading, spacing: NoopMetrics.space1) { name(c.metric); value(c) }
             }
+            caption(directionText(c.metric.higherIsBetter))
             if let cur = c.current, let delta = c.delta, let prev = c.previous {
                 caption(String(format: String(localized: "Change %@, previous month %@", table: "Fork"),
                                fmt(c.metric, delta, signed: true), fmt(c.metric, prev.mean)))
@@ -193,7 +194,7 @@ struct MonthlyReportView: View {
     private func value(_ c: MonthlyMetricComparison) -> some View {
         Group {
             if let cur = c.current {
-                Text(verbatim: fmt(c.metric, cur.mean)).font(StrandFont.number(22))
+                Text(verbatim: fmt(c.metric, cur.mean)).font(StrandFont.title2)
                     .foregroundStyle(StrandPalette.textPrimary)
             } else {
                 Text("No data", tableName: "Fork").font(StrandFont.subhead)
@@ -239,13 +240,17 @@ struct MonthlyReportView: View {
             } else {
                 Text(verbatim: String(format: String(localized: "Sessions: %lld · total time %@", table: "Fork"),
                                       r.workouts.sessions, duration(minutes: r.workouts.minutes)))
-                    .font(StrandFont.number(18)).foregroundStyle(StrandPalette.textPrimary)
+                    .font(StrandFont.bodyNumber).foregroundStyle(StrandPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                caption(String(format: String(localized: "Days with a workout: %lld of %lld", table: "Fork"),
+                               r.workouts.days, r.window.days))
             }
-            if r.previousWorkouts.sessions > 0 {
-                caption(String(format: String(localized: "Previous month: %lld · %@", table: "Fork"),
-                               r.previousWorkouts.sessions, duration(minutes: r.previousWorkouts.minutes)))
-            }
+            caption(directionText(nil))
+            // Sessions and time of the previous window: a month without workouts is a real zero, not a gap.
+            let change = (r.workouts.sessions - r.previousWorkouts.sessions)
+                .formatted(.number.sign(strategy: .always()).locale(locale))
+            caption(String(format: String(localized: "Change %@, previous month %@", table: "Fork"), change,
+                           "\(r.previousWorkouts.sessions) · \(duration(minutes: r.previousWorkouts.minutes))"))
         }
         .accessibilityElement(children: .combine)
     }
@@ -275,7 +280,7 @@ struct MonthlyReportView: View {
             switch item.result {
             case .record(let v):
                 Text(verbatim: recordValue(item.kind, v))
-                    .font(StrandFont.number(22)).foregroundStyle(StrandPalette.textPrimary)
+                    .font(StrandFont.title2).foregroundStyle(StrandPalette.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                 caption(recordWhen(v))
             case .tooShort(let have, let needed):
@@ -317,6 +322,14 @@ struct MonthlyReportView: View {
     }
 
     // MARK: Text helpers
+
+    private func directionText(_ higherIsBetter: Bool?) -> String {
+        switch higherIsBetter {
+        case .some(true):  return String(localized: "Higher is better", table: "Fork")
+        case .some(false): return String(localized: "Lower is better", table: "Fork")
+        case .none:        return String(localized: "No good or bad direction", table: "Fork")
+        }
+    }
 
     private func metricName(_ m: MonthlyMetric) -> String {
         switch m {

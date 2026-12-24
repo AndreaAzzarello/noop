@@ -106,8 +106,8 @@ final class MonthlyReportTests: XCTestCase {
                   MonthlyWorkout(day: "2026-10-31", durationS: 600, distanceM: nil, sport: "walk"),
                   MonthlyWorkout(day: "2026-12-02", durationS: 600, distanceM: nil, sport: "walk")]
         let r = E.build(series: [:], workouts: ws, window: w)
-        XCTAssertEqual(r.workouts, WorkoutTotals(sessions: 2, minutes: 90))
-        XCTAssertEqual(r.previousWorkouts, WorkoutTotals(sessions: 1, minutes: 10))
+        XCTAssertEqual(r.workouts, WorkoutTotals(sessions: 2, minutes: 90, days: 1))   // two sessions, one day
+        XCTAssertEqual(r.previousWorkouts, WorkoutTotals(sessions: 1, minutes: 10, days: 1))
     }
 
     // MARK: records

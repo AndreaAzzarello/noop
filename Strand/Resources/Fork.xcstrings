@@ -1133,10 +1133,25 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Sessioni: %1$lld · tempo totale %2$@" } } }
     },
-    "Previous month: %lld · %@" : {
-      "comment" : "Monthly report: workouts of the previous month, count and total duration.",
+    "Days with a workout: %lld of %lld" : {
+      "comment" : "Monthly report line under Workouts: days with at least one workout, out of the days compared.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Mese precedente: %1$lld · %2$@" } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni con un allenamento: %1$lld su %2$lld" } } }
+    },
+    "Higher is better" : {
+      "comment" : "Monthly report: static note under a metric whose rise is good.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più alto è meglio" } } }
+    },
+    "Lower is better" : {
+      "comment" : "Monthly report: static note under a metric whose fall is good.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più basso è meglio" } } }
+    },
+    "No good or bad direction" : {
+      "comment" : "Monthly report: static note under a metric where neither a rise nor a fall is good or bad.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna direzione migliore o peggiore" } } }
     },
     "Personal records" : {
       "comment" : "Overline of the personal records card in the Monthly report.",

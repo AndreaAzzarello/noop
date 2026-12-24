@@ -620,7 +620,7 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 
 | File | Total | Reason |
 |---|---|---|
-| `Strand/App/TabRoute.swift` | +4/-0 | `case monthlyReport` and its destination |
+| `Strand/App/TabRoute.swift` | +3/-0 | `case monthlyReport` and its destination |
 | `Strand/Screens/TrendsView.swift` | +1/-0 | `MonthlyReportEntryRow()` after the export row |
 | `Strand/Screens/ForkExperimentalSection.swift` (fork) | +2/-0 | `MonthlyReportSwitchRow()` |
 | `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |

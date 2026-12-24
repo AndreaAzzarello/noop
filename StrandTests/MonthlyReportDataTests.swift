@@ -41,7 +41,7 @@ final class MonthlyReportDataTests: XCTestCase {
     }
 
     func testEveryWorkoutKeepsItsOwnRowAndFallsBackToElapsedTime() {
-        let t = Int(Date(timeIntervalSince1970: 1_800_000_000).timeIntervalSince1970)
+        let t = 1_800_000_000 - 1_800_000_000 % 86_400 + 12 * 3600   // noon UTC: both rows share a local day in any zone
         func row(_ start: Int, dur: Double?) -> WorkoutRow {
             WorkoutRow(startTs: start, endTs: start + 1800, sport: "run", source: "x", durationS: dur,
                        energyKcal: nil, avgHr: nil, maxHr: nil, strain: nil, distanceM: 5000,
