@@ -659,3 +659,42 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 | `Strand/Screens/SleepView.swift` | +1/-1 | `ForkAlertnessSection()` after the dial in the `.bodyClock` slot |
 | `Strand/Screens/ForkExperimentalSection.swift` (fork) | +22/-0 | `AlertnessSwitchRow` |
 | `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |
+
+## Orthostatic test (experimental, default off)
+
+A guided test in Live (iOS and macOS): 2 minutes lying, a cue, 3 minutes standing, from the strap's live R-R stream.
+Switch `noop.fork.orthostatic` (Bool, default off, not in the `.noopbak` whitelist). Results: mean heart rate lying and
+standing, their difference, RMSSD lying and standing. Stored under source `fork-orthostatic`, keys `ortho_hr_lying`,
+`ortho_hr_standing`, `ortho_hr_delta`, `ortho_rmssd_lying`, `ortho_rmssd_standing`, one test per day (upsert). **No Kotlin
+twin: Android is out of scope for this feature (a deliberate exception to the parity contract).** Our own estimate, not a
+medical measure, no clinical threshold.
+
+Sources: Polar "Orthostatic Test" white paper (18 Jan 2024), Table 1 and section 3, and the Polar Vantage V3 manual, both
+read in full; Borst et al. 1982, Am J Physiol 243:H676-81, Ewing et al. 1978, Br Med J 1:145-147, and Munoz et al. 2015,
+PLoS ONE 10:e0138921, abstracts only. Windows (ms since start): lying 60-120 s (Polar), standing 180-300 s, the transition
+120-180 s is never used. Cleaning and gates are the spot-HRV ones (`HRVAnalyzer`: range, Malik 20%, `minBeats`,
+`defaultSpotMaxRejectedFraction`, `spotCaptureOverCounted`).
+
+Not computed on purpose: the peak heart rate after standing and the 30:15 ratio. Polar states that optical beat-to-beat
+intervals cannot reliably follow the beats right after a postural change, and a WHOOP 5.0 R-R comes from the PPG. A single
+shortest interval in that window is exactly where a movement artifact would become "the peak".
+
+Our own choices, not the sources': standing window 60-180 s after standing (Polar 60-120 s); a window is refused when a
+packet gap exceeds 5 s (window edges included) or the clean beats cover under 65% of it; history of 28 days (Polar's RMSSD
+baseline also spans 28 days); the comparison shows from the 7th test, today counted but left out of the mean (Polar leaves
+the new value out from the 7th test on). The whole test ends with no number when the strap disconnects, the app goes to the
+background, the user cancels or the sheet closes. The stand cue is the acknowledged strap buzz `buzzStrapOnce()` (#921), a
+phone haptic and a VoiceOver announcement.
+
+Known limits: the sources are not clinical validation of a PPG-derived R-R; standing RMSSD is the weakest figure kept; the
+source id `fork-orthostatic` is not in the Metric Explorer or the CSV sidecar (like `manual-hrv`); the strap buzz and the
+background rule need a real strap and phone to be checked.
+
+Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/StrandAnalytics/OrthostaticTest.swift`
+(+ `OrthostaticTestTests.swift`), `Strand/Screens/ForkOrthostaticView.swift`. Texts live in `Strand/Resources/Fork.xcstrings` (en + it).
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/Screens/LiveView.swift` | +1/-0 | `ForkOrthostaticEntry(...)` after the Session card |
+| `Strand/Screens/ForkExperimentalSection.swift` (fork) | +23/-0 | `OrthostaticSwitchRow` |
+| `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |
