@@ -14,6 +14,7 @@ final class ForkExperimentalKeysTests: XCTestCase {
         XCTAssertEqual(PuffinExperiment.motionAwareWakeKey, "noopMotionAwareWake")
         XCTAssertEqual(RhythmConsent.enabledKey, "noopRhythmScreening")
         XCTAssertEqual(ForkGpsRoute.recordingKey, "noop.fork.gpsRouteRecording")
+        XCTAssertEqual(MonthlyReportData.enabledKey, "noop.fork.monthlyReport")
     }
 
     /// Absent means on: that is what upstream did before the switch existed.

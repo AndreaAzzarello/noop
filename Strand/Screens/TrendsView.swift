@@ -342,6 +342,7 @@ struct TrendsView: View {
                             .staggeredAppear(index: 7)
                         exportReportRow
                             .staggeredAppear(index: 8)
+                        MonthlyReportEntryRow() // fork: draws nothing while the experimental switch is off
                     }
                 }
             }

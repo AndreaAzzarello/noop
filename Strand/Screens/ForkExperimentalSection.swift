@@ -37,6 +37,8 @@ struct ForkExperimentalSection: View {
                 EnergyBankSwitchRow()
                 Divider().overlay(StrandPalette.hairline)
                 CumulativeStressSwitchRow()
+                Divider().overlay(StrandPalette.hairline)
+                MonthlyReportSwitchRow()
                 #if os(iOS)
                 Divider().overlay(StrandPalette.hairline)
                 RhythmExperimentalRow()

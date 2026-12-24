@@ -39,6 +39,8 @@ enum TabRoute: Hashable {
     case calendar
     /// fork: the Stress calendar (iOS); macOS has none and opens `StressView`.
     case stressCalendar
+    /// fork: the monthly report (experimental, off by default).
+    case monthlyReport
 }
 
 extension View {
@@ -73,6 +75,7 @@ extension View {
             #else
             case .stressCalendar: StressView()
             #endif
+            case .monthlyReport: MonthlyReportView() // fork
             }
         }
     }
