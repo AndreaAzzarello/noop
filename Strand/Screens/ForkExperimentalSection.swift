@@ -41,6 +41,8 @@ struct ForkExperimentalSection: View {
                 MonthlyReportSwitchRow()
                 Divider().overlay(StrandPalette.hairline)
                 AlertnessSwitchRow()
+                Divider().overlay(StrandPalette.hairline)
+                OrthostaticSwitchRow()
                 #if os(iOS)
                 Divider().overlay(StrandPalette.hairline)
                 RhythmExperimentalRow()
@@ -110,6 +112,28 @@ private struct AlertnessSwitchRow: View {
             .toggleStyle(.switch)
             .tint(StrandPalette.accent)
             Text("A curve from waking to bedtime showing when you are likely to be sharpest or slowest, from your body clock and recent sleep. It appears under the body clock in Sleep. Our own estimate, not a medical or safety measure. Unlike the energy battery, which tracks what the day has used so far, it looks ahead.",
+                 tableName: "Fork")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// fork: the switch for the orthostatic test, offered in Live (off by default).
+private struct OrthostaticSwitchRow: View {
+    @AppStorage(ForkOrthostatic.enabledKey) private var enabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text("Orthostatic test", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text("A guided test in Live: 2 minutes lying, then 3 minutes standing, to see how your heart responds to standing up and to follow it against your own earlier tests. It needs the strap's live beat-to-beat signal, and gives no result when that signal is poor. Our own estimate, not a medical measure.",
                  tableName: "Fork")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
