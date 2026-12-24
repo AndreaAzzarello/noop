@@ -253,6 +253,10 @@ struct StressView: View {
             trendSection(model)
                 .staggeredAppear(index: 3)
 
+            #if os(macOS) // fork: iOS shows it in the Stress calendar
+            ForkCumulativeStressSection(byDay: StressCalendarIndex.build(trend: Array(model.fullTrend.suffix(CumulativeStress.windowDays))).byDay)
+            #endif
+
             // 5. Transparency — how the number is built.
             methodologyCard(model)
                 .staggeredAppear(index: 4)

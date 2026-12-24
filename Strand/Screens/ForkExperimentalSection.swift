@@ -35,6 +35,8 @@ struct ForkExperimentalSection: View {
                 AdaptiveSleepNeedSettingsCard(repo: repo)
                 Divider().overlay(StrandPalette.hairline)
                 EnergyBankSwitchRow()
+                Divider().overlay(StrandPalette.hairline)
+                CumulativeStressSwitchRow()
                 #if os(iOS)
                 Divider().overlay(StrandPalette.hairline)
                 RhythmExperimentalRow()
@@ -60,6 +62,28 @@ private struct EnergyBankSwitchRow: View {
             .toggleStyle(.switch)
             .tint(StrandPalette.accent)
             Text("A 0 to 100 level that starts at today's Charge, recharges with naps and calm hours, and drains with effort and stress. Our own estimate, not a medical measure. After turning it on, add the card with Customize Today.",
+                 tableName: "Fork")
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// fork: the switch for the accumulated stress section (off by default).
+private struct CumulativeStressSwitchRow: View {
+    @AppStorage(ForkCumulativeStressSection.enabledKey) private var enabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text("Accumulated stress", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text("Shows whether the last month's stress is building up or easing off, compared with your own month. It appears in the Stress calendar on iPhone and in Stress on Mac. Our own estimate, not a medical measure.",
                  tableName: "Fork")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
