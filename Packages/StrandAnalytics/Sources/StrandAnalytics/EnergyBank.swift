@@ -38,12 +38,17 @@ public enum EnergyBank {
 
     // MARK: - Types
 
+    /// What mostly moved a segment: a recharge beating all drain, effort or stress costing at least the
+    /// base drain, otherwise the base drain alone, or nothing (no data).
+    public enum Cause: Equatable, Sendable { case recharge, effort, stress, base, none }
+
     public struct Point: Equatable, Sendable {
         /// End of the segment (unix seconds); the first point sits at the wake time.
         public let ts: Int
         public let value: Double
         /// True when the segment carried no heart rate and no nap, so the line is flat by lack of data.
         public let dashed: Bool
+        public let cause: Cause
     }
 
     /// Unclamped sums of each term over the day, in battery points.
@@ -96,7 +101,7 @@ public enum EnergyBank {
                                      uniquingKeysWith: { a, _ in a })
 
         var level = min(max(charge, 0), 100)
-        var points = [Point(ts: wake, value: level, dashed: false)]
+        var points = [Point(ts: wake, value: level, dashed: false, cause: .none)]
         var totals = Totals()
         var worn = 0.0
         var i = 0
@@ -126,9 +131,13 @@ public enum EnergyBank {
             let base = baseDrainPerHour * f
             totals.nap += nap; totals.rest += rest; totals.base += base
             if effort >= stressDrain { totals.effort += effort } else { totals.stress += stressDrain }
-            level = min(max(level + nap + rest - max(effort, stressDrain) - base, 0), 100)
+            let drain = max(effort, stressDrain)
+            level = min(max(level + nap + rest - drain - base, 0), 100)
             worn += f
-            points.append(Point(ts: segEnd, value: level, dashed: f == 0 && n == 0))
+            let cause: Cause = f == 0 && n == 0 ? .none
+                : nap + rest > drain + base ? .recharge
+                : drain > 0 && drain >= base ? (effort >= stressDrain ? .effort : .stress) : .base
+            points.append(Point(ts: segEnd, value: level, dashed: f == 0 && n == 0, cause: cause))
             segStart = segEnd
         }
         return Result(points: points, totals: totals, wornSeconds: Int(worn * Double(hourSeconds)),

@@ -131,6 +131,16 @@ final class EnergyBankTests: XCTestCase {
         XCTAssertEqual(r.totals.stress, 4.0, accuracy: 0.001)
     }
 
+    func testCauseNamesWhatMovedTheSegment() {
+        var s = hr(at(8), at(9), 70)                       // calm L=0.5: +2 rest vs 1.5 base
+        s += hr(at(9), at(10), 150)                        // effort 21.6
+        s += hr(at(10), at(11), 70)                        // L=1.2: base only
+        s += hr(at(11), at(12), 70)                        // L=2.5: stress 4.0
+        let stress = [level(8, 0.5), level(10, 1.2), level(11, 2.5)]
+        let r = run(wake: at(8), now: at(13), hr: s, stress: stress)!
+        XCTAssertEqual(r.points.map(\.cause), [.none, .recharge, .effort, .base, .stress, .none])
+    }
+
     func testRestRechargesWhenCalm() {
         let r = run(wake: at(10), now: at(11), hr: hr(at(10), at(11), 70), stress: [level(10, 0.5)])!
         XCTAssertEqual(r.totals.rest, 2.0, accuracy: 0.001)
