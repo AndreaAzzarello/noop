@@ -1058,6 +1058,196 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un livello da 0 a 100 che parte dalla Carica di oggi, si ricarica con i pisolini e le ore calme e si scarica con sforzo e stress. È una nostra stima, non una misura medica. Dopo averla attivata, aggiungi la card con Personalizza Oggi." } } }
     },
+    "Monthly report" : {
+      "comment" : "Title of the monthly report screen, its Trends row and its Experimental switch.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Rapporto mensile" } } }
+    },
+    "A month against the previous one, with your personal records, opened from Trends. It uses only data NOOP already has and stores nothing." : {
+      "comment" : "Footnote under the Monthly report switch in Experimental.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un mese a confronto con il precedente, con i tuoi record personali, che si apre da Andamenti. Usa solo dati che NOOP ha già e non salva nulla." } } }
+    },
+    "This month against the last, and your personal records." : {
+      "comment" : "Subtitle of the Monthly report row in Trends.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Questo mese a confronto con il precedente, e i tuoi record personali." } } }
+    },
+    "No complete day yet this month. Come back tomorrow, or pick the previous month." : {
+      "comment" : "Monthly report empty state on the first day of a month.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun giorno completo in questo mese. Torna domani o scegli il mese precedente." } } }
+    },
+    "Compared with the previous month" : {
+      "comment" : "Overline of the Monthly report comparison card.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Rispetto al mese precedente" } } }
+    },
+    "Month in progress: complete days only, up to yesterday. The previous month is cut to the same days." : {
+      "comment" : "Note on the Monthly report when the month shown is the current one.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Mese in corso: solo giorni completi, fino a ieri. Il mese precedente è limitato agli stessi giorni." } } }
+    },
+    "Change %@, previous month %@" : {
+      "comment" : "Monthly report line under a metric: the signed change, then the previous month's value.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Variazione %1$@, mese precedente %2$@" } } }
+    },
+    "Days with data: %lld of %lld" : {
+      "comment" : "Monthly report line under a metric: days that carry a value, out of the days compared.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni con dati: %1$lld su %2$lld" } } }
+    },
+    "No data in the previous month" : {
+      "comment" : "Monthly report: the metric has a value this month but none in the previous one.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun dato nel mese precedente" } } }
+    },
+    "Better" : {
+      "comment" : "Monthly report verdict: the metric moved in the good direction.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Meglio" } } }
+    },
+    "Worse" : {
+      "comment" : "Monthly report verdict: the metric moved in the bad direction.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Peggio" } } }
+    },
+    "Indicative only: too few days with data" : {
+      "comment" : "Monthly report: a side of the comparison has too few days, so no verdict is given.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Solo indicativo: troppi pochi giorni con dati" } } }
+    },
+    "Workouts" : {
+      "comment" : "Monthly report row title.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Allenamenti" } } }
+    },
+    "No workouts logged" : {
+      "comment" : "Monthly report: no workout in the month.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessun allenamento registrato" } } }
+    },
+    "Sessions: %lld · total time %@" : {
+      "comment" : "Monthly report: number of workouts in the month and their total duration.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Sessioni: %1$lld · tempo totale %2$@" } } }
+    },
+    "Days with a workout: %lld of %lld" : {
+      "comment" : "Monthly report line under Workouts: days with at least one workout, out of the days compared.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni con un allenamento: %1$lld su %2$lld" } } }
+    },
+    "Higher is better" : {
+      "comment" : "Monthly report: static note under a metric whose rise is good.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più alto è meglio" } } }
+    },
+    "Lower is better" : {
+      "comment" : "Monthly report: static note under a metric whose fall is good.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più basso è meglio" } } }
+    },
+    "No good or bad direction" : {
+      "comment" : "Monthly report: static note under a metric where neither a rise nor a fall is good or bad.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna direzione migliore o peggiore" } } }
+    },
+    "Personal records" : {
+      "comment" : "Overline of the personal records card in the Monthly report.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Record personali" } } }
+    },
+    "Records look at the history loaded in NOOP since %@." : {
+      "comment" : "Monthly report: records are not all-time, only since the first day NOOP has data.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "I record considerano lo storico caricato in NOOP dal %@." } } }
+    },
+    "History still too short: %lld of %lld days" : {
+      "comment" : "Monthly report: a record is not shown yet, qualifying days so far out of the days needed.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Storico ancora troppo corto: %1$lld su %2$lld giorni" } } }
+    },
+    "History still too short: %lld of %lld workouts" : {
+      "comment" : "Monthly report: a record is not shown yet, qualifying workouts so far out of the workouts needed.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Storico ancora troppo corto: %1$lld su %2$lld allenamenti" } } }
+    },
+    "From %@ to %@" : {
+      "comment" : "Monthly report: first and last day of a streak record.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dal %1$@ al %2$@" } } }
+    },
+    "Days in a row: %lld" : {
+      "comment" : "Monthly report: length of a streak record.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni di fila: %lld" } } }
+    },
+    "Charge" : {
+      "comment" : "Monthly report metric name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Carica" } } }
+    },
+    "Effort" : {
+      "comment" : "Monthly report metric name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Sforzo" } } }
+    },
+    "HRV" : {
+      "comment" : "Monthly report metric name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "HRV" } } }
+    },
+    "Resting HR" : {
+      "comment" : "Monthly report metric name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "FC a riposo" } } }
+    },
+    "Steps" : {
+      "comment" : "Monthly report metric name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Passi" } } }
+    },
+    "Zone 4–5 minutes per day" : {
+      "comment" : "Monthly report metric name: average minutes per day in heart-rate zones 4 and 5.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Minuti al giorno in zona 4–5" } } }
+    },
+    "Highest HRV" : {
+      "comment" : "Monthly report record name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "HRV più alta" } } }
+    },
+    "Lowest resting HR" : {
+      "comment" : "Monthly report record name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "FC a riposo più bassa" } } }
+    },
+    "Most steps in a day" : {
+      "comment" : "Monthly report record name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più passi in un giorno" } } }
+    },
+    "Longest workout" : {
+      "comment" : "Monthly report record name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Allenamento più lungo" } } }
+    },
+    "Longest distance" : {
+      "comment" : "Monthly report record name.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Distanza più lunga" } } }
+    },
+    "Longest streak of days with a Charge score" : {
+      "comment" : "Monthly report record name: same rule as the Streak card in Settings.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Serie più lunga di giorni con un punteggio Carica" } } }
+    },
+    "Longest streak of days with a workout" : {
+      "comment" : "Monthly report record name: several workouts on one day count as one day.",
+      "extractionState" : "manual",
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Serie più lunga di giorni con un allenamento" } } }
+    },
     "Accumulated stress" : {
       "comment" : "Title of the accumulated stress section and its Experimental switch.",
       "extractionState" : "manual",

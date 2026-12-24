@@ -606,3 +606,28 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 | File | Total | Reason |
 |---|---|---|
 | `Strand/Screens/StressView.swift` | +4/-0 | `ForkCumulativeStressSection` after the trend section, `#if os(macOS)` only (iOS shows it in the Stress calendar) |
+
+## Monthly report and personal records (experimental, default off)
+
+One calendar month against the previous one, plus seven records. Opened from a Trends row that draws nothing while the
+switch (`noop.fork.monthlyReport`, Bool, default off, not in the `.noopbak` whitelist) is off. Read-only: no write,
+notification, timer or background work. The screen opens on the current month, or on the previous one on the 1st (no
+complete day yet). No PDF (the existing report is tied to `RangeReport`, and exporting writes a temp file). No Kotlin twin.
+
+Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/StrandAnalytics/MonthlyReport.swift`
+(+ `MonthlyReportTests.swift`), `Strand/Data/MonthlyReportData.swift` (+ `StrandTests/MonthlyReportDataTests.swift`),
+`Strand/Screens/MonthlyReportView.swift` (screen, Trends row, switch row). Texts live in `Strand/Resources/Fork.xcstrings` (en + it).
+
+| File | Total | Reason |
+|---|---|---|
+| `Strand/App/TabRoute.swift` | +3/-0 | `case monthlyReport` and its destination |
+| `Strand/Screens/TrendsView.swift` | +1/-0 | `MonthlyReportEntryRow()` after the export row |
+| `Strand/Screens/ForkExperimentalSection.swift` (fork) | +2/-0 | `MonthlyReportSwitchRow()` |
+| `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |
+
+Rules (all thresholds are named constants in `MonthlyReportEngine.Limits`, tested):
+
+- Current month ends yesterday and is labelled partial; the previous month is cut to the same days (31 Mar against 1-28/29 Feb). A past month is whole against whole.
+- A side with fewer than 7 days of data gives no verdict. A missing metric is "no data", never zero, and nothing is filled.
+- Data comes from `repo.days` already loaded (no refresh), `TrendsReportData.metricMaps` for the five scores (same numbers as the PDF), steps through `ForkGoals.steps` with no estimate (0 steps is absent), zone 4-5 minutes from the weekly card's cache with the current zone fingerprint (about 35 days back), workouts from `repo.workoutRows()` (already de-duplicated across sources).
+- Records are "since the first day NOOP has data": highest HRV and lowest resting HR (night of at least 3 h, plausible range), most steps (today excluded, 100,000 cap), longest workout (up to 6 h), longest distance (`distanceM`, up to 300 km and 60 km/h average), longest streak of days with a Charge score (same rule as the Settings Streak card), longest streak of days with a workout. A record needs 30 qualifying days, or 5 sessions for the workout ones; below that the screen says the history is too short. No outlier rejection, because it would delete the extremes. Ties go to the earliest day.
