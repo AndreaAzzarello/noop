@@ -508,7 +508,11 @@ struct TrendsView: View {
         if chargeAvg != nil || effortAvg != nil || restAvg != nil {
             NoopCard {
                 VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                    SectionHeader("Week in review", overline: "Charge · Effort · Rest")
+                    // fork: these are the selected range's means, not the week's: say so.
+                    SectionHeader(LocalizedStringKey(String(localized: "Period averages", table: "Fork")),
+                                  overline: LocalizedStringKey(ForkPeriodCaption.text(
+                                    selectedCaption: rangeSubtitle, selected: range,
+                                    shown: [charge, effort, rest].filter { !$0.points.isEmpty }.map(\.effective))))
                     if let v = chargeAvg {
                         pipScoreRow(label: "Charge", value: v, range: 0...100,
                                     tint: StrandPalette.chargeColor, frac: v / 100,

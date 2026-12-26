@@ -698,3 +698,15 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 | `Strand/Screens/LiveView.swift` | +1/-0 | `ForkOrthostaticEntry(...)` after the Session card |
 | `Strand/Screens/ForkExperimentalSection.swift` (fork) | +24/-0 | `OrthostaticSwitchRow` |
 | `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |
+
+## Session 12: iOS polish
+
+Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the upstream catalog is not edited.
+
+| Point | Upstream file | Lines touched | Reason |
+|---|---|---|---|
+| A1 | `Strand/AI/AICoach.swift` | +8/-6 | suggestion chips through `ForkCoachChips` (fork-only), localized "Today's brief" prefix |
+| A1 | `Strand/Screens/SleepDebtLedgerCard.swift`, `SleepView.swift`, `StagesCard.swift` | +3/-3 each | debt advice and stage caption read from the `Fork` table |
+| A1 | `Strand/Screens/SettingsView.swift` | +5/-5 | experimental blurbs and the SpO2 note read from the `Fork` table |
+| A1 | `StrandiOS/App/RootTabView.swift` | +2/-2 | More section headers localized; `title` stays the persisted key |
+| A2 | `Strand/Screens/TrendsView.swift` | +5/-1 | the range-means card is titled as such and names its window (`ForkPeriodCaption`, fork-only) |
