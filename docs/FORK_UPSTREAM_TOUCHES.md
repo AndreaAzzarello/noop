@@ -714,3 +714,4 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | A3 | `Strand/Screens/WeeklyDigestView.swift` | +12/-1 | chip, row and VoiceOver show the two values instead (`ForkSmallBaseText`, fork-only) |
 | A4 | `Strand/Screens/SleepView.swift` | +17/-10 | sleep-mark buttons stack when the labels do not fit side by side |
 | A5 | none | fork only | "now" line, band legend and spoken windows in `ForkAlertnessCard` |
+| A6 | `Strand/Screens/TrendsView.swift` | +1/-1 | monthly report row moved above the range selector |
