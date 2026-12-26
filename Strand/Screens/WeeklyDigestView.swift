@@ -557,7 +557,7 @@ struct WeeklyDigestContent: View {
             let v = ForkSmallBaseText.values(s, effortScale: effortScale)
             base = String(localized: "\(s.metric.localizedName): \(mean) this week, from \(v.previous) to \(v.current) week over week", table: "Fork")
         } else if s.wowDelta > 0 {
-            base =String(localized: "\(s.metric.localizedName): \(mean) this week, up \(delta) week over week")
+            base = String(localized: "\(s.metric.localizedName): \(mean) this week, up \(delta) week over week")
         } else if s.wowDelta < 0 {
             base = String(localized: "\(s.metric.localizedName): \(mean) this week, down \(delta) week over week")
         } else {
