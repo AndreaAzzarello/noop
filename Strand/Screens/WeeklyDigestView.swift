@@ -520,6 +520,10 @@ struct WeeklyDigestContent: View {
         // Always speak in percent so the chip's ↑/↓ + sign reads as a delta. A sub-1% mover
         // used to fall back to a bare "0.1" which, once the card prepended "−", looked like a
         // truncated number rather than a change.
+        if s.hasSmallPercentBase { // fork: two values instead of an exploding percentage
+            let v = ForkSmallBaseText.values(s, effortScale: effortScale)
+            return "\(v.previous) → \(v.current)"
+        }
         if let pct = s.weekOverWeek.pctChange {
             return abs(pct) >= 1 ? "\(Int(abs(pct).rounded()))%" : "<1%"
         }
@@ -549,7 +553,10 @@ struct WeeklyDigestContent: View {
         // VoiceOver never hears a stitched half-English fragment.
         let delta = deltaText(s)
         let base: String
-        if s.wowDelta > 0 {
+        if s.hasSmallPercentBase { // fork
+            let v = ForkSmallBaseText.values(s, effortScale: effortScale)
+            base = String(localized: "\(s.metric.localizedName): \(mean) this week, from \(v.previous) to \(v.current) week over week", table: "Fork")
+        } else if s.wowDelta > 0 {
             base = String(localized: "\(s.metric.localizedName): \(mean) this week, up \(delta) week over week")
         } else if s.wowDelta < 0 {
             base = String(localized: "\(s.metric.localizedName): \(mean) this week, down \(delta) week over week")
@@ -728,6 +735,7 @@ private struct DigestScoreCard: View {
     /// The week-over-week delta carrying a +/− so the TrendChip infers its arrow.
     private var deltaSigned: String {
         guard summary.weekOverWeek.current.n > 0, summary.weekOverWeek.previous.n > 0 else { return deltaText }
+        if summary.hasSmallPercentBase { return deltaText } // fork: "5 → 23" takes no sign
         let sign = summary.wowDelta > 0 ? "+" : (summary.wowDelta < 0 ? "−" : "")
         return "\(sign)\(deltaText)"
     }

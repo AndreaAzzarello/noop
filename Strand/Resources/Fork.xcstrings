@@ -1113,10 +1113,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Peggio" } } }
     },
-    "Indicative only: too few days with data" : {
+    "Indicative only. Days with data: %lld this month, %lld the previous one, %lld needed in each." : {
       "comment" : "Monthly report: a side of the comparison has too few days, so no verdict is given.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Solo indicativo: troppi pochi giorni con dati" } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Solo indicativo. Giorni con dati: %1$lld in questo mese, %2$lld nel precedente, ne servono %3$lld in ciascuno." } } }
     },
     "Workouts" : {
       "comment" : "Monthly report row title.",
@@ -1283,10 +1283,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In calo rispetto alla settimana scorsa" } } }
     },
-    "Not enough days to compare weeks" : {
+    "Not enough days to compare weeks: %lld scored in the last 7 days, %lld in the 7 before, %lld needed in each." : {
       "comment" : "Accumulated stress: a week has fewer than four scored days, so no weekly trend.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni insufficienti per confrontare le settimane" } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni insufficienti per confrontare le settimane: %1$lld negli ultimi 7, %2$lld nei 7 precedenti, ne servono %3$lld in ciascuna." } } }
     },
     "%lld of %lld days used" : {
       "comment" : "Accumulated stress: scored days used out of the 31-day window.",
@@ -5834,10 +5834,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Battiti usati: %1$lld da sdraiato, %2$lld in piedi" } } }
     },
-    "The comparison with your own mean appears from the 7th test." : {
+    "Days with a test still needed for the comparison with your own mean: %lld, within %lld days." : {
       "comment" : "Orthostatic test: shown until 7 tests exist.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il confronto con la tua media compare dal 7° test." } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni con un test ancora necessari per il confronto con la tua media: %1$lld, entro %2$lld giorni." } } }
     },
     "Your mean: %@ %@" : {
       "comment" : "Orthostatic test: the mean of the earlier tests (value, unit).",
@@ -5893,7 +5893,49 @@
       "comment" : "Orthostatic test: Experimental switch description.",
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un test guidato in Live: 2 minuti sdraiato, poi 3 in piedi, per vedere come risponde il cuore all'alzata e seguirne l'andamento rispetto ai tuoi test precedenti. Richiede il segnale battito per battito della fascia e non dà alcun risultato quando il segnale è scarso. Stima nostra, non una misura medica." } } }
-    }
+    },
+    "How's my recovery trending this week?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Come sta andando il mio recupero questa settimana?" } } } },
+    "What should today's training look like?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Che allenamento dovrei fare oggi?" } } } },
+    "Analyse my sleep" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Analizza il mio sonno" } } } },
+    "Why am I run down?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Perché mi sento scarico?" } } } },
+    "Active recovery only today — what should I do?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Oggi solo recupero attivo: cosa faccio?" } } } },
+    "Quality over volume today — plan my session" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Oggi qualità più che volume: pianifica la seduta" } } } },
+    "Green light — how hard can I push today?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Via libera: quanto posso spingere oggi?" } } } },
+    "Why is my HRV trending down?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Perché la mia HRV è in calo?" } } } },
+    "I slept poorly — how do I recover today?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ho dormito male: come recupero oggi?" } } } },
+    "Have I done enough today, or push more?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ho fatto abbastanza oggi o spingo ancora?" } } } },
+    "Tell me more about that" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dimmi di più" } } } },
+    "What should I do next?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cosa faccio adesso?" } } } },
+    "How does today compare to this week?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Com'è oggi rispetto alla settimana?" } } } },
+    "Give me a specific action plan" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dammi un piano d'azione preciso" } } } },
+    "Today's brief" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il punto di oggi" } } } },
+    "Insights" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Approfondimenti" } } } },
+    "Body" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Corpo" } } } },
+    "Data" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dati" } } } },
+    "App" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "App" } } } },
+    "raw on-device stages" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "fasi grezze dal dispositivo" } } } },
+    "stages approximate (on-device)" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "fasi approssimative (sul dispositivo)" } } } },
+    "%@ in bed · %@ efficiency · %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ a letto · %2$@ di efficienza · %3$@" } } } },
+    "You've effectively met your current sleep need across %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai di fatto coperto il tuo fabbisogno di sonno attuale: %@." } } } },
+    "Add about %@ to your base sleep target tonight. Meeting that complete sleep need clears the displayed debt; recent shortfalls carry forward at a reduced weight." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Stanotte aggiungi circa %@ al tuo obiettivo di sonno di base. Coprendo tutto il fabbisogno azzeri il debito mostrato; le carenze recenti continuano a pesare, ma meno." } } } },
+    "A redesigned Today screen in the new liquid language: the scores as living liquid, a time-of-day sky, and a calmer layout. Same numbers, new look." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "La schermata Oggi ridisegnata nel nuovo stile liquido: i punteggi come liquido in movimento, un cielo che segue l'ora e un layout più calmo. Stessi numeri, nuovo aspetto." } } } },
+    "A one-tap guarded workout: the strap watches your heart rate against a band gated on today's Charge, and only ever buzzes to correct course. Silence means you're on track." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un allenamento sorvegliato con un tocco: la fascia confronta la frequenza cardiaca con un intervallo basato sulla Carica di oggi e vibra solo per correggerti. Silenzio significa che vai bene." } } } },
+    "How NOOP splits a night into light / deep / REM. The V2 recipe is the default; turn it off to fall back to the older V1 staging." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Come NOOP divide la notte in leggero / profondo / REM. La versione V2 è quella predefinita; disattivala per tornare alla vecchia V1." } } } },
+    "Surfaces a device-conditional, unverified SpO₂ estimate in the Blood Oxygen tile when no calibrated reading exists." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Mostra nel riquadro Ossigeno nel sangue una stima di SpO₂ non verificata, dipendente dal dispositivo, quando manca una lettura calibrata." } } } },
+    "Your WHOOP 5.0/MG sends a strap-computed SpO₂ percentage (the @82 candidate byte) every second — an 8-night independent validation tracked it at corr +0.99 against the WHOOP app, but two nights on the original test device moved the OPPOSITE direction, so device/firmware variance is unresolved. An Oura ring's own SpO₂ reading runs high on the wire (over 100% on a fifth to a half of samples on a clean night); this instead surfaces the ring's mean with each sample capped at 100% first, which has matched the Oura app's own displayed value on every full night checked against it so far, though only a few nights. Turning this on surfaces whichever applies to your device as \"strap estimate (unverified)\" in the Blood Oxygen tile when no calibrated import exists. It never feeds recovery or illness scoring. WHOOP 4.0 has no @82 stream, so this does nothing there." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il WHOOP 5.0/MG invia ogni secondo una percentuale di SpO₂ calcolata dalla fascia (il byte candidato @82): in una validazione indipendente di 8 notti ha seguito l'app WHOOP con correlazione +0,99, ma in due notti sul primo dispositivo di prova si è mossa nel verso OPPOSTO, quindi le differenze tra dispositivi e firmware restano da chiarire. La lettura SpO₂ di un anello Oura arriva alta (oltre il 100% in una quota tra un quinto e metà dei campioni di una notte pulita); qui si mostra invece la media dell'anello con ogni campione limitato al 100%, che finora ha coinciso con l'app Oura in ogni notte intera controllata, ma solo su poche notti. Attivandola, nel riquadro Ossigeno nel sangue compare la stima adatta al tuo dispositivo come \"stima della fascia (non verificata)\" quando manca un'importazione calibrata. Non entra mai nel calcolo del recupero o della malattia. Il WHOOP 4.0 non ha il flusso @82, quindi lì non fa nulla." } } } },
+    "Period averages" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Medie del periodo" } } } },
+    "Latest available readings" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ultime letture disponibili" } } } },
+    "%@: %@ this week, from %@ to %@ week over week" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@ questa settimana, da %3$@ a %4$@ rispetto alla scorsa" } } } },
+    "Now" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Adesso" } } } },
+    "Now %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Adesso sono le %@." } } } },
+    "Sharper" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lucido" } } } },
+    "Slower" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lento" } } } },
+    "Longest stretch without waking: %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tratto più lungo senza risvegli: %@" } } } },
+    "Our own measure: any recorded awake period ends the stretch, however short." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Misura nostra: qualsiasi risveglio registrato, anche breve, interrompe il tratto." } } } },
+    "Your normal range" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il tuo intervallo normale" } } } },
+    "Typical %@, usually between %@ and %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipico %1$@, di solito tra %2$@ e %3$@" } } } },
+    "A band computed from your own baseline, not your recorded extremes." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fascia calcolata sulla tua base, non sono i valori estremi registrati." } } } },
+    "Nights still needed to work out your range: %lld" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Notti mancanti per calcolare il tuo intervallo: %lld" } } } }
   },
   "version" : "1.0"
 }

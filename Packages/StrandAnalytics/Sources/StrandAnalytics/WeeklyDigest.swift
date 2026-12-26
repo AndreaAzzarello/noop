@@ -449,7 +449,7 @@ public enum WeeklyDigestEngine {
         let f = s.metric == .effort ? effortDisplayFactor : 1.0
         let direction = s.wowDelta > 0 ? 1 : (s.wowDelta < 0 ? -1 : 0)
         let magnitude: WeeklyFocalPoint.Magnitude
-        if let pct = s.weekOverWeek.pctChange, abs(pct) >= 1 {
+        if let pct = s.weekOverWeek.pctChange, abs(pct) >= 1, !s.hasSmallPercentBase { // fork
             magnitude = .percent(roundedInt(abs(pct)))
         } else {
             magnitude = .amount(round1(abs(s.wowDelta) * f), unit: s.metric.unit)

@@ -1030,6 +1030,10 @@ struct MetricDetailView: View {
                         }
                     }
                     statRow(effectiveRange: effRange, windowed: win)
+                    if let cfg = ForkNormalRange.cfg(for: metric.key) { // fork
+                        ForkNormalRangeCard(state: ForkNormalRange.state(values: series.map(\.value), cfg: cfg),
+                                            format: fmt)
+                    }
                     // Steps chart summaries are bucketed, but the provenance table deliberately remains
                     // one row per underlying observed day.
                     readingsTable(windowed: isStepsDetail ? rawWin : win)

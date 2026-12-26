@@ -698,3 +698,23 @@ Fork-only files (no merge conflict possible): `Packages/StrandAnalytics/Sources/
 | `Strand/Screens/LiveView.swift` | +1/-0 | `ForkOrthostaticEntry(...)` after the Session card |
 | `Strand/Screens/ForkExperimentalSection.swift` (fork) | +24/-0 | `OrthostaticSwitchRow` |
 | `StrandTests/ForkExperimentalKeysTests.swift` (fork) | +1/-0 | pins the switch key |
+
+## Session 12: iOS polish
+
+Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the upstream catalog is not edited.
+
+| Point | Upstream file | Lines touched | Reason |
+|---|---|---|---|
+| A1 | `Strand/AI/AICoach.swift` | +8/-6 | suggestion chips through `ForkCoachChips` (fork-only), localized "Today's brief" prefix |
+| A1 | `Strand/Screens/SleepDebtLedgerCard.swift`, `SleepView.swift`, `StagesCard.swift` | +3/-3 each | debt advice and stage caption read from the `Fork` table |
+| A1 | `Strand/Screens/SettingsView.swift` | +5/-5 | experimental blurbs and the SpO2 note read from the `Fork` table |
+| A1 | `StrandiOS/App/RootTabView.swift` | +2/-2 | More section headers localized; `title` stays the persisted key |
+| A2 | `Strand/Screens/TrendsView.swift` | +5/-1 | the range-means card is titled as such and names its window (`ForkPeriodCaption`, fork-only) |
+| A3 | `Packages/StrandAnalytics/Sources/StrandAnalytics/WeeklyDigest.swift` | +1/-1 | no percentage off a small base (`ForkPercentBase.swift`, fork-only; the Android twin keeps the percentage) |
+| A3 | `Strand/Screens/WeeklyDigestView.swift` | +12/-1 | chip, row and VoiceOver show the two values instead (`ForkSmallBaseText`, fork-only) |
+| A4 | `Strand/Screens/SleepView.swift` | +17/-10 | sleep-mark buttons stack when the labels do not fit side by side |
+| A5 | none | fork only | "now" line, band legend and spoken windows in `ForkAlertnessCard` |
+| A6 | `Strand/Screens/TrendsView.swift` | +1/-1 | monthly report row moved above the range selector |
+| B1 | none | fork only | waiting states now say how many days or tests are missing (stress, monthly report, orthostatic) |
+| B2 | `Strand/Screens/SleepView.swift` | +15/-0 | longest stretch without waking under the stage chart (`ForkSleepStretch`, fork-only); cycles deliberately not shown |
+| B3 | `Strand/Screens/MetricExplorerView.swift` | +4/-0 | normal-range card for HRV, resting HR and respiration (`ForkNormalRangeCard`, fork-only) |

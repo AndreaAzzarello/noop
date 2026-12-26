@@ -66,9 +66,24 @@ struct ForkAlertnessCard: View {
     @ViewBuilder private func ready(_ r: ForkAlertnessDay.Ready) -> some View {
         let f = r.forecast
         let best = f.peaks.max { $0.end - $0.start < $1.end - $1.start }
-        chart(f, label: best.map {
+        // What the chart says to VoiceOver: the sharpest and slower windows in words.
+        let spoken = ([best.map {
             String(localized: "Alertness forecast. Sharpest from \(time($0.start)) to \(time($0.end)).", table: "Fork")
-        } ?? "")
+        }] + f.lows.map { String(localized: "Slower from \(time($0.start)) to \(time($0.end))", table: "Fork") })
+            .compactMap { $0 }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+        // The card has no timer of its own: the "now" line follows the clock through this schedule.
+        TimelineView(.everyMinute) { context in
+            let nowTs = Int(context.date.timeIntervalSince1970)
+            let now = (r.wake...max(r.wake, r.endTs)).contains(nowTs) ? nowTs : nil
+            chart(f, now: now, label: now.map {
+                spoken + " " + String(localized: "Now \(time($0)).", table: "Fork")
+            } ?? spoken)
+        }
+        HStack(spacing: NoopMetrics.space3) {
+            if !f.peaks.isEmpty { legend(Text("Sharper", tableName: "Fork"), StrandPalette.chargeColor) }
+            if !f.lows.isEmpty { legend(Text("Slower", tableName: "Fork"), StrandPalette.stressColor) }
+        }
+        .accessibilityElement(children: .combine)
         if let best {
             Text("Sharpest from \(time(best.start)) to \(time(best.end))", tableName: "Fork")
                 .font(StrandFont.title2)
@@ -104,8 +119,21 @@ struct ForkAlertnessCard: View {
              font: StrandFont.footnote)
     }
 
+    /// The key of one of the chart's two bands, at the band's own tint.
+    private func legend(_ label: Text, _ color: Color) -> some View {
+        HStack(spacing: NoopMetrics.space1) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(color.opacity(0.55))
+                .frame(width: 12, height: 12)
+                .accessibilityHidden(true)
+            label
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+        }
+    }
+
     /// The curve with the peak and slow windows behind it. No y-axis: the level is not a score. A nap breaks the line.
-    private func chart(_ f: AlertnessForecast.Result, label: String) -> some View {
+    private func chart(_ f: AlertnessForecast.Result, now: Int?, label: String) -> some View {
         func date(_ ts: Int) -> Date { Date(timeIntervalSince1970: TimeInterval(ts)) }
         var segments: [[AlertnessForecast.Point]] = []
         for p in f.points {
@@ -128,6 +156,16 @@ struct ForkAlertnessCard: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
+            }
+            if let now {
+                RuleMark(x: .value("Time", date(now)))
+                    .foregroundStyle(StrandPalette.accent)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                    .annotation(position: .top, alignment: .center) {
+                        Text("Now", tableName: "Fork")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                    }
             }
         }
         .chartYScale(domain: 2...15)

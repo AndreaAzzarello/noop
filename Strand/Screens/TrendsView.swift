@@ -322,6 +322,7 @@ struct TrendsView: View {
                         // fork: weekly minutes in HR zones 1-3 / 4-5 (G01), from the scoring pass's daily cache.
                         ZoneMinutesWeekCard()
                             .staggeredAppear(index: 1)
+                        MonthlyReportEntryRow() // fork: draws nothing while the experimental switch is off
                         rangeBar(recovery: metrics.recovery)
                             .staggeredAppear(index: 2)
                         heroRecovery(recovery: metrics.recovery)
@@ -342,7 +343,6 @@ struct TrendsView: View {
                             .staggeredAppear(index: 7)
                         exportReportRow
                             .staggeredAppear(index: 8)
-                        MonthlyReportEntryRow() // fork: draws nothing while the experimental switch is off
                     }
                 }
             }
@@ -508,7 +508,11 @@ struct TrendsView: View {
         if chargeAvg != nil || effortAvg != nil || restAvg != nil {
             NoopCard {
                 VStack(alignment: .leading, spacing: NoopMetrics.cardInnerSpacing) {
-                    SectionHeader("Week in review", overline: "Charge · Effort · Rest")
+                    // fork: these are the selected range's means, not the week's: say so.
+                    SectionHeader(LocalizedStringKey(String(localized: "Period averages", table: "Fork")),
+                                  overline: LocalizedStringKey(ForkPeriodCaption.text(
+                                    selectedCaption: rangeSubtitle, selected: range,
+                                    shown: [charge, effort, rest].filter { !$0.points.isEmpty }.map(\.effective))))
                     if let v = chargeAvg {
                         pipScoreRow(label: "Charge", value: v, range: 0...100,
                                     tint: StrandPalette.chargeColor, frac: v / 100,

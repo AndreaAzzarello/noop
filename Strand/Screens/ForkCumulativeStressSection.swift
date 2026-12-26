@@ -52,7 +52,7 @@ struct ForkCumulativeStressSection: View {
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                 } else {
-                    Text("Not enough days to compare weeks", tableName: "Fork")
+                    Text("Not enough days to compare weeks: \(Self.scoredDays(r.points, weeksAgo: 0)) scored in the last 7 days, \(Self.scoredDays(r.points, weeksAgo: 1)) in the 7 before, \(CumulativeStress.minWeekDays) needed in each.", tableName: "Fork")
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
@@ -98,6 +98,11 @@ struct ForkCumulativeStressSection: View {
     }
 
     // MARK: Words
+
+    /// Scored days in one of the two weeks the trend compares. `points` is oldest first, the last one today.
+    static func scoredDays(_ points: [Double?], weeksAgo: Int) -> Int {
+        points.dropLast(7 * weeksAgo).suffix(7).compactMap { $0 }.count
+    }
 
     static func levelName(_ level: CumulativeStress.Level) -> String {
         switch level {

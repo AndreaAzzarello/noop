@@ -850,10 +850,10 @@ struct SleepView: View {
         // phase stream), NOT a NOOP approximation — so it gets its own honest caption instead of the
         // "stages approximate (on-device)" one that describes NOOP's own sparse-motion staging.
         let stageCaption = repo.activeDeviceIsOura
-            ? String(localized: "raw on-device stages")
-            : String(localized: "stages approximate (on-device)")
+            ? String(localized: "raw on-device stages", table: "Fork") // fork
+            : String(localized: "stages approximate (on-device)", table: "Fork") // fork
         let subtitle = isPersisted
-            ? String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency · \(stageCaption)")
+            ? String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency · \(stageCaption)", table: "Fork") // fork
             : String(localized: "\(durationText(night.timeInBed)) in bed · \(efficiencyText(night)) efficiency")
         VStack(alignment: .leading, spacing: NoopMetrics.space2) {
             if intervals.count >= 2 {
@@ -887,6 +887,21 @@ struct SleepView: View {
             // clip the hypnogram. Honest empty state inside `motionStrip` when no group fragment has motion.
             if intervals.count >= 2 {
                 motionStrip(night)
+            }
+            // fork: only on a real, whole timeline; an imported night's intervals are reconstructed from totals.
+            if isPersisted, !stageShowsIncompleteNote(night),
+               (stageCoverage(night) ?? 1) >= HypnogramCoverage.minCoverage,
+               let minutes = ForkSleepStretch.longestMinutes(intervals) {
+                VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
+                    Text("Longest stretch without waking: \(durationText(minutes))", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text("Our own measure: any recorded awake period ends the stretch, however short.", tableName: "Fork")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
             }
             // H9 — when the engine's Rest confidence flags this night's staging as low-confidence (a
             // high-efficiency night whose deep+REM share is implausibly low → a likely staging miss, not
@@ -2537,16 +2552,10 @@ struct SleepMarkCard: View {
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: NoopMetrics.gap) {
-                        // Routed through the unified NoopButton system so the two marks sit identically
-                        // (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
-                        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
-                                   kind: .secondary, fullWidth: true) { logMark(.bedtime) }
-                            .accessibilityLabel("Log going to sleep")
-
-                        NoopButton("I'm awake", systemImage: "sun.max.fill",
-                                   kind: .secondary, fullWidth: true) { logMark(.wake) }
-                            .accessibilityLabel("Log waking up")
+                    // fork: side by side only when both labels fit whole ("Vado a dormire" was truncated).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: NoopMetrics.gap) { markButtons(fullWidth: false) }
+                        VStack(spacing: NoopMetrics.gap) { markButtons(fullWidth: true) }
                     }
                     if let lastMark {
                         Text(lastMark.confirmation)
@@ -2561,6 +2570,19 @@ struct SleepMarkCard: View {
         // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
         // app's sparse tactile vocabulary. No-op on macOS.
         .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
+    }
+
+    /// Routed through the unified NoopButton system so the two marks sit identically
+    /// (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
+    @ViewBuilder
+    private func markButtons(fullWidth: Bool) -> some View {
+        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
+                   kind: .secondary, fullWidth: fullWidth) { logMark(.bedtime) }
+            .accessibilityLabel("Log going to sleep")
+
+        NoopButton("I'm awake", systemImage: "sun.max.fill",
+                   kind: .secondary, fullWidth: fullWidth) { logMark(.wake) }
+            .accessibilityLabel("Log waking up")
     }
 
     /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the
