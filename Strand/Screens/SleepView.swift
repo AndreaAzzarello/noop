@@ -2537,16 +2537,10 @@ struct SleepMarkCard: View {
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: NoopMetrics.gap) {
-                        // Routed through the unified NoopButton system so the two marks sit identically
-                        // (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
-                        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
-                                   kind: .secondary, fullWidth: true) { logMark(.bedtime) }
-                            .accessibilityLabel("Log going to sleep")
-
-                        NoopButton("I'm awake", systemImage: "sun.max.fill",
-                                   kind: .secondary, fullWidth: true) { logMark(.wake) }
-                            .accessibilityLabel("Log waking up")
+                    // fork: side by side only when both labels fit whole ("Vado a dormire" was truncated).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: NoopMetrics.gap) { markButtons(fullWidth: false) }
+                        VStack(spacing: NoopMetrics.gap) { markButtons(fullWidth: true) }
                     }
                     if let lastMark {
                         Text(lastMark.confirmation)
@@ -2561,6 +2555,19 @@ struct SleepMarkCard: View {
         // A success haptic lands when a new mark is captured (value-driven, not per-tap), matching the
         // app's sparse tactile vocabulary. No-op on macOS.
         .strandHaptic(.success, trigger: lastMark?.tsMs ?? 0)
+    }
+
+    /// Routed through the unified NoopButton system so the two marks sit identically
+    /// (sentence-case label, leading icon at 8pt, controlHeight=48, no glow).
+    @ViewBuilder
+    private func markButtons(fullWidth: Bool) -> some View {
+        NoopButton("Going to sleep", systemImage: "moon.zzz.fill",
+                   kind: .secondary, fullWidth: fullWidth) { logMark(.bedtime) }
+            .accessibilityLabel("Log going to sleep")
+
+        NoopButton("I'm awake", systemImage: "sun.max.fill",
+                   kind: .secondary, fullWidth: fullWidth) { logMark(.wake) }
+            .accessibilityLabel("Log waking up")
     }
 
     /// Persist + log a tapped mark. Optimistically shows the confirmation immediately, fires the

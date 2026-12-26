@@ -712,3 +712,4 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | A2 | `Strand/Screens/TrendsView.swift` | +5/-1 | the range-means card is titled as such and names its window (`ForkPeriodCaption`, fork-only) |
 | A3 | `Packages/StrandAnalytics/Sources/StrandAnalytics/WeeklyDigest.swift` | +1/-1 | no percentage off a small base (`ForkPercentBase.swift`, fork-only; the Android twin keeps the percentage) |
 | A3 | `Strand/Screens/WeeklyDigestView.swift` | +12/-1 | chip, row and VoiceOver show the two values instead (`ForkSmallBaseText`, fork-only) |
+| A4 | `Strand/Screens/SleepView.swift` | +17/-10 | sleep-mark buttons stack when the labels do not fit side by side |
