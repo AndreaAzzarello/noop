@@ -716,3 +716,4 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | A5 | none | fork only | "now" line, band legend and spoken windows in `ForkAlertnessCard` |
 | A6 | `Strand/Screens/TrendsView.swift` | +1/-1 | monthly report row moved above the range selector |
 | B1 | none | fork only | waiting states now say how many days or tests are missing (stress, monthly report, orthostatic) |
+| B2 | `Strand/Screens/SleepView.swift` | +15/-0 | longest stretch without waking under the stage chart (`ForkSleepStretch`, fork-only); cycles deliberately not shown |

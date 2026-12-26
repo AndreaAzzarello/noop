@@ -888,6 +888,21 @@ struct SleepView: View {
             if intervals.count >= 2 {
                 motionStrip(night)
             }
+            // fork: only on a real, whole timeline; an imported night's intervals are reconstructed from totals.
+            if isPersisted, !stageShowsIncompleteNote(night),
+               (stageCoverage(night) ?? 1) >= HypnogramCoverage.minCoverage,
+               let minutes = ForkSleepStretch.longestMinutes(intervals) {
+                VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
+                    Text("Longest stretch without waking: \(durationText(minutes))", tableName: "Fork")
+                        .font(StrandFont.subhead)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                    Text("Our own measure: any recorded awake period ends the stretch, however short.", tableName: "Fork")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.textTertiary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+            }
             // H9 — when the engine's Rest confidence flags this night's staging as low-confidence (a
             // high-efficiency night whose deep+REM share is implausibly low → a likely staging miss, not
             // a real night with no restorative sleep), say so honestly under the breakdown rather than

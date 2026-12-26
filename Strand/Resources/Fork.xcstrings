@@ -5929,7 +5929,9 @@
     "Now" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Adesso" } } } },
     "Now %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Adesso sono le %@." } } } },
     "Sharper" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lucido" } } } },
-    "Slower" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lento" } } } }
+    "Slower" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lento" } } } },
+    "Longest stretch without waking: %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tratto più lungo senza risvegli: %@" } } } },
+    "Our own measure: any recorded awake period ends the stretch, however short." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Misura nostra: qualsiasi risveglio registrato, anche breve, interrompe il tratto." } } } }
   },
   "version" : "1.0"
 }
