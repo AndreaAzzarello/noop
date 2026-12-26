@@ -5931,7 +5931,11 @@
     "Sharper" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lucido" } } } },
     "Slower" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Più lento" } } } },
     "Longest stretch without waking: %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tratto più lungo senza risvegli: %@" } } } },
-    "Our own measure: any recorded awake period ends the stretch, however short." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Misura nostra: qualsiasi risveglio registrato, anche breve, interrompe il tratto." } } } }
+    "Our own measure: any recorded awake period ends the stretch, however short." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Misura nostra: qualsiasi risveglio registrato, anche breve, interrompe il tratto." } } } },
+    "Your normal range" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il tuo intervallo normale" } } } },
+    "Typical %@, usually between %@ and %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipico %1$@, di solito tra %2$@ e %3$@" } } } },
+    "A band computed from your own baseline, not your recorded extremes." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fascia calcolata sulla tua base, non sono i valori estremi registrati." } } } },
+    "Nights still needed to work out your range: %lld" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Notti mancanti per calcolare il tuo intervallo: %lld" } } } }
   },
   "version" : "1.0"
 }
