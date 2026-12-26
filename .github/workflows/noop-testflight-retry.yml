@@ -1,0 +1,42 @@
+name: Retry NOOP TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: noop-testflight-retry
+  cancel-in-progress: true
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish until a Mac runner takes the job
+        run: |
+          for attempt in $(seq 1 12); do
+            since=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%SZ)
+            gh workflow run noop-testflight.yml --ref fork-main -f mode=publish
+            id=""
+            for i in $(seq 1 30); do
+              sleep 10
+              id=$(gh run list --workflow noop-testflight.yml --event workflow_dispatch --branch fork-main --limit 5 --json databaseId,createdAt --jq "map(select(.createdAt >= \"$since\")) | last | .databaseId // empty") || true
+              [ -n "$id" ] && break
+            done
+            [ -n "$id" ] || { echo "::error::Run not found"; exit 1; }
+            echo "Attempt $attempt: run $id"
+            while [ "$(gh run view "$id" --json status --jq .status)" != "completed" ]; do sleep 60; done
+            result=$(gh run view "$id" --json conclusion --jq .conclusion)
+            if [ "$result" = "success" ]; then echo "Published by run $id"; exit 0; fi
+            steps=$(gh run view "$id" --json jobs --jq '[.jobs[] | select(.name == "Merge upstream temporarily, build and upload") | .steps[]] | length')
+            [ "$steps" = "0" ] || { echo "::error::Run $id failed after the Mac job started. Not retrying."; exit 1; }
+            sleep 600
+          done
+          echo "::error::No Mac runner after 12 attempts"
+          exit 1
