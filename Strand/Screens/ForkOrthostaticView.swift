@@ -283,7 +283,7 @@ struct ForkOrthostaticView: View {
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                 if OrthostaticTest.baseline(previous: history[ForkOrthostatic.hrLying] ?? []) == nil {
-                    Text("Tests still needed for the comparison with your own mean: \(OrthostaticTest.minTestsForComparison - (history[ForkOrthostatic.hrLying]?.count ?? 0) - 1), within \(OrthostaticTest.historyDays) days.", tableName: "Fork")
+                    Text("Days with a test still needed for the comparison with your own mean: \(OrthostaticTest.minTestsForComparison - (history[ForkOrthostatic.hrLying]?.count ?? 0) - 1), within \(OrthostaticTest.historyDays) days.", tableName: "Fork")
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

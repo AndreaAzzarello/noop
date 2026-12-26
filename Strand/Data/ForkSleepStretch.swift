@@ -6,6 +6,7 @@ import StrandDesign
 /// Our own measure, not a clinical one: ANY recorded awake interval ends the run, however short (the chart may
 /// smooth the shortest ones away). Cycles are deliberately not counted: the stages are estimates and the stager
 /// already assumes a cycle shape, so a count would partly measure that assumption.
+// ponytail: no cycle count, and a hole in the timeline adds nothing but does not end the run either.
 enum ForkSleepStretch {
     static func longestMinutes(_ intervals: [SleepInterval]) -> Double? {
         var best = 0.0, run = 0.0

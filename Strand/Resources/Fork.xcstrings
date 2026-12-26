@@ -5834,10 +5834,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Battiti usati: %1$lld da sdraiato, %2$lld in piedi" } } }
     },
-    "Tests still needed for the comparison with your own mean: %lld, within %lld days." : {
+    "Days with a test still needed for the comparison with your own mean: %lld, within %lld days." : {
       "comment" : "Orthostatic test: shown until 7 tests exist.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Test mancanti per il confronto con la tua media: %1$lld, entro %2$lld giorni." } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni con un test ancora necessari per il confronto con la tua media: %1$lld, entro %2$lld giorni." } } }
     },
     "Your mean: %@ %@" : {
       "comment" : "Orthostatic test: the mean of the earlier tests (value, unit).",

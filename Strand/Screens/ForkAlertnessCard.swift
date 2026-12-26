@@ -70,7 +70,7 @@ struct ForkAlertnessCard: View {
         let spoken = ([best.map {
             String(localized: "Alertness forecast. Sharpest from \(time($0.start)) to \(time($0.end)).", table: "Fork")
         }] + f.lows.map { String(localized: "Slower from \(time($0.start)) to \(time($0.end))", table: "Fork") })
-            .compactMap { $0 }.joined(separator: " ")
+            .compactMap { $0 }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
         // The card has no timer of its own: the "now" line follows the clock through this schedule.
         TimelineView(.everyMinute) { context in
             let nowTs = Int(context.date.timeIntervalSince1970)
