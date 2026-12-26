@@ -126,13 +126,13 @@ struct SleepDebtLedgerCard: View {
             ? String(localized: "the last night")
             : String(localized: "the last \(nights) nights")
         if ledger.magnitudeMin < SleepDebt.onTargetBandMin {
-            return String(localized: "You've effectively met your current sleep need across \(span).")
+            return String(localized: "You've effectively met your current sleep need across \(span).", table: "Fork") // fork
         }
         let mag = durationText(ledger.magnitudeMin)
         if ledger.isDebt {
-            return String(localized: "Add about \(mag) to your base sleep target tonight. Meeting that complete sleep need clears the displayed debt; recent shortfalls carry forward at a reduced weight.")
+            return String(localized: "Add about \(mag) to your base sleep target tonight. Meeting that complete sleep need clears the displayed debt; recent shortfalls carry forward at a reduced weight.", table: "Fork") // fork
         }
-        return String(localized: "You've effectively met your current sleep need across \(span).")
+        return String(localized: "You've effectively met your current sleep need across \(span).", table: "Fork") // fork
     }
 
     /// Color the balance by size: balanced → positive green, modest debt → warning,

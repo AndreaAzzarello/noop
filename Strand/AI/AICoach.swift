@@ -330,17 +330,19 @@ final class AICoachEngine: ObservableObject {
     /// Contextual suggestion chips for the composer, derived from today's bands via `CoachSuggestions`.
     /// Reads only on-device `repo.days`; pure, byte-identical to the Android twin. Returns the stable
     /// generic fallback when there is no usable data for today.
-    var suggestions: [String] { CoachSuggestions.suggestions(for: repo.days.last, recent: repo.days) }
+    var suggestions: [String] { CoachSuggestions.suggestions(for: repo.days.last, recent: repo.days).map { ForkCoachChips.localized($0) } } // fork
+
+    private static var briefPrefix: String { String(localized: "Today's brief", table: "Fork") + "\n\n" } // fork
 
     /// K7: Follow-up suggestion chips shown after each assistant reply. These are generic
     /// conversational follow-ups (not data-derived) so the user can dig deeper without typing.
     /// Byte-identical to the Android twin's `followUpSuggestions`.
-    static let followUpSuggestions: [String] = [
+    static var followUpSuggestions: [String] { [
         "Tell me more about that",
         "What should I do next?",
         "How does today compare to this week?",
         "Give me a specific action plan",
-    ]
+    ].map { ForkCoachChips.localized($0) } } // fork
 
     /// K12: Rough token estimate for the next send, based on the current draft + context size.
     /// Uses the standard ~4 chars/token heuristic. This is an estimate only — actual token counts
@@ -714,7 +716,7 @@ final class AICoachEngine: ObservableObject {
     /// No-op if a conversation already exists, so it never duplicates into an active chat.
     func surfaceScheduledBrief(_ text: String) {
         guard messages.isEmpty else { return }
-        appendMessage(ChatMessage(role: .assistant, text: "Today's brief\n\n" + text))
+        appendMessage(ChatMessage(role: .assistant, text: Self.briefPrefix + text)) // fork
         conversationDay = Self.localEpochDay()
         persistMessages()
     }
@@ -737,7 +739,7 @@ final class AICoachEngine: ObservableObject {
     /// mid-conversation tap still shows the fresh brief.
     func appendGeneratedBrief(_ text: String) {
         retireStaleConversationIfNeeded()
-        appendMessage(ChatMessage(role: .assistant, text: "Today's brief\n\n" + text))
+        appendMessage(ChatMessage(role: .assistant, text: Self.briefPrefix + text)) // fork
         conversationDay = Self.localEpochDay()
         persistMessages()
     }
@@ -867,7 +869,7 @@ final class AICoachEngine: ObservableObject {
         let wire: [(role: ChatMessage.Role, content: String)] =
             [(.user, context + "\n\n---\n\n" + Self.briefInstruction)]
 
-        let prefix = "Today's brief\n\n"
+        let prefix = Self.briefPrefix // fork
         let placeholder = ChatMessage(role: .assistant, text: prefix)
         appendMessage(placeholder)
         var accumulated = ""
