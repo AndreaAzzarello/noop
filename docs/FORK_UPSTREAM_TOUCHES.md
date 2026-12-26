@@ -710,3 +710,5 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | A1 | `Strand/Screens/SettingsView.swift` | +5/-5 | experimental blurbs and the SpO2 note read from the `Fork` table |
 | A1 | `StrandiOS/App/RootTabView.swift` | +2/-2 | More section headers localized; `title` stays the persisted key |
 | A2 | `Strand/Screens/TrendsView.swift` | +5/-1 | the range-means card is titled as such and names its window (`ForkPeriodCaption`, fork-only) |
+| A3 | `Packages/StrandAnalytics/Sources/StrandAnalytics/WeeklyDigest.swift` | +1/-1 | no percentage off a small base (`ForkPercentBase.swift`, fork-only; the Android twin keeps the percentage) |
+| A3 | `Strand/Screens/WeeklyDigestView.swift` | +12/-1 | chip, row and VoiceOver show the two values instead (`ForkSmallBaseText`, fork-only) |
