@@ -223,7 +223,7 @@ struct MonthlyReportView: View {
             Label { Text("Steady", tableName: "Fork") } icon: { Image(systemName: "equal") }
                 .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
         case .rough:
-            Text("Indicative only: too few days with data", tableName: "Fork")
+            Text("Indicative only. Days with data: \(c.current?.n ?? 0) this month, \(c.previous?.n ?? 0) the previous one, \(MonthlyReportEngine.Limits.minDaysForVerdict) needed in each.", tableName: "Fork")
                 .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
         case .neutral, .noData:
             EmptyView()

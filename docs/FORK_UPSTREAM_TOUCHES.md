@@ -715,3 +715,4 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | A4 | `Strand/Screens/SleepView.swift` | +17/-10 | sleep-mark buttons stack when the labels do not fit side by side |
 | A5 | none | fork only | "now" line, band legend and spoken windows in `ForkAlertnessCard` |
 | A6 | `Strand/Screens/TrendsView.swift` | +1/-1 | monthly report row moved above the range selector |
+| B1 | none | fork only | waiting states now say how many days or tests are missing (stress, monthly report, orthostatic) |

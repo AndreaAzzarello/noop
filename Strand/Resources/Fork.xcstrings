@@ -1113,10 +1113,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Peggio" } } }
     },
-    "Indicative only: too few days with data" : {
+    "Indicative only. Days with data: %lld this month, %lld the previous one, %lld needed in each." : {
       "comment" : "Monthly report: a side of the comparison has too few days, so no verdict is given.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Solo indicativo: troppi pochi giorni con dati" } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Solo indicativo. Giorni con dati: %1$lld in questo mese, %2$lld nel precedente, ne servono %3$lld in ciascuno." } } }
     },
     "Workouts" : {
       "comment" : "Monthly report row title.",
@@ -1283,10 +1283,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "In calo rispetto alla settimana scorsa" } } }
     },
-    "Not enough days to compare weeks" : {
+    "Not enough days to compare weeks: %lld scored in the last 7 days, %lld in the 7 before, %lld needed in each." : {
       "comment" : "Accumulated stress: a week has fewer than four scored days, so no weekly trend.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni insufficienti per confrontare le settimane" } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Giorni insufficienti per confrontare le settimane: %1$lld negli ultimi 7, %2$lld nei 7 precedenti, ne servono %3$lld in ciascuna." } } }
     },
     "%lld of %lld days used" : {
       "comment" : "Accumulated stress: scored days used out of the 31-day window.",
@@ -5834,10 +5834,10 @@
       "extractionState" : "manual",
       "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Battiti usati: %1$lld da sdraiato, %2$lld in piedi" } } }
     },
-    "The comparison with your own mean appears from the 7th test." : {
+    "Tests still needed for the comparison with your own mean: %lld, within %lld days." : {
       "comment" : "Orthostatic test: shown until 7 tests exist.",
       "extractionState" : "manual",
-      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il confronto con la tua media compare dal 7° test." } } }
+      "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Test mancanti per il confronto con la tua media: %1$lld, entro %2$lld giorni." } } }
     },
     "Your mean: %@ %@" : {
       "comment" : "Orthostatic test: the mean of the earlier tests (value, unit).",
