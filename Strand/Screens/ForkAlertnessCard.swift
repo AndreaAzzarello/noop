@@ -80,8 +80,8 @@ struct ForkAlertnessCard: View {
             } ?? spoken)
         }
         HStack(spacing: NoopMetrics.space3) {
-            if !f.peaks.isEmpty { legend("Sharper", StrandPalette.chargeColor) }
-            if !f.lows.isEmpty { legend("Slower", StrandPalette.stressColor) }
+            if !f.peaks.isEmpty { legend(Text("Sharper", tableName: "Fork"), StrandPalette.chargeColor) }
+            if !f.lows.isEmpty { legend(Text("Slower", tableName: "Fork"), StrandPalette.stressColor) }
         }
         .accessibilityElement(children: .combine)
         if let best {
@@ -120,13 +120,13 @@ struct ForkAlertnessCard: View {
     }
 
     /// The key of one of the chart's two bands, at the band's own tint.
-    private func legend(_ key: LocalizedStringKey, _ color: Color) -> some View {
+    private func legend(_ label: Text, _ color: Color) -> some View {
         HStack(spacing: NoopMetrics.space1) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(color.opacity(0.55))
                 .frame(width: 12, height: 12)
                 .accessibilityHidden(true)
-            Text(key, tableName: "Fork")
+            label
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
         }
