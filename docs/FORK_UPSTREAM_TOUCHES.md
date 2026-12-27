@@ -727,3 +727,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | none | fork only: the "Now" label of `ForkAlertnessCard` stays inside the plot |
+| 2 | `Strand/Screens/LiveView.swift`, `Packages/StrandDesign/Sources/StrandDesign/NoopButton.swift` | Live buttons stack when a label would truncate; opt-in `wraps` on `NoopButton` (default off) |

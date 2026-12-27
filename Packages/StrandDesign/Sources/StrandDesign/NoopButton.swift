@@ -117,12 +117,14 @@ private struct NoopButtonBackground: View {
 public struct NoopButtonStyle: ButtonStyle {
     private let kind: NoopButtonKind
     private let fullWidth: Bool
+    private let wraps: Bool // fork
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
 
-    public init(_ kind: NoopButtonKind = .primary, fullWidth: Bool = false) {
+    public init(_ kind: NoopButtonKind = .primary, fullWidth: Bool = false, wraps: Bool = false) {
         self.kind = kind
         self.fullWidth = fullWidth
+        self.wraps = wraps
     }
 
     public func makeBody(configuration: Configuration) -> some View {
@@ -136,13 +138,15 @@ public struct NoopButtonStyle: ButtonStyle {
             .labelStyle(.titleAndIcon)
             .font(StrandFont.headline.weight(.semibold))
             .tracking(NoopButtonMetrics.tracking)
-            .lineLimit(1)
+            .lineLimit(wraps ? nil : 1) // fork: opt-in wrapping for long labels at large text sizes
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.9)
             .foregroundStyle(appearance.label)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .padding(.horizontal, NoopButtonMetrics.hPadding)
-            .frame(height: NoopButtonMetrics.height)
-            .frame(minHeight: NoopButtonMetrics.minHitTarget)
+            .padding(.vertical, wraps ? NoopMetrics.space1 : 0) // fork
+            .frame(height: wraps ? nil : NoopButtonMetrics.height) // fork
+            .frame(minHeight: wraps ? NoopButtonMetrics.height : NoopButtonMetrics.minHitTarget) // fork
             .contentShape(Rectangle())
             .background(NoopButtonBackground(appearance: appearance))
             .clipShape(RoundedRectangle(cornerRadius: NoopButtonMetrics.cornerRadius, style: .continuous))
@@ -168,6 +172,7 @@ public struct NoopButton: View {
     private let systemImage: String?
     private let kind: NoopButtonKind
     private let fullWidth: Bool
+    private let wraps: Bool // fork
     private let action: () -> Void
 
     public init(
@@ -175,8 +180,10 @@ public struct NoopButton: View {
         systemImage: String? = nil,
         kind: NoopButtonKind = .primary,
         fullWidth: Bool = false,
+        wraps: Bool = false, // fork
         action: @escaping () -> Void
     ) {
+        self.wraps = wraps
         self.title = title
         self.systemImage = systemImage
         self.kind = kind
@@ -197,7 +204,7 @@ public struct NoopButton: View {
                 Text(title)
             }
         }
-        .buttonStyle(NoopButtonStyle(kind, fullWidth: fullWidth))
+        .buttonStyle(NoopButtonStyle(kind, fullWidth: fullWidth, wraps: wraps)) // fork
     }
 }
 

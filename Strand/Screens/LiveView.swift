@@ -373,31 +373,53 @@ struct LiveView: View {
         }
     }
 
+    // fork: side by side only when every label fits whole, else stacked (and wrapping at the largest sizes).
     private var sessionActions: some View {
-        HStack(spacing: NoopMetrics.rowSpacing) {
-            // All three routed through the unified button system: a filled primary for the lead
-            // action, secondary surfaces for the supporting two — sentence-case, single line, 48pt.
-            NoopButton("Start workout", systemImage: "figure.run", kind: .primary) {
-                showStartSport = true
-            }
-            .disabled(!activeConnection)
-            .help("Track a workout manually. Records heart rate and effort until you end it.")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: NoopMetrics.rowSpacing) { sessionButtons(stacked: false) }
+            VStack(spacing: NoopMetrics.rowSpacing) { sessionButtons(stacked: true) }
+        }
+    }
 
-            NoopButton("Refresh", systemImage: "arrow.clockwise", kind: .secondary) {
-                model.getBattery()
-            }
-            .disabled(!activeConnection)
-            .help("Refresh strap battery and connection state.")
+    @ViewBuilder private func sessionButtons(stacked: Bool) -> some View {
+        // All three routed through the unified button system: a filled primary for the lead
+        // action, secondary surfaces for the supporting two — sentence-case, 48pt.
+        NoopButton("Start workout", systemImage: "figure.run", kind: .primary,
+                   fullWidth: stacked, wraps: stacked) {
+            showStartSport = true
+        }
+        .disabled(!activeConnection)
+        .help("Track a workout manually. Records heart rate and effort until you end it.")
 
-            // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. Needs the live R-R
-            // stream, so it's gated on a bonded connection just like the workout/refresh actions.
-            NoopButton("HRV reading", systemImage: "waveform.path.ecg", kind: .secondary) {
-                showHRVSnapshot = true
-            }
-            .disabled(!activeConnection)
-            .help(activeConnection
-                  ? "Take a 60-second seated HRV reading from the live R-R stream."
-                  : "Connect your strap first. The reading needs the live R-R stream.")
+        NoopButton("Refresh", systemImage: "arrow.clockwise", kind: .secondary,
+                   fullWidth: stacked, wraps: stacked) {
+            model.getBattery()
+        }
+        .disabled(!activeConnection)
+        .help("Refresh strap battery and connection state.")
+
+        // Manual HRV snapshot (#127) — a still, seated 60s R-R reading. Needs the live R-R
+        // stream, so it's gated on a bonded connection just like the workout/refresh actions.
+        NoopButton("HRV reading", systemImage: "waveform.path.ecg", kind: .secondary,
+                   fullWidth: stacked, wraps: stacked) {
+            showHRVSnapshot = true
+        }
+        .disabled(!activeConnection)
+        .help(activeConnection
+              ? "Take a 60-second seated HRV reading from the live R-R stream."
+              : "Connect your strap first. The reading needs the live R-R stream.")
+    }
+
+    @ViewBuilder private func workoutButtons(_ w: AppModel.ActiveWorkout, stacked: Bool) -> some View {
+        NoopButton(w.isPaused ? "Resume" : "Pause",
+                   systemImage: w.isPaused ? "play.fill" : "pause.fill",
+                   kind: .secondary, fullWidth: stacked, wraps: stacked) {
+            model.toggleWorkoutPause()
+        }
+        // Re-open the full live workout screen (#238) after it's been dismissed.
+        NoopButton("Open live view", systemImage: "rectangle.expand.vertical",
+                   kind: .secondary, fullWidth: stacked, wraps: stacked) {
+            showLiveWorkout = true
         }
     }
 
@@ -429,20 +451,12 @@ struct LiveView: View {
                 // one reachable without opening the live view, while Pause — the reversible one — was
                 // not. Pause/Resume is one toggle (a paused session has exactly one sensible action), and
                 // End moves to its own row so a destructive tap is not adjacent to a routine one.
-                HStack(spacing: NoopMetrics.rowSpacing) {
-                    NoopButton(w.isPaused ? "Resume" : "Pause",
-                               systemImage: w.isPaused ? "play.fill" : "pause.fill",
-                               kind: .secondary, fullWidth: true) {
-                        model.toggleWorkoutPause()
-                    }
-                    // Re-open the full live workout screen (#238) after it's been dismissed.
-                    NoopButton("Open live view", systemImage: "rectangle.expand.vertical",
-                               kind: .secondary, fullWidth: true) {
-                        showLiveWorkout = true
-                    }
+                ViewThatFits(in: .horizontal) { // fork
+                    HStack(spacing: NoopMetrics.rowSpacing) { workoutButtons(w, stacked: false) }
+                    VStack(spacing: NoopMetrics.rowSpacing) { workoutButtons(w, stacked: true) }
                 }
                 NoopButton("End workout", systemImage: "stop.circle.fill",
-                           kind: .destructive, fullWidth: true) {
+                           kind: .destructive, fullWidth: true, wraps: true) {
                     confirmingEndWorkout = true
                 }
             }
@@ -674,16 +688,22 @@ struct LiveView: View {
         #if os(iOS)
         VStack(spacing: NoopMetrics.rowSpacing) {
             scanButton
-            HStack(spacing: NoopMetrics.rowSpacing) {
-                buzzButton
-                disconnectButton
+            ViewThatFits(in: .horizontal) { // fork: stacked when a label would truncate
+                HStack(spacing: NoopMetrics.rowSpacing) {
+                    buzzButton(fullWidth: false)
+                    disconnectButton(fullWidth: false)
+                }
+                VStack(spacing: NoopMetrics.rowSpacing) {
+                    buzzButton(fullWidth: true)
+                    disconnectButton(fullWidth: true)
+                }
             }
         }
         #else
         HStack(spacing: NoopMetrics.rowSpacing) {
             scanButton
-            buzzButton
-            disconnectButton
+            buzzButton(fullWidth: true)
+            disconnectButton(fullWidth: true)
         }
         #endif
     }
@@ -735,7 +755,7 @@ struct LiveView: View {
     /// parked in `.authenticating` (#2303) is exactly the case this exists for.
     private var ringReconnectButton: some View {
         NoopButton("Reconnect ring", systemImage: "arrow.clockwise",
-                   kind: .primary, fullWidth: true) {
+                   kind: .primary, fullWidth: true, wraps: true) { // fork
             model.reconnectOuraRing()
         }
     }
@@ -746,14 +766,14 @@ struct LiveView: View {
     private var scanButton: some View {
         NoopButton(live.connected ? "Re-scan" : "Scan & connect",
                    systemImage: "antenna.radiowaves.left.and.right",
-                   kind: .primary, fullWidth: true) {
+                   kind: .primary, fullWidth: true, wraps: true) { // fork
             model.scan(model: selectedModel)
         }
     }
 
-    private var buzzButton: some View {
+    private func buzzButton(fullWidth: Bool) -> some View {
         NoopButton("Buzz strap", systemImage: "waveform.path",
-                   kind: .secondary, fullWidth: true) {
+                   kind: .secondary, fullWidth: fullWidth, wraps: fullWidth) {
             // #921: the confirmed one-shot sequence (pattern + RUN_ALARM, acked). A bare pattern
             // write here was the same silent no-buzz path the Siri shortcut hit on a WHOOP 4.0.
             model.buzzStrapOnce()
@@ -762,9 +782,9 @@ struct LiveView: View {
         .help("Fire a test haptic buzz on the strap (requires an active strap connection)")
     }
 
-    private var disconnectButton: some View {
+    private func disconnectButton(fullWidth: Bool) -> some View {
         NoopButton("Disconnect", systemImage: "xmark.circle",
-                   kind: .destructive, fullWidth: true) {
+                   kind: .destructive, fullWidth: fullWidth, wraps: fullWidth) {
             model.disconnect()
         }
         .disabled(!live.connected)
