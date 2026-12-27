@@ -1050,7 +1050,7 @@ final class AICoachEngine: ObservableObject {
         try await provider.client.send(
             key: key,
             model: model,
-            systemPrompt: systemPrompt,
+            systemPrompt: ForkCoachLanguage.systemPrompt(systemPrompt), // fork
             messages: messages,
             session: session
         )
@@ -1067,7 +1067,7 @@ final class AICoachEngine: ObservableObject {
         try await provider.client.streamWithImage(
             key: key,
             model: model,
-            systemPrompt: systemPrompt,
+            systemPrompt: ForkCoachLanguage.systemPrompt(systemPrompt), // fork
             messages: messages,
             inlineImage: inlineImage,
             session: session,

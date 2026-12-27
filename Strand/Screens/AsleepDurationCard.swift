@@ -56,7 +56,7 @@ struct AsleepDurationCard: View {
             ChartCard(
                 title: "Hours asleep",
                 subtitle: String(localized: "Per night, trailing 30 days"),
-                trailing: avg.map { String(localized: "\(String(format: "%.1f", $0)) h avg") },
+                trailing: avg.map { String(localized: "\(ForkText.oneDecimal($0)) h avg") }, // fork
                 height: NoopMetrics.chartHeight,
                 tint: StrandPalette.restColor,
                 chart: {
@@ -66,7 +66,7 @@ struct AsleepDurationCard: View {
                                    valueRange: Self.trendRange(pts),
                                    showsBars: true,
                                    height: NoopMetrics.chartHeight,
-                                   valueFormat: { String(format: "%.1f h", $0) },
+                                   valueFormat: { "\(ForkText.oneDecimal($0)) h" }, // fork
                                    accessibilityLabel: String(localized: "Hours asleep trend"))
                     } else {
                         Self.sparsePlaceholder
@@ -75,9 +75,9 @@ struct AsleepDurationCard: View {
                 footer: {
                     HStack {
                         ChartFooter([
-                            ("Avg",    avg.map { String(format: "%.1f h", $0) } ?? "—"),
-                            ("Min",    pts.map(\.value).min().map { String(format: "%.1f h", $0) } ?? "—"),
-                            ("Max",    pts.map(\.value).max().map { String(format: "%.1f h", $0) } ?? "—"),
+                            ("Avg",    avg.map { "\(ForkText.oneDecimal($0)) h" } ?? "—"), // fork
+                            ("Min",    pts.map(\.value).min().map { "\(ForkText.oneDecimal($0)) h" } ?? "—"), // fork
+                            ("Max",    pts.map(\.value).max().map { "\(ForkText.oneDecimal($0)) h" } ?? "—"), // fork
                             ("Nights", "\(pts.count)"),
                         ])
                         durationTrendStat(pts)
@@ -120,7 +120,7 @@ struct AsleepDurationCard: View {
         let delta = Self.durationTrendChange(points)
         let deltaText = delta.map {
             let sign = $0 >= 0 ? "+" : "−"
-            return "\(sign)\(String(format: "%.1f h", abs($0)))"
+            return "\(sign)\(ForkText.oneDecimal(abs($0))) h" // fork
         }
         VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
             Text("Trend")

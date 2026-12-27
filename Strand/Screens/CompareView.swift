@@ -35,12 +35,12 @@ enum CompareRange: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .week:    return String(localized: "W")
+        case .week:    return String(localized: "W", table: "Fork") // fork
         case .month:   return String(localized: "M")
         case .quarter: return String(localized: "3M")
         case .half:    return String(localized: "6M")
         case .year:    return String(localized: "1Y")
-        case .all:     return String(localized: "ALL")
+        case .all:     return String(localized: "ALL", table: "Fork") // fork
         }
     }
 
@@ -624,7 +624,7 @@ struct CompareView: View {
                 LiquidTube(frac: min(abs(p.r), 1), tint: tint, height: 8, animated: false)
                     .accessibilityHidden(true)
 
-                Text("\(p.n) overlapping days · \(strengthWord(p.r)) \(directionWord(p.r)) correlation")
+                Text("\(p.n) overlapping days · \(ForkText.relationshipPhrase(p.r))", tableName: "Fork") // fork
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
             }
@@ -638,35 +638,17 @@ struct CompareView: View {
     /// "Weight ↔ Recovery: r = −0.34 (moderate negative) over 1Y" + a plain-English
     /// conclusion when |r| is notable.
     private func insightSentence(_ p: PairResult) -> String {
-        let head = String(localized: "\(p.a.metric.title) ↔ \(p.b.metric.title): r = \(signedR(p.r)) (\(strengthWord(p.r)) \(directionWord(p.r))) over \(p.n) shared days.")
+        let head = ForkText.pairHead(p.a.metric.title, p.b.metric.title, r: p.r, n: p.n) // fork
         guard abs(p.r) >= 0.3 else {
             return String(localized: "\(head) No clear relationship. They move largely independently.")
         }
         let aT = p.a.metric.title.lowercased()
         let bT = p.b.metric.title.lowercased()
-        // Whole-phrase variants per direction so translators never see a stitched verb fragment.
-        return p.r < 0
-            ? String(localized: "\(head) When \(aT) rises, \(bT) tends to fall, a \(strengthWord(p.r)) \(directionWord(p.r)) link.")
-            : String(localized: "\(head) When \(aT) rises, \(bT) tends to rise, a \(strengthWord(p.r)) \(directionWord(p.r)) link.")
+        return ForkText.pairLink(head: head, aT, bT, r: p.r) // fork: whole phrases, so gender agrees
     }
 
     private func signedR(_ r: Double) -> String {
-        (r >= 0 ? "+" : "−") + String(format: "%.2f", abs(r))
-    }
-
-    private func strengthWord(_ r: Double) -> String {
-        switch abs(r) {
-        case ..<0.1:  return String(localized: "negligible")
-        case ..<0.3:  return String(localized: "weak")
-        case ..<0.5:  return String(localized: "moderate")
-        case ..<0.7:  return String(localized: "strong")
-        default:      return String(localized: "very strong")
-        }
-    }
-
-    private func directionWord(_ r: Double) -> String {
-        if abs(r) < 0.1 { return "" }
-        return r >= 0 ? String(localized: "positive") : String(localized: "negative")
+        ForkText.signed(r) // fork
     }
 
     private func correlationColor(_ r: Double) -> Color {

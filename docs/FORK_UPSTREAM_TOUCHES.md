@@ -718,3 +718,23 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | B1 | none | fork only | waiting states now say how many days or tests are missing (stress, monthly report, orthostatic) |
 | B2 | `Strand/Screens/SleepView.swift` | +15/-0 | longest stretch without waking under the stage chart (`ForkSleepStretch`, fork-only); cycles deliberately not shown |
 | B3 | `Strand/Screens/MetricExplorerView.swift` | +4/-0 | normal-range card for HRV, resting HR and respiration (`ForkNormalRangeCard`, fork-only) |
+
+## Session 13: iOS polish 2
+
+Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in
+`StrandTests/ForkPolish2Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | none | fork only: the "Now" label of `ForkAlertnessCard` stays inside the plot |
+| 2 | `Strand/Screens/LiveView.swift`, `Packages/StrandDesign/Sources/StrandDesign/NoopButton.swift` | Live buttons stack when a label would truncate; opt-in `wraps` on `NoopButton` (default off) |
+| 3 | `TrendsView`, `CompareView`, `AppleHealthView`, `IntelligenceView`, `XiaomiBandView`, `MetricExplorerView`, `StrandDesign/Components.swift` | range labels "W" and "ALL" from the `Fork` table; equal-width segments may shrink their text |
+| 4 | `Strand/Screens/SleepDebtLedgerCard.swift` | whole "need met" sentences (`Data/ForkText.swift`, fork-only) |
+| 5 | `Data/JournalCatalog.swift`, `JournalLogCard`, `InsightsView`, `InsightsHubView` | catalog questions translated for display only; the stored question is unchanged |
+| 6 | `InsightsView`, `WorkoutsView` | activity cost sentence, tiles and "building" wording from the `Fork` table; the package sentence is unchanged |
+| 7 | `Strand/Screens/InsightsView.swift` | metric relationship sentence from whole phrases; `strengthWord` removed |
+| 8 | `NightDetailCard`, `AsleepDurationCard` | decimals with the language's separator |
+| 9 | `Strand/AI/AICoach.swift` | Italian score names appended to the system prompt at send time (`AI/ForkCoachLanguage.swift`, fork-only) |
+| 10 | `InsightsView`, `InsightsHubView` | behaviour effect and dose-response sentences and lead/lag chip from the `Fork` table; the package sentences are unchanged |
+| 11 | `Strand/Screens/CompareView.swift` | pair sentences from whole phrases; `strengthWord`, `directionWord` removed |
+| 12 | `HealthView`, `VitalSignsSummary` | respiration with the language's decimal separator |

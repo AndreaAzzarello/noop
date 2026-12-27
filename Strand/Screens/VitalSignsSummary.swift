@@ -302,7 +302,7 @@ enum BodyVitalSigns {
                 label: String(localized: "Resp Rate"),
                 unit: "rpm",
                 value: respRow?.value,
-                format: { String(format: "%.1f", $0) },
+                format: { ForkText.oneDecimal($0) }, // fork
                 banding: VitalBands.band(
                     value: respRow?.value,
                     history: history(before: respRow?.day, respPoints),

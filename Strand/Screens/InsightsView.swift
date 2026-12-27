@@ -596,7 +596,7 @@ struct InsightsView: View {
                     experimentField("Behaviour") {
                         Picker("Behaviour", selection: experimentBehaviourBinding) {
                             ForEach(candidates, id: \.self) { q in
-                                Text(verbatim: q).tag(q)
+                                Text(verbatim: ForkText.journalQuestion(q)).tag(q) // fork: tag stays the stored key
                             }
                         }
                         .labelsHidden()
@@ -626,7 +626,7 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: snapshot.behavior)
+                    Text(verbatim: ForkText.journalQuestion(snapshot.behavior)) // fork
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(2)
@@ -1063,9 +1063,9 @@ struct InsightsView: View {
             if let pct = e.pctChange { return "\(arrow) \(Int(abs(pct).rounded()))%" }
             return "\(arrow) \(String(format: "%.1f", abs(e.delta)))"
         }()
-        // Build the plain-English sentence ONCE and reuse it for both the visible
+        // Build the sentence ONCE and reuse it for both the visible
         // copy and the accessibility label (was computed twice per card).
-        let sentence = BehaviorInsights.sentence(e)
+        let sentence = ForkText.behaviorEffect(e) // fork
 
         // The card wash reads as the OUTCOME's colour world (so the whole Behaviour
         // Effects section sits in one world), while the dot / StatTile accents stay
@@ -1081,7 +1081,7 @@ struct InsightsView: View {
                         LiquidVessel(value: min(1, abs(e.cohensD) / 0.8), tint: tintColor, animated: false)
                             .frame(width: 26, height: 26)
                             .accessibilityHidden(true)
-                        Text(e.behavior)
+                        Text(ForkText.journalQuestion(e.behavior)) // fork
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
                     }
@@ -1176,6 +1176,9 @@ struct InsightsView: View {
         let accent: Color = costing ? StrandPalette.statusCritical
             : (lifting ? StrandPalette.statusPositive : StrandPalette.chargeColor)
         let scoreState: ScoreState = cost.confidence == .solid ? .solid : .building
+        // fork: outside the tile call, so the i18n audit does not read its label against the `Fork` table.
+        let sessionsCaption = cost.confidence == .solid ? String(localized: "solid")
+            : String(localized: "building", table: "Fork")
         let pointsLabel = String(format: "%@%.0f", cost.delta >= 0 ? "−" : "+", abs(cost.delta))
 
         return NoopCard(tint: accent) {
@@ -1190,9 +1193,10 @@ struct InsightsView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    ScoreStatePill(scoreState)
+                    ScoreStatePill(scoreState, text: scoreState == .building
+                                   ? LocalizedStringKey(String(localized: "Building", table: "Fork")) : nil) // fork
                 }
-                Text(cost.sentence())
+                Text(ForkText.activityCost(cost)) // fork
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1202,17 +1206,18 @@ struct InsightsView: View {
                              value: "\(Int(cost.meanNextMorning.rounded()))",
                              caption: String(localized: "Charge · \(pointsLabel) pts"),
                              accent: accent)
-                    StatTile(label: "Rest baseline",
+                    StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
                              value: "\(Int(cost.baselineMean.rounded()))",
-                             caption: String(localized: "untouched days"),
+                             caption: String(localized: "untouched days", table: "Fork"), // fork
                              accent: StrandPalette.textPrimary)
-                    StatTile(label: "Bounce back",
-                             value: cost.daysToBaseline.map { "\($0)d" } ?? "—",
-                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline") : String(localized: "not within 7d"),
+                    StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
+                             value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
+                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
+                                 : String(localized: "not within 7d", table: "Fork"), // fork
                              accent: StrandPalette.chargeColor)
                     StatTile(label: "Sessions",
                              value: "\(cost.n)",
-                             caption: cost.confidence == .solid ? String(localized: "solid") : String(localized: "building"),
+                             caption: sessionsCaption, // fork
                              accent: StrandPalette.textPrimary)
                 }
             }
@@ -1317,7 +1322,7 @@ struct InsightsView: View {
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Spacer()
-                Text(String(format: "r = %+.2f", r))
+                Text(String(format: "r = %+.2f", locale: AppLanguage.activeLocale, r)) // fork
                     .font(StrandFont.number(16))
                     .foregroundStyle(strength)
                 StatePill(rel.corr.pApprox < 0.05 ? "p < 0.05" : "n.s.",
@@ -1388,17 +1393,6 @@ struct InsightsView: View {
         }
     }
 
-    /// |r| → strength word.
-    private func strengthWord(_ r: Double) -> String {
-        switch abs(r) {
-        case ..<0.1:  return String(localized: "no")
-        case ..<0.3:  return String(localized: "a weak")
-        case ..<0.5:  return String(localized: "a moderate")
-        case ..<0.7:  return String(localized: "a strong")
-        default:      return String(localized: "a very strong")
-        }
-    }
-
     /// Tint a correlation by strength, keyed on the recovery gradient so strong
     /// positive reads mint and strong negative reads red.
     private func correlationColor(_ r: Double) -> Color {
@@ -1407,10 +1401,7 @@ struct InsightsView: View {
     }
 
     private func relationshipSentence(_ rel: Relationship) -> String {
-        let r = rel.corr.r
-        let dir = r > 0 ? String(localized: "positive") : (r < 0 ? String(localized: "negative") : String(localized: "flat"))
-        let strength = strengthWord(r)
-        return String(localized: "\(strength.capitalizedFirst) \(dir) relationship (r = \(String(format: "%.2f", r)), n = \(rel.corr.n)).")
+        ForkText.relationship(r: rel.corr.r, n: rel.corr.n) // fork: whole phrases, not glued adjectives
     }
 }
 
@@ -1451,7 +1442,7 @@ private struct RBar: View {
         .overlay(alignment: .center) {
             if hovering {
                 ChartTooltip(
-                    value: String(format: "r = %+.2f", r),
+                    value: String(format: "r = %+.2f", locale: AppLanguage.activeLocale, r), // fork
                     label: label,
                     accent: color
                 )
