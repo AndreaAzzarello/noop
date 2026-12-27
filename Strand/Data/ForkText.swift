@@ -145,6 +145,28 @@ enum ForkText {
         }
     }
 
+    /// Insights: the behaviour section's empty state.
+    static func noEffectOverlap(_ outcomeKey: String, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch outcomeKey {
+        case "hrv": return t("Not enough overlap between your journal answers and your HRV to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        case "sleep_performance": return t("Not enough overlap between your journal answers and your Rest to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        case "rhr": return t("Not enough overlap between your journal answers and your resting HR to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        default: return t("Not enough overlap between your journal answers and your Charge to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        }
+    }
+
+    /// The "What moves you" hub's empty state.
+    static func noRankedOverlap(_ outcomeKey: String, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch outcomeKey {
+        case "hrv": return t("Not enough overlap between your journal answers and your HRV yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        case "sleep_performance": return t("Not enough overlap between your journal answers and your Rest yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        case "rhr": return t("Not enough overlap between your journal answers and your resting HR yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        default: return t("Not enough overlap between your journal answers and your Charge yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        }
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

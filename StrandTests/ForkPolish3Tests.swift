@@ -18,4 +18,13 @@ final class ForkPolish3Tests: XCTestCase {
                        ["Cosa influenza la tua Carica", "Cosa influenza la tua HRV",
                         "Cosa influenza il tuo Riposo", "Cosa influenza la tua FC a riposo"])
     }
+
+    func testOverlapSentencesNameTheScoreWithItsArticle() throws {
+        let b = try italian()
+        for (key, name) in [("recovery", "e la tua Carica"), ("hrv", "e la tua HRV"),
+                            ("sleep_performance", "e il tuo Riposo"), ("rhr", "e la tua FC a riposo")] {
+            XCTAssertTrue(ForkText.noEffectOverlap(key, bundle: b).contains(name + " per misurare"))
+            XCTAssertTrue(ForkText.noRankedOverlap(key, bundle: b).contains(name + ". Continua"))
+        }
+    }
 }

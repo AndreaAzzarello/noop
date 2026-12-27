@@ -1035,7 +1035,7 @@ struct InsightsView: View {
 
     private var noEffects: some View {
         NoopCard {
-            Text(String(localized: "Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) to measure an effect yet. Keep logging. Effects need days both with and without each behaviour."))
+            Text(ForkText.noEffectOverlap(outcome.key)) // fork
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
