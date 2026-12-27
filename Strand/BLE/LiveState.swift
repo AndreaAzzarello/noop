@@ -1263,4 +1263,13 @@ public enum LiveConsoleReadout {
         if activeIsWhoop { return whoopPct.map { Int($0.rounded()) } }
         return ringPct
     }
+
+    // fork: one filtered figure for both Live readouts.
+    /// RMSSD over the last 12 intervals, cleaned and gap-aware. Nil under 8 clean beats (the
+    /// `rollingRmssd` floor): a window that lost most of its beats would otherwise read 0 ms.
+    public static func rollingRMSSD(_ recent: [Int]) -> Double? {
+        let clean = HRVAnalyzer.cleanRRGapAware(recent.suffix(12).map(Double.init))
+        guard clean.nn.count >= 8 else { return nil }
+        return HRVAnalyzer.rmssdGapAware(clean.nn, clean.contiguous)
+    }
 }

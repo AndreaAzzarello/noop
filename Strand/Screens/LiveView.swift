@@ -1036,17 +1036,19 @@ private struct LivePhysiology: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
                 Spacer()
-                if let rmssd = rollingRMSSD {
+                if !live.rrRecent.isEmpty { // fork: "—" when too few clean beats
+                    let rmssd = LiveConsoleReadout.rollingRMSSD(live.rrRecent)
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("RMSSD")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
-                        Text("\(Int(rmssd.rounded())) ms")
+                        Text(rmssd.map { "\(Int($0.rounded())) ms" } ?? "—")
                             .font(StrandFont.number(24))
-                            .foregroundStyle(StrandPalette.metricCyan)
+                            .foregroundStyle(rmssd == nil ? StrandPalette.textTertiary : StrandPalette.metricCyan)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Rolling RMSSD \(Int(rmssd.rounded())) milliseconds")
+                    .accessibilityLabel(rmssd.map { Text("Rolling RMSSD \(Int($0.rounded())) milliseconds") }
+                                        ?? Text(verbatim: "RMSSD, \(String(localized: "No data"))"))
                 }
             }
             rrTrace
@@ -1125,16 +1127,6 @@ private struct LivePhysiology: View {
         .accessibilityLabel("\(label): \(value)")
     }
 
-    /// A "feel" RMSSD over the recent R-R buffer — time-gap-unaware on purpose (a live indicator, not a
-    /// clinical figure; it's blanked on disconnect by clearBiometrics). nil until ≥3 intervals land.
-    private var rollingRMSSD: Double? {
-        let values = Array(live.rrRecent.suffix(12)).map(Double.init)
-        guard values.count >= 3 else { return nil }
-        let diffs = zip(values.dropFirst(), values).map { $0 - $1 }
-        let meanSquare = diffs.map { $0 * $0 }.reduce(0, +) / Double(diffs.count)
-        return sqrt(meanSquare)
-    }
-
     private var rrSummary: String {
         guard let last = live.rr.last else { return "—" }
         return "\(last) ms"
@@ -1205,12 +1197,10 @@ private struct LiveSignalTrustRail: View {
         return StrandPalette.accent
     }
 
-    private var rollingRMSSD: Double? {
-        let values = Array(live.rrRecent.suffix(12)).map(Double.init)
-        guard values.count >= 3 else { return nil }
-        let diffs = zip(values.dropFirst(), values).map { $0 - $1 }
-        let meanSquare = diffs.map { $0 * $0 }.reduce(0, +) / Double(diffs.count)
-        return sqrt(meanSquare)
+    // fork: "Needs interval frames" only when there are none; noisy intervals read "—".
+    private var rmssdDetail: String {
+        if let v = LiveConsoleReadout.rollingRMSSD(live.rrRecent) { return String(localized: "RMSSD \(Int(v.rounded())) ms") }
+        return live.rrRecent.isEmpty ? String(localized: "Needs interval frames") : "RMSSD —"
     }
 
     private var syncDetail: String {
@@ -1229,7 +1219,7 @@ private struct LiveSignalTrustRail: View {
                   frac: displayHR.map { min(1, Double($0) / Double(max(1, model.profile.hrMax))) }),
             .init(title: String(localized: "R-R intervals"),
                   value: live.rrRecent.isEmpty ? String(localized: "Missing") : String(localized: "\(live.rrRecent.count) recent"),
-                  detail: rollingRMSSD.map { String(localized: "RMSSD \(Int($0.rounded())) ms") } ?? String(localized: "Needs interval frames"),
+                  detail: rmssdDetail, // fork
                   icon: "point.3.connected.trianglepath.dotted",
                   tint: live.rrRecent.isEmpty ? StrandPalette.textTertiary : StrandPalette.metricCyan,
                   frac: live.rrRecent.isEmpty ? nil : min(1, Double(live.rrRecent.count) / 30)),
