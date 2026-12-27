@@ -19,4 +19,8 @@ final class ForkPolish4Tests: XCTestCase {
         XCTAssertEqual(try it("FULL BOND"), "Abbinamento completo")
         XCTAssertEqual(try it("Paired · idle"), "Abbinata · inattiva")
     }
+
+    func testLoadingLineHasNoArticle() throws {
+        XCTAssertEqual(ForkText.loading("FC a riposo", bundle: try italian()), "Caricamento dati: FC a riposo…")
+    }
 }
