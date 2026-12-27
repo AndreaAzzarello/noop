@@ -79,7 +79,7 @@ struct InsightsView: View {
             case .recovery: return String(localized: "Charge")
             case .hrv:      return "HRV"
             case .sleep:    return String(localized: "Rest")
-            case .rhr:      return "RHR"
+            case .rhr:      return String(localized: "RHR", table: "Fork") // fork
             }
         }
         /// The metricSeries key (source is always "my-whoop" for these).
@@ -605,7 +605,8 @@ struct InsightsView: View {
                         .accessibilityLabel("Experiment behaviour")
                     }
                     experimentField("Outcome") {
-                        SegmentedPillControl(Outcome.allCases, selection: experimentOutcomeBinding) { $0.label }
+                        SegmentedPillControl(Outcome.allCases, selection: experimentOutcomeBinding,
+                                             adaptsToAvailableWidth: true) { $0.label } // fork: never truncated
                             .accessibilityLabel("Experiment outcome metric")
                     }
                     experimentField("Window") {

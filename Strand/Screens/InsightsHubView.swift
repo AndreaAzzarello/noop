@@ -66,7 +66,8 @@ struct InsightsHubView: View {
             // crushed the pill control on narrow widths and truncated the segment labels.
             SectionHeader(LocalizedStringKey(ForkText.whatMoves(outcome.key)), // fork
                           overline: "Ranked · your data")
-            SegmentedPillControl(InsightsHubViewModel.Outcome.allCases, selection: $outcome) { $0.label }
+            SegmentedPillControl(InsightsHubViewModel.Outcome.allCases, selection: $outcome,
+                                 adaptsToAvailableWidth: true) { $0.label } // fork: never truncated
                 .accessibilityLabel("Outcome metric")
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -499,7 +500,7 @@ final class InsightsHubViewModel: ObservableObject {
             case .recovery: return String(localized: "Charge")
             case .hrv:      return "HRV"
             case .sleep:    return String(localized: "Rest")
-            case .rhr:      return "RHR"
+            case .rhr:      return String(localized: "RHR", table: "Fork") // fork
             }
         }
         /// metricSeries key.

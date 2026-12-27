@@ -12,6 +12,14 @@ final class ForkPolish3Tests: XCTestCase {
         return try XCTUnwrap(Bundle(path: path))
     }
 
+    private func it(_ key: String) throws -> String {
+        try italian().localizedString(forKey: key, value: "<missing>", table: "Fork")
+    }
+
+    func testRestingHeartRateSegmentIsSpelledOut() throws {
+        XCTAssertEqual(try it("RHR"), "FC a riposo")
+    }
+
     func testWhatMovesHeadingAgreesInGender() throws {
         let b = try italian()
         XCTAssertEqual(["recovery", "hrv", "sleep_performance", "rhr"].map { ForkText.whatMoves($0, bundle: b) },
