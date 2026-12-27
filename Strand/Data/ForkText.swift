@@ -68,6 +68,40 @@ enum ForkText {
         String(format: "%.1f", locale: locale, v)
     }
 
+    /// `BehaviorInsights.sentence` in the app language, quoting the question as the journal shows it. "The value of X"
+    /// and a signed amount keep the Italian free of gender agreement and of "del"/"dell'" before a number.
+    static func behaviorEffect(_ e: BehaviorEffect, bundle: Bundle = .main) -> String {
+        let name = journalQuestion(e.behavior, bundle: bundle)
+        let with = Int(e.meanWith.rounded()), without = Int(e.meanWithout.rounded())
+        if e.delta == 0 {
+            return String(localized: "On days you logged ‘\(name)’, \(e.outcome) did not change (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
+                          table: "Fork", bundle: bundle)
+        }
+        let sign = e.delta > 0 ? "+" : "−"
+        let amount = e.pctChange.map { "\(sign)\(Int(abs($0).rounded()))%" } ?? "\(sign)\(oneDecimal(abs(e.delta)))"
+        return e.delta > 0
+            ? String(localized: "On days you logged ‘\(name)’, \(e.outcome) was higher: \(amount) (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
+                     table: "Fork", bundle: bundle)
+            : String(localized: "On days you logged ‘\(name)’, \(e.outcome) was lower: \(amount) (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
+                     table: "Fork", bundle: bundle)
+    }
+
+    /// `RankedEffect.leadLagText` in the app language.
+    static func leadLag(_ lag: Int, bundle: Bundle = .main) -> String {
+        switch lag {
+        case 0: return String(localized: "same day", table: "Fork", bundle: bundle)
+        case 1: return String(localized: "next morning", table: "Fork", bundle: bundle)
+        default: return String(localized: "\(lag) mornings later", table: "Fork", bundle: bundle)
+        }
+    }
+
+    /// `RankedEffect.sentence()` in the app language.
+    static func rankedEffect(_ r: RankedEffect, bundle: Bundle = .main) -> String {
+        let when = leadLag(r.lag, bundle: bundle)
+        return behaviorEffect(r.effect, bundle: bundle) + " "
+            + String(localized: "Seen \(when).", table: "Fork", bundle: bundle)
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

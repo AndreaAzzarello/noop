@@ -5981,7 +5981,14 @@
     "very strong positive relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione positiva molto forte" } } } },
     "very strong negative relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione negativa molto forte" } } } },
     "No clear relationship (r = %@, n = %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna relazione chiara (r = %1$@, n = %2$lld)." } } } },
-    "A %@ (r = %@, n = %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Una %1$@ (r = %2$@, n = %3$lld)." } } } }
+    "A %@ (r = %@, n = %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Una %1$@ (r = %2$@, n = %3$lld)." } } } },
+    "On days you logged ‘%@’, %@ did not change (avg %lld vs %lld, n=%lld vs %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nei giorni in cui hai registrato «%1$@», il valore di %2$@ non è cambiato (media %3$lld contro %4$lld, n=%5$lld contro %6$lld)." } } } },
+    "On days you logged ‘%@’, %@ was higher: %@ (avg %lld vs %lld, n=%lld vs %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nei giorni in cui hai registrato «%1$@», il valore di %2$@ è stato più alto: %3$@ (media %4$lld contro %5$lld, n=%6$lld contro %7$lld)." } } } },
+    "On days you logged ‘%@’, %@ was lower: %@ (avg %lld vs %lld, n=%lld vs %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nei giorni in cui hai registrato «%1$@», il valore di %2$@ è stato più basso: %3$@ (media %4$lld contro %5$lld, n=%6$lld contro %7$lld)." } } } },
+    "same day" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "lo stesso giorno" } } } },
+    "next morning" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "la mattina dopo" } } } },
+    "%lld mornings later" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%lld mattine dopo" } } } },
+    "Seen %@." : { "comment" : "Behaviour effect: when it shows (same day, next morning).", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Si nota %@." } } } }
   },
   "version" : "1.0"
 }

@@ -117,7 +117,7 @@ struct InsightsHubView: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 8)
-                    StatePill(LocalizedStringKey(r.leadLagText), tone: .accent, showsDot: false)
+                    StatePill(LocalizedStringKey(ForkText.leadLag(r.lag)), tone: .accent, showsDot: false) // fork
                     ScoreStatePill(Self.scoreState(r.confidence))
                 }
 
@@ -161,7 +161,7 @@ struct InsightsHubView: View {
         }
         .accessibilityElement(children: .combine)
         // One whole-string key; the args are complete sentences, never concatenated tails.
-        .accessibilityLabel(String(localized: "\(r.sentence()) Cohen's d \(String(format: "%.2f", e.cohensD)). \(Self.scoreState(r.confidence).accessibilityWord)"))
+        .accessibilityLabel(String(localized: "\(ForkText.rankedEffect(r)) Cohen's d \(String(format: "%.2f", e.cohensD)). \(Self.scoreState(r.confidence).accessibilityWord)"))
     }
 
     // MARK: - Alcohol / caffeine dose-response

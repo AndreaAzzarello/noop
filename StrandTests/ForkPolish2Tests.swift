@@ -75,6 +75,15 @@ final class ForkPolish2Tests: XCTestCase {
         for name in ["Carica", "Sforzo", "Riposo"] { XCTAssertTrue(it.contains(name)) }
     }
 
+    func testBehaviorEffectSentence() throws {
+        let e = BehaviorEffect(behavior: "Did you drink any alcohol?", outcome: "Carica", meanWith: 61, meanWithout: 69,
+                               delta: -8, pctChange: -12, nWith: 14, nWithout: 49, cohensD: -0.6, pApprox: 0.01,
+                               significant: true)
+        let ranked = RankedEffect(behavior: e.behavior, outcome: e.outcome, lag: 1, effect: e, confidence: .solid)
+        XCTAssertEqual(ForkText.rankedEffect(ranked, bundle: try italian()),
+                       "Nei giorni in cui hai registrato «Hai bevuto alcol?», il valore di Carica è stato più basso: −12% (media 61 contro 69, n=14 contro 49). Si nota la mattina dopo.")
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))

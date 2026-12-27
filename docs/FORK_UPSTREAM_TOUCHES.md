@@ -735,3 +735,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 7 | `Strand/Screens/InsightsView.swift` | metric relationship sentence from whole phrases; `strengthWord` removed |
 | 8 | `NightDetailCard`, `AsleepDurationCard` | decimals with the language's separator |
 | 9 | `Strand/AI/AICoach.swift` | Italian score names appended to the system prompt at send time (`AI/ForkCoachLanguage.swift`, fork-only) |
+| 10 | `InsightsView`, `InsightsHubView` | behaviour effect sentences and lead/lag chip from the `Fork` table; the package sentences are unchanged |
