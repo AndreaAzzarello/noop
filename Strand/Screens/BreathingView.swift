@@ -661,7 +661,8 @@ private struct BreathingContent: View {
                 // gradient capsule. Live so it sloshes as the reading updates through a session.
                 LiquidTube(frac: coherenceFraction, tint: StrandPalette.restBright, height: 10)
                     .accessibilityLabel("Coherence estimate")
-                    .accessibilityValue("\(Int(coherenceFraction * 100)) percent")
+                    .accessibilityValue(rmssd == nil ? Text(String(localized: "No data")) // fork: not "0 percent"
+                                        : Text("\(Int(coherenceFraction * 100)) percent"))
 
                 Text("Estimate only: a higher RMSSD while paced usually means your parasympathetic \"rest\" branch is engaging. It is not a clinical reading; trends over a session matter more than any single number.")
                     .font(StrandFont.footnote)
@@ -765,12 +766,11 @@ private struct BreathingContent: View {
 
     private func captureOutcome() {
         guard sessionSeconds >= 120 else { return }
-        guard let base = baselineRmssd, base > 0, sessionRmssdCount > 0 else {
+        guard let pct = LiveConsoleReadout.breatheOutcomePercent(baseline: baselineRmssd, sum: sessionRmssdSum,
+                                                                 count: sessionRmssdCount) else { // fork
             endedOutcome = "—"
             return
         }
-        let mean = sessionRmssdSum / Double(sessionRmssdCount)
-        let pct = Int(((mean - base) / base * 100).rounded())
         let pctStr = String(format: "%+d%%", pct)
         let peakStr = String(format: "%.0f", sessionRmssdPeak)
         let core = String(localized: "\(pctStr) vs start · peak \(peakStr) ms")
@@ -858,24 +858,13 @@ private struct BreathingContent: View {
         if rrBuffer.count > rrWindow {
             rrBuffer.removeFirst(rrBuffer.count - rrWindow)
         }
-        rmssd = computeRMSSD(rrBuffer)
+        rmssd = LiveConsoleReadout.rollingRMSSD(rrBuffer, window: rrWindow) // fork: artifacts out
         if running, let r = rmssd {
             if baselineRmssd == nil && sessionSeconds <= 60 { baselineRmssd = r }
             sessionRmssdSum += r
             sessionRmssdCount += 1
             sessionRmssdPeak = max(sessionRmssdPeak, r)
         }
-    }
-
-    private func computeRMSSD(_ intervals: [Int]) -> Double? {
-        guard intervals.count >= 2 else { return nil }
-        var sumSq = 0.0
-        for i in 1..<intervals.count {
-            let d = Double(intervals[i] - intervals[i - 1])
-            sumSq += d * d
-        }
-        let meanSq = sumSq / Double(intervals.count - 1)
-        return meanSq.squareRoot()
     }
 
     // MARK: - Formatting

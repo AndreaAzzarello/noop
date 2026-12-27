@@ -1264,12 +1264,19 @@ public enum LiveConsoleReadout {
         return ringPct
     }
 
-    // fork: one filtered figure for both Live readouts.
-    /// RMSSD over the last 12 intervals, cleaned and gap-aware. Nil under 8 clean beats (the
+    // fork: one filtered figure for the Live readouts and Breathe.
+    /// RMSSD over the last `window` intervals, cleaned and gap-aware. Nil under 8 clean beats (the
     /// `rollingRmssd` floor): a window that lost most of its beats would otherwise read 0 ms.
-    public static func rollingRMSSD(_ recent: [Int]) -> Double? {
-        let clean = HRVAnalyzer.cleanRRGapAware(recent.suffix(12).map(Double.init))
+    public static func rollingRMSSD(_ recent: [Int], window: Int = 12) -> Double? {
+        let clean = HRVAnalyzer.cleanRRGapAware(recent.suffix(window).map(Double.init))
         guard clean.nn.count >= 8 else { return nil }
         return HRVAnalyzer.rmssdGapAware(clean.nn, clean.contiguous)
+    }
+
+    // fork: a Breathe outcome needs as many readings as an HRV reading needs beats.
+    /// Change of the session's mean RMSSD against its start, in percent. Nil without enough data.
+    public static func breatheOutcomePercent(baseline: Double?, sum: Double, count: Int) -> Int? {
+        guard let baseline, baseline > 0, count >= HRVAnalyzer.minBeats else { return nil }
+        return Int(((sum / Double(count) - baseline) / baseline * 100).rounded())
     }
 }
