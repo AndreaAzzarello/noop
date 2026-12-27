@@ -751,3 +751,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 3 | `InsightsView`, `InsightsHubView` | whole "not enough overlap" sentence per outcome |
 | 4 | `InsightsView`, `InsightsHubView` | "RHR" from the `Fork` table; outcome selectors adapt to the width instead of truncating |
 | 5 | `Strand/Screens/InsightsHubView.swift` | dose-response overline in plain words instead of "prior-shrunk" |
+| 6 | `Strand/Screens/InsightsHubView.swift` | dose card sentences and tiles whole per behaviour (`ForkText`); caffeine names its time slot |

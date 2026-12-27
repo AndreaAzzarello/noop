@@ -167,6 +167,67 @@ enum ForkText {
         }
     }
 
+    // The dose card only ever pairs alcohol with Charge and caffeine with HRV, so each behaviour has its own
+    // whole sentences: the engine's English outcome name and unit noun never reach the screen.
+
+    static func doseBanner(_ behavior: DosedBehavior, contradicts: Bool, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch (behavior, contradicts) {
+        case (.alcohol, false): return t("Based mostly on typical patterns, not yet yours. Log a few more days with a drink and this becomes yours.")
+        case (.caffeine, false): return t("Based mostly on typical patterns, not yet yours. Log a few more days with late caffeine and this becomes yours.")
+        case (.alcohol, true): return t("In your data so far, this doesn't move your Charge the way it typically does.")
+        case (.caffeine, true): return t("In your data so far, this doesn't move your HRV the way it typically does.")
+        }
+    }
+
+    static func dosePerUnit(_ behavior: DosedBehavior, bundle: Bundle = .main) -> String {
+        behavior == .alcohol ? String(localized: "Per extra drink", table: "Fork", bundle: bundle)
+            : String(localized: "Per later step", table: "Fork", bundle: bundle)
+    }
+
+    static func doseTomorrow(_ behavior: DosedBehavior, bundle: Bundle = .main) -> String {
+        behavior == .alcohol ? String(localized: "Tomorrow's Charge", table: "Fork", bundle: bundle)
+            : String(localized: "Tomorrow's HRV", table: "Fork", bundle: bundle)
+    }
+
+    static func doseNoExtra(_ behavior: DosedBehavior, bundle: Bundle = .main) -> String {
+        behavior == .alcohol
+            ? String(localized: "No extra tonight. Your Charge forecast stays where it is.", table: "Fork", bundle: bundle)
+            : String(localized: "No extra tonight. Your HRV forecast stays where it is.", table: "Fork", bundle: bundle)
+    }
+
+    /// `step` is the drink count for alcohol and the time slot for caffeine; `days` is nil while the estimate is
+    /// still the typical pattern.
+    static func doseForecast(_ behavior: DosedBehavior, step: String, amount: String, lower: Bool, days: Int?,
+                             bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch (behavior, lower) {
+        case (.alcohol, true):
+            if let days { return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) lower for you, based on \(days) of your days with a drink.") }
+            return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) lower for you, based on typical patterns.")
+        case (.alcohol, false):
+            if let days { return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) higher for you, based on \(days) of your days with a drink.") }
+            return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) higher for you, based on typical patterns.")
+        case (.caffeine, true):
+            if let days { return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) lower for you, based on \(days) of your days with late caffeine.") }
+            return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) lower for you, based on typical patterns.")
+        case (.caffeine, false):
+            if let days { return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) higher for you, based on \(days) of your days with late caffeine.") }
+            return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) higher for you, based on typical patterns.")
+        }
+    }
+
+    static func doseCurveLabel(_ behavior: DosedBehavior, amount: String, typical: Bool,
+                               bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch (behavior, typical) {
+        case (.alcohol, true): return t("Dose-response curve. Each extra drink lines up with about \(amount) on your Charge, typical patterns.")
+        case (.alcohol, false): return t("Dose-response curve. Each extra drink lines up with about \(amount) on your Charge, your own data.")
+        case (.caffeine, true): return t("Dose-response curve. Each step later lines up with about \(amount) on your HRV, typical patterns.")
+        case (.caffeine, false): return t("Dose-response curve. Each step later lines up with about \(amount) on your HRV, your own data.")
+        }
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

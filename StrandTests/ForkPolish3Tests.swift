@@ -20,6 +20,25 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertEqual(try it("RHR"), "FC a riposo")
     }
 
+    func testDoseCardSpeaksItalianWithoutEngineNames() throws {
+        let b = try italian()
+        XCTAssertEqual(ForkText.doseForecast(.alcohol, step: "2 bevande", amount: "5%", lower: true, days: nil,
+                                             bundle: b),
+                       "Con 2 bevande stasera, domani la tua Carica tende a essere più bassa di circa 5%, in base a schemi tipici.")
+        XCTAssertTrue(ForkText.doseForecast(.caffeine, step: "Sera", amount: "8 ms", lower: false, days: 9, bundle: b)
+            .hasSuffix("di circa 8 ms, sulla base di 9 tuoi giorni con caffeina tardiva."))
+        XCTAssertEqual(ForkText.doseTomorrow(.alcohol, bundle: b), "Carica di domani")
+        XCTAssertEqual(ForkText.dosePerUnit(.alcohol, bundle: b), "Ogni drink in più")
+        for behavior in DosedBehavior.allCases {
+            for flag in [true, false] {
+                XCTAssertFalse(ForkText.doseBanner(behavior, contradicts: flag, bundle: b).contains("Charge"))
+                XCTAssertTrue(ForkText.doseCurveLabel(behavior, amount: "−5%", typical: flag, bundle: b)
+                    .hasPrefix("Curva dose-risposta."))
+            }
+            XCTAssertTrue(ForkText.doseNoExtra(behavior, bundle: b).hasPrefix("Niente extra"))
+        }
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")

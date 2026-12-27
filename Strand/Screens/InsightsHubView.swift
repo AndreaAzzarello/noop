@@ -282,10 +282,9 @@ private struct DoseResponseCardView: View {
                     .accessibilityLabel(curveAccessibilityLabel(r))
 
                 if r.priorDominated {
-                    honestyBanner(String(localized: "Based mostly on typical patterns, not yet yours. Log a few more \(card.unitLabel.lowercased()) days and this becomes yours."),
-                        tone: .neutral)
+                    honestyBanner(ForkText.doseBanner(card.behavior, contradicts: false), tone: .neutral) // fork
                 } else if r.contradictsPrior {
-                    honestyBanner(String(localized: "In your data so far, this doesn\u{2019}t move your \(card.outcomeName) the way it typically does."), tone: .positive)
+                    honestyBanner(ForkText.doseBanner(card.behavior, contradicts: true), tone: .positive) // fork
                 }
 
                 if card.timingProxy {
@@ -347,11 +346,11 @@ private struct DoseResponseCardView: View {
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)],
                       alignment: .leading, spacing: NoopMetrics.gap) {
-                StatTile(label: "Per extra \(card.unitNoun)",
+                StatTile(label: LocalizedStringKey(ForkText.dosePerUnit(card.behavior)), // fork
                          value: signed(r.perUnit, suffix: card.outcomeSuffix),
                          caption: r.priorDominated ? String(localized: "typical") : String(localized: "your data"),
                          accent: r.perUnit < 0 ? StrandPalette.statusCritical : StrandPalette.statusPositive)
-                StatTile(label: "Tomorrow\u{2019}s \(card.outcomeName)",
+                StatTile(label: LocalizedStringKey(ForkText.doseTomorrow(card.behavior)), // fork
                          value: projected.map { "\(Int($0.rounded()))\(card.outcomeSuffix)" } ?? "—",
                          caption: projected != nil ? String(localized: "projected · \(stepLabel)") : String(localized: "needs a recent day"),
                          accent: domain.color)
@@ -363,18 +362,12 @@ private struct DoseResponseCardView: View {
     /// lower/higher or basis fragments.
     private func forecastSentence(delta: Double, projected: Double?, stepLabel: String) -> String {
         if previewDose <= 1 {
-            return String(localized: "No extra tonight. Your \(card.outcomeName.lowercased()) forecast stays where it is.")
+            return ForkText.doseNoExtra(card.behavior) // fork
         }
-        let magText = "\(Int(abs(delta).rounded()))\(card.outcomeSuffix)"
-        let lower = delta <= 0
-        if card.response.priorDominated {
-            return lower
-                ? String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) lower on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on typical patterns.")
-                : String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) higher on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on typical patterns.")
-        }
-        return lower
-            ? String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) lower on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on \(card.response.nUser) of your \(card.unitLabel.lowercased()) days.")
-            : String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) higher on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on \(card.response.nUser) of your \(card.unitLabel.lowercased()) days.")
+        return ForkText.doseForecast(card.behavior, step: stepLabel, // fork
+                                     amount: "\(Int(abs(delta).rounded()))\(card.outcomeSuffix)",
+                                     lower: delta <= 0,
+                                     days: card.response.priorDominated ? nil : card.response.nUser)
     }
 
     // MARK: Bits
@@ -405,9 +398,8 @@ private struct DoseResponseCardView: View {
 
     /// Whole-string key per variant (never a concatenated localized tail on an a11y label).
     private func curveAccessibilityLabel(_ r: DoseResponse) -> String {
-        r.priorDominated
-            ? String(localized: "Dose-response curve. Each extra \(card.unitNoun) lines up with about \(signed(r.perUnit, suffix: card.outcomeSuffix)) on \(card.outcomeName), typical patterns.")
-            : String(localized: "Dose-response curve. Each extra \(card.unitNoun) lines up with about \(signed(r.perUnit, suffix: card.outcomeSuffix)) on \(card.outcomeName), your own data.")
+        ForkText.doseCurveLabel(card.behavior, amount: signed(r.perUnit, suffix: card.outcomeSuffix), // fork
+                                typical: r.priorDominated)
     }
 }
 
@@ -738,15 +730,15 @@ final class InsightsHubViewModel: ObservableObject {
                 }
             }
         }
-        /// The whole dose phrase for forecast copy (alcohol counts; caffeine keeps the bare bucket
-        /// number). Whole-string keys per variant, never a stitched "+ drinks" suffix.
+        /// The whole dose phrase for forecast copy (alcohol counts; caffeine names its time slot). Whole-string
+        /// keys per variant, never a stitched "+ drinks" suffix.
         func stepLabel(_ d: Int) -> String {
             switch behavior {
             case .alcohol:
                 return d >= DoseResponseEngine.maxCurveDose ? String(localized: "\(d)+ drinks")
                                                             : String(localized: "\(d) drinks")
             case .caffeine:
-                return "\(d)"
+                return doseChoiceLabel(d) // fork: the slot, not its bare index
             }
         }
     }
