@@ -804,3 +804,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 |---|---|---|
 | 1 | `Strand/BLE/LiveState.swift`, `Strand/Screens/LiveView.swift`, `StrandTests/LiveConsoleReadoutTests.swift` | the two live RMSSD readouts share one cleaned, gap-aware figure; "—" under 8 clean beats |
 | 2 | `Strand/Screens/LiveView.swift` | Signal Trust titles on their own row and whole; the column floor follows text size; equal tile heights in a row |
+| 3 | `Strand/Screens/LiveView.swift` | "Encrypted" on the Connection tile read from the `Fork` table ("Cifrata") |

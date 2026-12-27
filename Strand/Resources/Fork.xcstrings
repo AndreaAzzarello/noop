@@ -6036,6 +6036,7 @@
     "Loading data: %@…" : { "comment" : "Explore loading state; %@ is a metric name.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Caricamento dati: %@…" } } } },
     "Bonded · streaming" : { "comment" : "Live connection pill, about the strap.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Abbinata · flusso attivo" } } } },
     "Paired · idle" : { "comment" : "Live connection pill, about the strap.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Abbinata · inattiva" } } } },
+    "Encrypted" : { "comment" : "Live Connection tile value; agrees with the feminine \"Connessione\".", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cifrata" } } } },
     "Per extra drink" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ogni bevanda in più" } } } },
     "Per later step" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ogni fascia più tardi" } } } },
     "Tomorrow's Charge" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Carica di domani" } } } },

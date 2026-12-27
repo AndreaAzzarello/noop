@@ -1048,7 +1048,7 @@ private struct LivePhysiology: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(rmssd.map { Text("Rolling RMSSD \(Int($0.rounded())) milliseconds") }
-                                        ?? Text(verbatim: "RMSSD, \(String(localized: "No data"))"))
+                                        ?? Text("RMSSD") + Text(verbatim: ", ") + Text("No data"))
                 }
             }
             rrTrace
@@ -1226,7 +1226,7 @@ private struct LiveSignalTrustRail: View {
                   tint: live.rrRecent.isEmpty ? StrandPalette.textTertiary : StrandPalette.metricCyan,
                   frac: live.rrRecent.isEmpty ? nil : min(1, Double(live.rrRecent.count) / 30)),
             .init(title: String(localized: "Connection"),
-                  value: activeConnection && live.encryptedBond ? String(localized: "Encrypted") : activeConnection ? String(localized: "Partial") : ringStreaming ? String(localized: "Streaming") : live.connected ? String(localized: "Connected") : String(localized: "Offline"),
+                  value: activeConnection && live.encryptedBond ? String(localized: "Encrypted", table: "Fork") /* fork */ : activeConnection ? String(localized: "Partial") : ringStreaming ? String(localized: "Streaming") : live.connected ? String(localized: "Connected") : String(localized: "Offline"),
                   detail: activeConnection && live.encryptedBond ? String(localized: "Controls unlocked") : ringStreaming ? String(localized: "Authenticated ring stream") : String(localized: "Standard HR is not a full bond"),
                   icon: "lock.shield",
                   tint: connectionModeColor,
