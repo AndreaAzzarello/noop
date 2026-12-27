@@ -75,7 +75,8 @@ struct ForkAlertnessCard: View {
         TimelineView(.everyMinute) { context in
             let nowTs = Int(context.date.timeIntervalSince1970)
             let now = (r.wake...max(r.wake, r.endTs)).contains(nowTs) ? nowTs : nil
-            chart(f, now: now, label: now.map {
+            chart(f, now: now, labelAfter: Self.nowLabelTrailsLine(now: nowTs, wake: r.wake, end: r.endTs),
+                  label: now.map {
                 spoken + " " + String(localized: "Now \(time($0)).", table: "Fork")
             } ?? spoken)
         }
@@ -119,6 +120,11 @@ struct ForkAlertnessCard: View {
              font: StrandFont.footnote)
     }
 
+    /// The "Now" label sits after its line in the first half of the curve and before it in the second.
+    static func nowLabelTrailsLine(now: Int, wake: Int, end: Int) -> Bool {
+        now - wake < end - now
+    }
+
     /// The key of one of the chart's two bands, at the band's own tint.
     private func legend(_ label: Text, _ color: Color) -> some View {
         HStack(spacing: NoopMetrics.space1) {
@@ -133,7 +139,7 @@ struct ForkAlertnessCard: View {
     }
 
     /// The curve with the peak and slow windows behind it. No y-axis: the level is not a score. A nap breaks the line.
-    private func chart(_ f: AlertnessForecast.Result, now: Int?, label: String) -> some View {
+    private func chart(_ f: AlertnessForecast.Result, now: Int?, labelAfter: Bool, label: String) -> some View {
         func date(_ ts: Int) -> Date { Date(timeIntervalSince1970: TimeInterval(ts)) }
         var segments: [[AlertnessForecast.Point]] = []
         for p in f.points {
@@ -161,7 +167,8 @@ struct ForkAlertnessCard: View {
                 RuleMark(x: .value("Time", date(now)))
                     .foregroundStyle(StrandPalette.accent)
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                    .annotation(position: .top, alignment: .center) {
+                    // Beside the line, inside the plot: centred on top it ran over the card title near the edges.
+                    .annotation(position: labelAfter ? .trailing : .leading, alignment: .top) {
                         Text("Now", tableName: "Fork")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textSecondary)

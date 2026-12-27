@@ -718,3 +718,12 @@ Upstream hooks are marked `// fork`. New strings live in `Fork.xcstrings`; the u
 | B1 | none | fork only | waiting states now say how many days or tests are missing (stress, monthly report, orthostatic) |
 | B2 | `Strand/Screens/SleepView.swift` | +15/-0 | longest stretch without waking under the stage chart (`ForkSleepStretch`, fork-only); cycles deliberately not shown |
 | B3 | `Strand/Screens/MetricExplorerView.swift` | +4/-0 | normal-range card for HRV, resting HR and respiration (`ForkNormalRangeCard`, fork-only) |
+
+## Session 13: iOS polish 2
+
+Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in
+`StrandTests/ForkPolish2Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | none | fork only: the "Now" label of `ForkAlertnessCard` stays inside the plot |
