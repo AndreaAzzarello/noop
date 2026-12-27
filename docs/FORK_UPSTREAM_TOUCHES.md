@@ -795,3 +795,13 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 2 | `Strand/Screens/LiveView.swift` | on iOS the R-R, Frame and Event tiles stack at full width and wrap; a code breaks after "_" |
 | 3 | `LiveView`, `SettingsView`, `DevicesView`, `OnboardingWizard`, `AddDeviceWizard`, `DataSourcesView`, `BreathingView` | pairing sentences read from the `Fork` table so Italian always says "abbinata/abbina"; the Settings strap pill is translated at the display site |
 | 4 | `Strand/Data/MetricCatalog.swift` | the two "Restorative Sleep" metrics have distinct names (share, time) |
+
+## Session 18: live RMSSD
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish6Tests.swift` and `LiveConsoleReadoutTests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/BLE/LiveState.swift`, `Strand/Screens/LiveView.swift`, `StrandTests/LiveConsoleReadoutTests.swift` | the two live RMSSD readouts share one cleaned, gap-aware figure; "—" under 8 clean beats |
+| 2 | `Strand/Screens/LiveView.swift` | Signal Trust titles on their own row and whole; the column floor follows text size; equal tile heights in a row |
+| 3 | `Strand/Screens/LiveView.swift` | "Encrypted" on the Connection tile read from the `Fork` table ("Cifrata") |

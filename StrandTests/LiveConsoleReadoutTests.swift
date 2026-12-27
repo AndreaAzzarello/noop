@@ -121,4 +121,22 @@ final class LiveConsoleReadoutTests: XCTestCase {
         XCTAssertNil(
             LiveConsoleReadout.batteryPercent(activeIsWhoop: true, whoopPct: nil, ringPct: 93))
     }
+
+    // MARK: - rollingRMSSD (fork)
+
+    /// The reported screen: raw RMSSD read 699 ms. Only two beats survive the filter.
+    func testReportedArtifactSequenceShowsNoFigure() {
+        XCTAssertNil(LiveConsoleReadout.rollingRMSSD([556, 1701, 556, 751, 751]))
+    }
+
+    func testArtifactsDoNotInflateRMSSD() throws {
+        let rr = [750, 760, 745, 755, 556, 1701, 556, 751, 751, 748, 756, 750]
+        XCTAssertEqual(try XCTUnwrap(LiveConsoleReadout.rollingRMSSD(rr)), 8.7, accuracy: 0.5)
+    }
+
+    func testRMSSDNeedsEightCleanBeats() {
+        let rr = [750, 760, 745, 755, 750, 752, 748, 756]
+        XCTAssertNil(LiveConsoleReadout.rollingRMSSD(Array(rr.prefix(7))))
+        XCTAssertNotNil(LiveConsoleReadout.rollingRMSSD(rr))
+    }
 }
