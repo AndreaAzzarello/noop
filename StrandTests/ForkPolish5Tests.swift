@@ -49,6 +49,17 @@ final class ForkPolish5Tests: XCTestCase {
         }
     }
 
+    /// Explore listed "Restorative Sleep" twice; Compare also matches colours by title.
+    func testRestMetricNamesAreDistinct() throws {
+        // One source only: Mi Band repeats some names, and its rows carry their own source label.
+        let rest = MetricCatalog.inCategory("Rest").filter { $0.source == "my-whoop" }
+        XCTAssertEqual(rest.first { $0.key == "restorative_pct" }?.title, "Restorative Sleep Share")
+        XCTAssertEqual(rest.first { $0.key == "restorative_min" }?.title, "Restorative Sleep Time")
+        XCTAssertEqual(Set(rest.map(\.title)).count, rest.count)
+        XCTAssertEqual(try it("Restorative Sleep Share"), "Quota di sonno rigenerante")
+        XCTAssertEqual(try it("Restorative Sleep Time"), "Tempo di sonno rigenerante")
+    }
+
     /// The Settings pill translates `connectionStatusLabel`, so every state it can return needs an entry.
     func testSettingsStrapPillStates() throws {
         let states: [(connected: Bool, bonded: Bool, encrypted: Bool, italian: String)] = [
