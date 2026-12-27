@@ -1,5 +1,6 @@
 import XCTest
 import Foundation
+import StrandAnalytics
 @testable import Strand
 
 /// #127 manual HRV snapshot — pins the pure view helpers that turn an `HRVResult` into the
@@ -53,6 +54,29 @@ final class HRVSnapshotViewTests: XCTestCase {
         XCTAssertTrue(HRVSnapshotView.captureWindowOpen(elapsedMs: 59_999))
         XCTAssertFalse(HRVSnapshotView.captureWindowOpen(elapsedMs: 60_000))
         XCTAssertFalse(HRVSnapshotView.captureWindowOpen(elapsedMs: 75_000))
+    }
+
+    // MARK: - Provisional figure (fork)
+
+    func testProvisionalFigureRefusesTheReportedArtifactSequence() {
+        XCTAssertNil(HRVSnapshotView.provisionalRMSSD([556, 1701, 556, 751, 751], elapsedMs: 10_000))
+    }
+
+    func testProvisionalFigureMatchesTheFinalReading() {
+        let before = (0..<15).map { 850 + ($0 % 2 == 0 ? 5 : -5) }
+        let after = (0..<15).map { 750 + ($0 % 2 == 0 ? 5 : -5) }
+        let rr = before + [556, 1701, 556] + after
+        let final = HRVAnalyzer.analyze(rawRR: rr.map(Double.init),
+                                        maxRejectedFraction: HRVAnalyzer.defaultSpotMaxRejectedFraction)
+        XCTAssertNotNil(final.rmssd)
+        XCTAssertEqual(HRVSnapshotView.provisionalRMSSD(rr, elapsedMs: 30_000), final.rmssd)
+    }
+
+    func testProvisionalFigureRefusesNoisyOrOverCountedCaptures() {
+        let clean = Array(repeating: [800, 810], count: 12).flatMap { $0 }
+        XCTAssertNotNil(HRVSnapshotView.provisionalRMSSD(clean, elapsedMs: 30_000))
+        XCTAssertNil(HRVSnapshotView.provisionalRMSSD(clean + Array(repeating: 2500, count: 14), elapsedMs: 60_000))
+        XCTAssertNil(HRVSnapshotView.provisionalRMSSD(clean, elapsedMs: 10_000))
     }
 
     // MARK: - Snapshot constants match the Android twin
