@@ -755,3 +755,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 7 | `InsightsView`, `InsightsHubView` | effect cards (delta, "d =", VoiceOver) and dose values with the language's decimal separator |
 | 8 | `Strand/Screens/JournalLogCard.swift` | VoiceOver group header in whole localized phrases |
 | 9 | `NightDetailCard`, `ConsistencyCard`, `HoursVsNeededCard`, `StagesVsTypicalCard`, `AsleepDurationCard`, `TrendsView`, `MetricExplorerView`, `InsightsView`, `InsightsHubView` | a change shown as zero has no sign (`ForkText.sign`) |
+| 10 | none | fork only: the Coach's Italian glossary asks for the decimal comma |

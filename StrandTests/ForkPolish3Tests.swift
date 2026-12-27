@@ -55,6 +55,10 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertEqual(ForkText.sign(12, shown: "12%"), "+")
     }
 
+    func testCoachGlossaryAsksForTheDecimalComma() {
+        XCTAssertTrue(ForkCoachLanguage.systemPrompt("base", language: "it").contains("\"9,9 ore\""))
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")
