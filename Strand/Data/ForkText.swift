@@ -63,6 +63,11 @@ enum ForkText {
         return String(localized: "A \(phrase) (r = \(value), n = \(n)).", table: "Fork", bundle: bundle)
     }
 
+    /// One decimal with the language's separator; `String(format:)` without a locale always prints a dot.
+    static func oneDecimal(_ v: Double, locale: Locale = AppLanguage.activeLocale) -> String {
+        String(format: "%.1f", locale: locale, v)
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

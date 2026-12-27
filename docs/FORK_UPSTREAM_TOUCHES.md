@@ -733,3 +733,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 5 | `Data/JournalCatalog.swift`, `JournalLogCard`, `InsightsView`, `InsightsHubView` | catalog questions translated for display only; the stored question is unchanged |
 | 6 | `InsightsView`, `WorkoutsView` | activity cost sentence, tiles and "building" wording from the `Fork` table; the package sentence is unchanged |
 | 7 | `Strand/Screens/InsightsView.swift` | metric relationship sentence from whole phrases; `strengthWord` removed |
+| 8 | `NightDetailCard`, `AsleepDurationCard` | decimals with the language's separator |

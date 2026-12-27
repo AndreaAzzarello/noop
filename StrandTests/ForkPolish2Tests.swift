@@ -64,6 +64,10 @@ final class ForkPolish2Tests: XCTestCase {
         XCTAssertTrue(ForkText.relationship(r: 0, n: 30, bundle: b).hasPrefix("Nessuna relazione chiara (r = "))
     }
 
+    func testOneDecimalUsesTheLanguageSeparator() {
+        XCTAssertEqual(ForkText.oneDecimal(12.6, locale: Locale(identifier: "it_IT")), "12,6")
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))
