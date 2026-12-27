@@ -123,7 +123,8 @@ enum ForkText {
     }
 
     static func signed(_ r: Double) -> String {
-        (r >= 0 ? "+" : "−") + String(format: "%.2f", locale: AppLanguage.activeLocale, abs(r))
+        let shown = String(format: "%.2f", locale: AppLanguage.activeLocale, abs(r))
+        return sign(r, shown: shown) + shown
     }
 
     /// Compare: the line naming a pair's correlation.
@@ -144,7 +145,8 @@ enum ForkText {
     /// `DoseResponse.sentence()` in the app language, with the score's on-screen name.
     static func doseResponse(_ r: DoseResponse, bundle: Bundle = .main) -> String {
         let outcome = r.outcome == "Charge" ? String(localized: "Charge", bundle: bundle) : r.outcome
-        let change = (r.perUnit <= 0 ? "−" : "+") + oneDecimal(abs(r.perUnit))
+        let shown = oneDecimal(abs(r.perUnit))
+        let change = sign(r.perUnit, shown: shown) + shown
         if r.priorDominated {
             return String(localized: "Each extra unit typically changes \(outcome) by \(change): typical patterns, not yet yours (n=\(r.nUser)).",
                           table: "Fork", bundle: bundle)

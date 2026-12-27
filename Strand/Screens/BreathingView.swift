@@ -567,7 +567,7 @@ private struct BreathingContent: View {
         guard let source = endedOutcome ?? (lastStoredOutcome.isEmpty ? nil : lastStoredOutcome),
               source != "—",
               let pct = Self.leadingSignedPercent(source) else { return nil }
-        let sign = pct >= 0 ? "+" : "−"
+        let sign = ForkText.sign(Double(pct), shown: "\(abs(pct))") // fork: a zero change has no sign
         let color = pct >= 0 ? StrandPalette.statusPositive : StrandPalette.textTertiary
         return ("\(sign)\(abs(pct))% HRV", color)
     }

@@ -79,6 +79,14 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertEqual(ForkText.localizedDecimal("74.5 kg", locale: Locale(identifier: "en_US")), "74.5 kg")
     }
 
+    func testSentencesAndCorrelationsNeverShowASignedZero() throws {
+        XCTAssertFalse(ForkText.signed(-0.001).contains("−"))
+        let flat = DoseResponse(behavior: .alcohol, outcome: "Charge", perUnit: -0.01, userSlope: 0, priorSlope: -5,
+                                weight: 0.9, nUser: 30, priorDominated: false, contradictsPrior: false,
+                                confidence: .solid, curve: [])
+        XCTAssertFalse(ForkText.doseResponse(flat, bundle: try italian()).contains("−"))
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")

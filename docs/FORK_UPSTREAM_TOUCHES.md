@@ -754,7 +754,7 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 6 | `Strand/Screens/InsightsHubView.swift` | dose card sentences and tiles whole per behaviour (`ForkText`); caffeine names its time slot |
 | 7 | `InsightsView`, `InsightsHubView` | effect cards (delta, "d =", VoiceOver) and dose values with the language's decimal separator |
 | 8 | `Strand/Screens/JournalLogCard.swift` | VoiceOver group header in whole localized phrases |
-| 9 | `NightDetailCard`, `ConsistencyCard`, `HoursVsNeededCard`, `StagesVsTypicalCard`, `AsleepDurationCard`, `TrendsView`, `MetricExplorerView`, `InsightsView`, `InsightsHubView` | a change shown as zero has no sign (`ForkText.sign`) |
+| 9 | `NightDetailCard`, `ConsistencyCard`, `HoursVsNeededCard`, `StagesVsTypicalCard`, `AsleepDurationCard`, `TrendsView`, `MetricExplorerView`, `InsightsView`, `InsightsHubView`, `BreathingView` | a change shown as zero has no sign (`ForkText.sign`) |
 | 10 | none | fork only: the Coach's Italian glossary asks for the decimal comma |
 | 11 | `Data/MetricCatalog.swift`, `MetricExplorerView`, `CompareView` | category, units and HR zone titles translated for display only (stored keys, `unit` and `category` unchanged); titles no longer lowercased |
 | 12 | `MetricExplorerView`, `CompareView`, `LabBookView` | decimal separator of the language where figures are shown (`ForkText.localizedDecimal`); `MetricDescriptor.format` itself is unchanged |
