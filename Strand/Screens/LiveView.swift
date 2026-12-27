@@ -1147,6 +1147,8 @@ private struct LiveSignalTrustRail: View {
     let activeConnection: Bool
     /// Resolved by the parent (#2075): the battery tile below must describe the ACTIVE device.
     let activeIsWhoop: Bool
+    // fork: the column floor grows with text size, so large titles get one column.
+    @ScaledMetric(relativeTo: .caption2) private var tileMinWidth: CGFloat = 168
 
     /// The ACTIVE device's charge, or nil when it has not reported one.
     private var activeBatteryPct: Int? {
@@ -1175,7 +1177,7 @@ private struct LiveSignalTrustRail: View {
 
     var body: some View {
         let _ = ForkBgBodies.note("LiveSignalTrustRail") // fork-perf: TEMP
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: NoopMetrics.gap)],
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: tileMinWidth), spacing: NoopMetrics.gap)], // fork
                   spacing: NoopMetrics.gap) {
             ForEach(Array(signalTiles.enumerated()), id: \.element.id) { idx, tile in
                 SignalTrustTile(tile: tile)
@@ -1468,22 +1470,23 @@ private struct SignalTrustTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            // fork: the title owns its row so it reads whole; the gauge sits by the value.
+            Text(tile.title.uppercased())
+                .font(StrandFont.overline)
+                .tracking(StrandFont.overlineTracking)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 // The signal's liquid gauge — a static-posed small vessel (no per-frame cost).
                 LiquidVessel(value: tile.frac, tint: tile.tint, animated: false)
                     .frame(width: 22, height: 22)
                     .accessibilityHidden(true)
-                Text(tile.title.uppercased())
-                    .font(StrandFont.overline)
-                    .tracking(StrandFont.overlineTracking)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                Spacer(minLength: 0)
+                Text(tile.value)
+                    .font(StrandFont.headline)
+                    .foregroundStyle(tile.tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
             }
-            Text(tile.value)
-                .font(StrandFont.headline)
-                .foregroundStyle(tile.tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
             Text(tile.detail)
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
@@ -1493,7 +1496,7 @@ private struct SignalTrustTile: View {
         }
         .padding(14)
         .frame(minHeight: 112, alignment: .top)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading) // fork: even rows
         .background(NoopPanelSurface(cornerRadius: 20, surfaceOpacity: cardOpacity))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(tile.title): \(tile.value). \(tile.detail)")
