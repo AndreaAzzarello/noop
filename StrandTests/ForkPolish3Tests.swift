@@ -28,7 +28,7 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertTrue(ForkText.doseForecast(.caffeine, step: "Sera", amount: "8 ms", lower: false, days: 9, bundle: b)
             .hasSuffix("di circa 8 ms, sulla base di 9 tuoi giorni con caffeina tardiva."))
         XCTAssertEqual(ForkText.doseTomorrow(.alcohol, bundle: b), "Carica di domani")
-        XCTAssertEqual(ForkText.dosePerUnit(.alcohol, bundle: b), "Ogni drink in più")
+        XCTAssertEqual(ForkText.dosePerUnit(.alcohol, bundle: b), "Ogni bevanda in più")
         for behavior in DosedBehavior.allCases {
             for flag in [true, false] {
                 XCTAssertFalse(ForkText.doseBanner(behavior, contradicts: flag, bundle: b).contains("Charge"))
