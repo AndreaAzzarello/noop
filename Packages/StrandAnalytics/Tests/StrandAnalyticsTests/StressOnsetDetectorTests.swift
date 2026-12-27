@@ -162,6 +162,28 @@ final class StressOnsetDetectorTests: XCTestCase {
         XCTAssertEqual(d.reason, .insufficientData)
     }
 
+    // MARK: - Dropped beats (fork)
+
+    /// Two levels around the artifacts: every real step is 10 ms, the splice across them is 90 ms.
+    /// Counting the splice reads 15.4 ms (no dip against this baseline); skipping it reads 10 ms.
+    func test_difference_across_dropped_beats_is_skipped() {
+        for artifacts in [[556, 1701, 556], [2500]] {
+            let rr = jittered(850, jitter: 5, 30) + artifacts + jittered(750, jitter: 5, 30)
+            let d = StressOnsetDetector.evaluate(rrBuffer: rr, currentHR: 70, recentMotionG: 0.0,
+                sessionActive: false, state: .init(baselineRMSSD: 21), config: on,
+                nowSec: 1_000, tzOffsetSec: 0)
+            XCTAssertEqual(d.fastRMSSD ?? 0, 10, accuracy: 1e-9)
+            XCTAssertEqual(d.reason, .awaitingSustain)
+        }
+    }
+
+    func test_mostly_artifact_buffer_is_insufficient() {
+        let d = StressOnsetDetector.evaluate(rrBuffer: [556, 1701, 556, 751, 751], currentHR: 70,
+            recentMotionG: 0.0, sessionActive: false, state: .initial, config: on,
+            nowSec: 1_000, tzOffsetSec: 0)
+        XCTAssertEqual(d.reason, .insufficientData)
+    }
+
     // MARK: - Sustain
 
     // The headline behaviour: a dip that RECOVERS before it has held for `sustainSeconds` never

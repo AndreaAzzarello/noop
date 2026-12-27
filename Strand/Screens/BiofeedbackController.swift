@@ -228,7 +228,7 @@ final class BiofeedbackController: ObservableObject {
             sweepRRSub?.cancel()
             sweepRRSub = live.$rr.sink { rr in
                 let now = Int(Date().timeIntervalSince1970)
-                for ms in rr where ms > 300 && ms < 2000 {  // plausible R-R (30–200 bpm)
+                for ms in rr {  // fork: the engine filters, and needs to see where a beat was dropped
                     bucket.append(ResonanceEngine.RrBeat(ts: now, rrMs: ms))
                 }
             }

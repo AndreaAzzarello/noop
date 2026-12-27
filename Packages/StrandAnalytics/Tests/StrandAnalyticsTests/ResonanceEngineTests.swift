@@ -81,6 +81,25 @@ final class ResonanceEngineTests: XCTestCase {
         XCTAssertEqual(result.lockedBpm, 5.5)
     }
 
+    // fork: the RMSSD does not count a difference across dropped beats (every real step is 10 ms).
+    func test_rmssd_skips_difference_across_dropped_beats() {
+        for artifacts in [[556, 1701, 556], [2500]] {
+            let before = (0..<30).map { 850 + ($0 % 2 == 0 ? 5 : -5) }
+            let after = (0..<30).map { 750 + ($0 % 2 == 0 ? 5 : -5) }
+            let beats = (before + artifacts + after).enumerated()
+                .map { ResonanceEngine.RrBeat(ts: 30 + $0.offset, rrMs: $0.element) }
+            let score = ResonanceEngine.scorePace(
+                ResonanceEngine.PaceSample(bpm: 5.5, rr: beats, startTs: 0, endTs: 200))
+            XCTAssertEqual(score.rmssd ?? 0, 10, accuracy: 1e-9)
+        }
+        let few = [556, 1701, 556, 751, 751].enumerated()
+            .map { ResonanceEngine.RrBeat(ts: 30 + $0.offset, rrMs: $0.element) }
+        let score = ResonanceEngine.scorePace(
+            ResonanceEngine.PaceSample(bpm: 5.5, rr: few, startTs: 0, endTs: 200))
+        XCTAssertNil(score.rsaAmplitude)
+        XCTAssertNil(score.rmssd)
+    }
+
     // The transient drop excludes the first 30 s: beats before startTs+30 don't enter the steady window.
     func test_transient_drop_excludes_early_beats() {
         // A flat (no-swing) pace → RSA ~0 but still scorable if enough beats survive the transient.
