@@ -64,6 +64,7 @@ struct InsightsView: View {
     @EnvironmentObject var router: NavRouter
     /// #860 item 4: foreground signal for the day-rollover re-load (see `currentDayKey`).
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize // fork
 
     // MARK: Selected outcome (segmented)
 
@@ -1200,25 +1201,34 @@ struct InsightsView: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)],
-                          alignment: .leading, spacing: NoopMetrics.gap) {
-                    StatTile(label: "Next morning",
-                             value: "\(Int(cost.meanNextMorning.rounded()))",
-                             caption: String(localized: "Charge · \(pointsLabel) pts"),
-                             accent: accent)
-                    StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
-                             value: "\(Int(cost.baselineMean.rounded()))",
-                             caption: String(localized: "untouched days", table: "Fork"), // fork
-                             accent: StrandPalette.textPrimary)
-                    StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
-                             value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
-                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
-                                 : String(localized: "not within 7d", table: "Fork"), // fork
-                             accent: StrandPalette.chargeColor)
-                    StatTile(label: "Sessions",
-                             value: "\(cost.n)",
-                             caption: sessionsCaption, // fork
-                             accent: StrandPalette.textPrimary)
+                // fork: rows, not a lazy grid, so the tiles of a row share the tallest height
+                VStack(spacing: NoopMetrics.gap) {
+                    let row = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: NoopMetrics.gap))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: NoopMetrics.gap))
+                    row {
+                        StatTile(label: "Next morning",
+                                 value: "\(Int(cost.meanNextMorning.rounded()))",
+                                 caption: String(localized: "Charge · \(pointsLabel) pts"),
+                                 accent: accent, wraps: true)
+                        StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
+                                 value: "\(Int(cost.baselineMean.rounded()))",
+                                 caption: String(localized: "untouched days", table: "Fork"), // fork
+                                 accent: StrandPalette.textPrimary, wraps: true)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    row {
+                        StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
+                                 value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
+                                 caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
+                                     : String(localized: "not within 7d", table: "Fork"), // fork
+                                 accent: StrandPalette.chargeColor, wraps: true)
+                        StatTile(label: "Sessions",
+                                 value: "\(cost.n)",
+                                 caption: sessionsCaption, // fork
+                                 accent: StrandPalette.textPrimary, wraps: true)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

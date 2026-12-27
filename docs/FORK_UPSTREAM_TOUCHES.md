@@ -738,3 +738,12 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 10 | `InsightsView`, `InsightsHubView` | behaviour effect and dose-response sentences and lead/lag chip from the `Fork` table; the package sentences are unchanged |
 | 11 | `Strand/Screens/CompareView.swift` | pair sentences from whole phrases; `strengthWord`, `directionWord` removed |
 | 12 | `HealthView`, `VitalSignsSummary` | respiration with the language's decimal separator |
+
+## Session 14: iOS polish 3
+
+Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in
+`StrandTests/ForkPolish3Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `StrandDesign/Components.swift`, `Strand/Screens/InsightsView.swift` | opt-in `wraps` on `StatTile` (default off); activity cost tiles in equal-height rows, one column at accessibility sizes |
