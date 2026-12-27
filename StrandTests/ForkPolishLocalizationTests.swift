@@ -33,7 +33,8 @@ final class ForkPolishLocalizationTests: XCTestCase {
         try assertTranslated([
             "Insights", "Body", "Data", "App", "Today's brief",
             "raw on-device stages", "stages approximate (on-device)", "%@ in bed · %@ efficiency · %@",
-            "You've effectively met your current sleep need across %@.",
+            "You've effectively met your current sleep need across the last night.",
+            "You've effectively met your current sleep need across the last %lld nights.",
         ])
     }
 }
