@@ -118,6 +118,22 @@ enum ForkText {
             : String(localized: "\(head) When \(a) rises, \(b) tends to rise: a \(phrase).", table: "Fork", bundle: bundle)
     }
 
+    /// `DoseResponse.sentence()` in the app language, with the score's on-screen name.
+    static func doseResponse(_ r: DoseResponse, bundle: Bundle = .main) -> String {
+        let outcome = r.outcome == "Charge" ? String(localized: "Charge", bundle: bundle) : r.outcome
+        let change = (r.perUnit <= 0 ? "−" : "+") + oneDecimal(abs(r.perUnit))
+        if r.priorDominated {
+            return String(localized: "Each extra unit typically changes \(outcome) by \(change): typical patterns, not yet yours (n=\(r.nUser)).",
+                          table: "Fork", bundle: bundle)
+        }
+        if r.contradictsPrior {
+            return String(localized: "In your data so far, this doesn't move your \(outcome) the way it typically does (n=\(r.nUser)).",
+                          table: "Fork", bundle: bundle)
+        }
+        return String(localized: "Each extra unit tends to change your \(outcome) by \(change) (n=\(r.nUser)).",
+                      table: "Fork", bundle: bundle)
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

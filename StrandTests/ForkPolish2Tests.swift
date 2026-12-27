@@ -92,6 +92,15 @@ final class ForkPolish2Tests: XCTestCase {
         XCTAssertTrue(ForkText.pairHead("A", "B", r: 0.8, n: 20, bundle: b).contains("(relazione positiva molto forte)"))
     }
 
+    func testDoseResponseSentence() throws {
+        let r = DoseResponse(behavior: .alcohol, outcome: "Charge", perUnit: -3, userSlope: -3, priorSlope: -4,
+                             weight: 0.6, nUser: 12, priorDominated: false, contradictsPrior: false,
+                             confidence: .solid, curve: [])
+        let text = ForkText.doseResponse(r, bundle: try italian())
+        XCTAssertTrue(text.hasPrefix("Per te ogni unità in più tende a cambiare il valore di Carica di −3"))
+        XCTAssertTrue(text.hasSuffix("(n=12)."))
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))

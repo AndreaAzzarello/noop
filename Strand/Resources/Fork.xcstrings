@@ -5991,7 +5991,10 @@
     "%lld overlapping days · %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld giorni sovrapposti · %2$@" } } } },
     "%@ ↔ %@: r = %@ (%@) over %lld shared days." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ ↔ %2$@: r = %3$@ (%4$@) su %5$lld giorni in comune." } } } },
     "%@ When %@ rises, %@ tends to fall: a %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ Quando %2$@ sale, %3$@ tende a scendere: una %4$@." } } } },
-    "%@ When %@ rises, %@ tends to rise: a %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ Quando %2$@ sale, %3$@ tende a salire: una %4$@." } } } }
+    "%@ When %@ rises, %@ tends to rise: a %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ Quando %2$@ sale, %3$@ tende a salire: una %4$@." } } } },
+    "Each extra unit typically changes %@ by %@: typical patterns, not yet yours (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Di solito ogni unità in più cambia il valore di %1$@ di %2$@: schemi tipici, non ancora i tuoi (n=%3$lld)." } } } },
+    "In your data so far, this doesn't move your %@ the way it typically does (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nei tuoi dati finora, questo non incide sul valore di %1$@ come succede di solito (n=%2$lld)." } } } },
+    "Each extra unit tends to change your %@ by %@ (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Per te ogni unità in più tende a cambiare il valore di %1$@ di %2$@ (n=%3$lld)." } } } }
   },
   "version" : "1.0"
 }

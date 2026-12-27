@@ -735,6 +735,6 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 7 | `Strand/Screens/InsightsView.swift` | metric relationship sentence from whole phrases; `strengthWord` removed |
 | 8 | `NightDetailCard`, `AsleepDurationCard` | decimals with the language's separator |
 | 9 | `Strand/AI/AICoach.swift` | Italian score names appended to the system prompt at send time (`AI/ForkCoachLanguage.swift`, fork-only) |
-| 10 | `InsightsView`, `InsightsHubView` | behaviour effect sentences and lead/lag chip from the `Fork` table; the package sentences are unchanged |
+| 10 | `InsightsView`, `InsightsHubView` | behaviour effect and dose-response sentences and lead/lag chip from the `Fork` table; the package sentences are unchanged |
 | 11 | `Strand/Screens/CompareView.swift` | pair sentences from whole phrases; `strengthWord`, `directionWord` removed |
 | 12 | `HealthView`, `VitalSignsSummary` | respiration with the language's decimal separator |
