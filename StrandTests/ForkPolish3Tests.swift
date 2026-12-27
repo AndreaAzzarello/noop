@@ -20,6 +20,11 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertEqual(try it("RHR"), "FC a riposo")
     }
 
+    func testDoseOverlineIsPlainItalian() throws {
+        XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
+                       "Parte dai valori tipici, si adatta ai tuoi dati")
+    }
+
     func testWhatMovesHeadingAgreesInGender() throws {
         let b = try italian()
         XCTAssertEqual(["recovery", "hrv", "sleep_performance", "rhr"].map { ForkText.whatMoves($0, bundle: b) },

@@ -750,3 +750,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 2 | `InsightsView`, `InsightsHubView` | whole heading per outcome (`ForkText`); experiment lines no longer lowercase or misgender the score |
 | 3 | `InsightsView`, `InsightsHubView` | whole "not enough overlap" sentence per outcome |
 | 4 | `InsightsView`, `InsightsHubView` | "RHR" from the `Fork` table; outcome selectors adapt to the width instead of truncating |
+| 5 | `Strand/Screens/InsightsHubView.swift` | dose-response overline in plain words instead of "prior-shrunk" |

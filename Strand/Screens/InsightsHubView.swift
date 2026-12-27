@@ -169,7 +169,8 @@ struct InsightsHubView: View {
 
     private var doseSection: some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Dose-response", overline: "Personal curve · prior-shrunk")
+            SectionHeader("Dose-response", overline: LocalizedStringKey(
+                String(localized: "Starts from typical values, adapts to your data", table: "Fork"))) // fork: no jargon
             if model.doseCards.isEmpty {
                 NoopCard {
                     Text(String(localized: "Log alcohol or late caffeine with an amount and NOOP fits a personal dose curve: how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours."))
