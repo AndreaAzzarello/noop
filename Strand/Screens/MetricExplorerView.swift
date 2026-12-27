@@ -1006,7 +1006,7 @@ struct MetricDetailView: View {
                     }
                 } else if !loaded {
                     rangeBar(effectiveRange: effRange, windowed: win, windowFellBack: fellBack)
-                    ComingSoon(what: "Reading your \(metric.title)…") // fork: lowercasing broke "FC"
+                    ComingSoon(what: "\(ForkText.loading(metric.title))") // fork: no article, no gender
                 } else {
                     // Scenic hero: the metric's current value as a layered ring gauge (0–100
                     // scores) or a big SF-Rounded headline, floated over the domain's starfield,

@@ -758,3 +758,14 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 10 | none | fork only: the Coach's Italian glossary asks for the decimal comma |
 | 11 | `Data/MetricCatalog.swift`, `MetricExplorerView`, `CompareView` | category, units and HR zone titles translated for display only (stored keys, `unit` and `category` unchanged); titles no longer lowercased |
 | 12 | `MetricExplorerView`, `CompareView`, `LabBookView` | decimal separator of the language where figures are shown (`ForkText.localizedDecimal`); `MetricDescriptor.format` itself is unchanged |
+
+## Session 15: iOS polish 4
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish4Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Screens/LiveView.swift` | "FULL BOND", "Bonded · streaming" and "Paired · idle" read from the `Fork` table (pairing wording, strap's gender); pill and badge stack when they don't fit one row |
+| 2 | `StrandDesign/Components.swift`, `Strand/Screens/InsightsView.swift` | opt-in `reservedCaption` on `StatTile` (default nil): activity cost tiles reserve each other's caption height |
+| 3 | none | fork only: "bevande" instead of "drink" on the dose-response card |
+| 4 | `Strand/Screens/MetricExplorerView.swift` | loading line without an article (`ForkText.loading`) |

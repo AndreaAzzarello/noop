@@ -232,15 +232,13 @@ struct LiveView: View {
                                     deviceName: activeDeviceName)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        connectionPill
-                        if showsModeBadge {
-                            SourceBadge(connectionModeBadge, tint: connectionModeColor)
+                    ViewThatFits(in: .horizontal) { // fork: the Italian pill and badge don't fit one phone row
+                        HStack(spacing: 12) {
+                            connectionBadges
+                            Spacer(minLength: 0)
                         }
-                        if live.backfilling {
-                            SourceBadge("SYNCING \(live.syncChunksThisSession)", tint: StrandPalette.metricCyan)
-                        }
-                        Spacer(minLength: 0)
+                        VStack(alignment: .leading, spacing: 8) { connectionBadges }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     LiveHeaderStats(activeConnection: activeConnection, activeIsWhoop: activeIsWhoop,
                                     deviceName: activeDeviceName)
@@ -249,8 +247,18 @@ struct LiveView: View {
         }
     }
 
+    @ViewBuilder private var connectionBadges: some View { // fork: shared by both layouts above
+        connectionPill
+        if showsModeBadge {
+            SourceBadge(connectionModeBadge, tint: connectionModeColor)
+        }
+        if live.backfilling {
+            SourceBadge("SYNCING \(live.syncChunksThisSession)", tint: StrandPalette.metricCyan)
+        }
+    }
+
     private var connectionModeBadge: LocalizedStringKey {
-        if activeConnection && live.encryptedBond { return "FULL BOND" }
+        if activeConnection && live.encryptedBond { return LocalizedStringKey(String(localized: "FULL BOND", table: "Fork")) } // fork
         if activeConnection { return "LIVE HR ONLY" }
         if ringStreaming { return "STREAMING" }
         if live.connected { return "CONNECTING" }
@@ -278,11 +286,11 @@ struct LiveView: View {
         // over the unbonded standard profile (#69): green "Bonded · streaming" only when encryptedBond,
         // amber "Live HR (not fully paired)" otherwise. The pairingHintBanner below gives the how-to.
         let (label, color): (String, Color) =
-            (activeConnection && live.encryptedBond) ? (String(localized: "Bonded · streaming"), StrandPalette.accent)
+            (activeConnection && live.encryptedBond) ? (String(localized: "Bonded · streaming", table: "Fork"), StrandPalette.accent) // fork
             : activeConnection ? (String(localized: "Live HR (not fully paired)"), StrandPalette.statusWarning)
             : ringStreaming ? (String(localized: "Streaming"), StrandPalette.accent)
             : live.connected ? (String(localized: "Connected"), StrandPalette.statusWarning)
-            : live.encryptedBond ? (String(localized: "Paired · idle"), StrandPalette.statusWarning)
+            : live.encryptedBond ? (String(localized: "Paired · idle", table: "Fork"), StrandPalette.statusWarning) // fork
             : (String(localized: "Disconnected"), StrandPalette.metricRose)
         return HStack(spacing: 8) {
             Circle().fill(color).frame(width: 9, height: 9)

@@ -28,6 +28,11 @@ enum ForkText {
         formatted.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
     }
 
+    /// A loading line with no article before the metric name, so no name can get the wrong gender.
+    static func loading(_ title: String, bundle: Bundle = .main) -> String {
+        String(localized: "Loading data: \(title)…", table: "Fork", bundle: bundle)
+    }
+
     /// A catalog unit for DISPLAY: the stored "yrs" and "steps" stay the identifiers the formatters switch on.
     static func unit(_ stored: String, shown: String = "", bundle: Bundle = .main) -> String {
         func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
