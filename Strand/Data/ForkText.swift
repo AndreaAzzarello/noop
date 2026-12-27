@@ -228,6 +228,13 @@ enum ForkText {
         }
     }
 
+    /// VoiceOver for a journal group header.
+    static func journalGroupLabel(_ title: String, items: Int, collapsed: Bool, bundle: Bundle = .main) -> String {
+        let count = String(localized: "\(items) items", table: "Fork", bundle: bundle)
+        return collapsed ? String(localized: "\(title), \(count), collapsed", table: "Fork", bundle: bundle)
+            : String(localized: "\(title), \(count), expanded", table: "Fork", bundle: bundle)
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

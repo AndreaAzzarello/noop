@@ -39,6 +39,14 @@ final class ForkPolish3Tests: XCTestCase {
         }
     }
 
+    func testJournalGroupVoiceOverLabel() throws {
+        let b = try italian()
+        XCTAssertEqual(ForkText.journalGroupLabel("Salute", items: 1, collapsed: true, bundle: b),
+                       "Salute, 1 voce, compresso")
+        XCTAssertEqual(ForkText.journalGroupLabel("Salute", items: 4, collapsed: false, bundle: b),
+                       "Salute, 4 voci, espanso")
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")
