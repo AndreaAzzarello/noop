@@ -1322,7 +1322,7 @@ struct InsightsView: View {
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 Spacer()
-                Text(String(format: "r = %+.2f", r))
+                Text(String(format: "r = %+.2f", locale: AppLanguage.activeLocale, r)) // fork
                     .font(StrandFont.number(16))
                     .foregroundStyle(strength)
                 StatePill(rel.corr.pApprox < 0.05 ? "p < 0.05" : "n.s.",
@@ -1442,7 +1442,7 @@ private struct RBar: View {
         .overlay(alignment: .center) {
             if hovering {
                 ChartTooltip(
-                    value: String(format: "r = %+.2f", r),
+                    value: String(format: "r = %+.2f", locale: AppLanguage.activeLocale, r), // fork
                     label: label,
                     accent: color
                 )
