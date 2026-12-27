@@ -758,7 +758,8 @@ struct MetricDetailView: View {
     }
     private func fmt(_ v: Double) -> String {
         if isStepsDetail { return MetricDetailSteps.valueLabel(v, resolution: .daily) }
-        return metric.format(v, system: unitSystem, temperature: temperatureUnit, effortScale: effortScale)
+        return ForkText.localizedDecimal( // fork
+            metric.format(v, system: unitSystem, temperature: temperatureUnit, effortScale: effortScale))
     }
 
     @State private var range: ExploreRange = .month
@@ -1852,7 +1853,7 @@ struct MetricDetailView: View {
                 LiquidTube(frac: min(abs(row.r), 1.0), tint: color, height: 8, animated: false)
                     .frame(width: 64)
                     .accessibilityHidden(true)
-                Text("\(row.r >= 0 ? "+" : "−")\(String(format: "%.2f", abs(row.r)))")
+                Text(ForkText.signed(row.r)) // fork
                     .font(StrandFont.number(15))
                     .foregroundStyle(color)
                     .frame(width: 52, alignment: .trailing)
@@ -1860,7 +1861,7 @@ struct MetricDetailView: View {
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(row.metric.title), correlation \(String(format: "%.2f", row.r)), \(row.n) days")
+        .accessibilityLabel("\(row.metric.title), correlation \(String(format: "%.2f", locale: AppLanguage.activeLocale, row.r)), \(row.n) days") // fork
     }
 
     // MARK: Helpers
@@ -1868,7 +1869,8 @@ struct MetricDetailView: View {
     private func signed(_ delta: Double) -> String {
         // A difference between two readings: route through the delta formatter so a temperature Δ
         // scales without the +32 offset.
-        let shown = metric.formatDelta(abs(delta), system: unitSystem, temperature: temperatureUnit, effortScale: effortScale)
+        let shown = ForkText.localizedDecimal( // fork
+            metric.formatDelta(abs(delta), system: unitSystem, temperature: temperatureUnit, effortScale: effortScale))
         return ForkText.sign(delta, shown: shown) + shown // fork: a zero change has no sign
     }
 

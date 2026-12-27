@@ -967,7 +967,7 @@ enum LabBookSignals {
     }
 
     static func signedR(_ r: Double) -> String {
-        (r >= 0 ? "+" : "−") + String(format: "%.2f", abs(r))
+        ForkText.signed(r) // fork: the language's decimal separator
     }
 
     static func strengthWord(_ r: Double) -> String {

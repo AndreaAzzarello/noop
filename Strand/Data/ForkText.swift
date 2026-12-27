@@ -22,6 +22,12 @@ enum ForkText {
         return delta >= 0 ? "+" : "−"
     }
 
+    /// A figure `MetricDescriptor` already formatted (C locale), with the language's separator, for the screen
+    /// only. Its output is one number and a unit with no dot of its own.
+    static func localizedDecimal(_ formatted: String, locale: Locale = AppLanguage.activeLocale) -> String {
+        formatted.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+    }
+
     /// A catalog unit for DISPLAY: the stored "yrs" and "steps" stay the identifiers the formatters switch on.
     static func unit(_ stored: String, shown: String = "", bundle: Bundle = .main) -> String {
         func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }

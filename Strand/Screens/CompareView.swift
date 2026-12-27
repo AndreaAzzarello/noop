@@ -486,13 +486,13 @@ struct CompareView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                     Spacer()
                     // Real min/max labels honour the Effort scale (#268); other metrics are unchanged.
-                    Text("\(s.metric.format(s.realMin, effortScale: effortScale))-\(s.metric.format(s.realMax, effortScale: effortScale))")
+                    Text("\(ForkText.localizedDecimal(s.metric.format(s.realMin, effortScale: effortScale)))-\(ForkText.localizedDecimal(s.metric.format(s.realMax, effortScale: effortScale)))") // fork
                         .font(StrandFont.captionNumber)
                         .foregroundStyle(StrandPalette.textSecondary)
                 }
                 .padding(.vertical, 7)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(s.metric.title), range \(s.metric.format(s.realMin, effortScale: effortScale)) to \(s.metric.format(s.realMax, effortScale: effortScale))")
+                .accessibilityLabel("\(s.metric.title), range \(ForkText.localizedDecimal(s.metric.format(s.realMin, effortScale: effortScale))) to \(ForkText.localizedDecimal(s.metric.format(s.realMax, effortScale: effortScale)))") // fork
                 if idx < series.count - 1 {
                     Divider().overlay(StrandPalette.hairline)
                 }
@@ -630,7 +630,7 @@ struct CompareView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(p.a.metric.title) versus \(p.b.metric.title), r equals \(String(format: "%.2f", p.r)), \(p.n) days")
+        .accessibilityLabel("\(p.a.metric.title) versus \(p.b.metric.title), r equals \(String(format: "%.2f", locale: AppLanguage.activeLocale, p.r)), \(p.n) days") // fork
     }
 
     // MARK: - Insight language
@@ -1094,7 +1094,7 @@ private struct MultiTooltip: View {
                         .font(StrandFont.caption)
                         .foregroundStyle(StrandPalette.textSecondary)
                     Spacer(minLength: 12)
-                    Text(values[s.id].map { s.metric.format($0, effortScale: effortScale) } ?? "—")
+                    Text(values[s.id].map { ForkText.localizedDecimal(s.metric.format($0, effortScale: effortScale)) } ?? "—") // fork
                         .font(StrandFont.captionNumber)
                         .foregroundStyle(StrandPalette.textPrimary)
                 }

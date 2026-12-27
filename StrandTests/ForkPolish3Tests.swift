@@ -72,6 +72,13 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertEqual(age.category, "Heart")
     }
 
+    func testDisplayedMetricFiguresUseTheLanguageSeparator() {
+        let italy = Locale(identifier: "it_IT")
+        XCTAssertEqual(ForkText.localizedDecimal("12.5 /21", locale: italy), "12,5 /21")
+        XCTAssertEqual(ForkText.localizedDecimal("+0.6 Δ°C", locale: italy), "+0,6 Δ°C")
+        XCTAssertEqual(ForkText.localizedDecimal("74.5 kg", locale: Locale(identifier: "en_US")), "74.5 kg")
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")
