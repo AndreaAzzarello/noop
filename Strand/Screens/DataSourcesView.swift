@@ -1000,9 +1000,9 @@ struct DataSourcesView: View {
         let tone: StrandTone
         let label: LocalizedStringKey
         if live.encryptedBond {
-            tone = .positive; label = "Bonded, streaming."
+            tone = .positive; label = LocalizedStringKey(String(localized: "Bonded, streaming.", table: "Fork")) // fork
         } else if live.bonded {
-            tone = .warning; label = "Live HR (not fully paired)"
+            tone = .warning; label = LocalizedStringKey(String(localized: "Live HR (not fully paired)", table: "Fork")) // fork
         } else if live.connected {
             tone = .warning; label = "Connected."
         } else {

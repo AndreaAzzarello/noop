@@ -350,7 +350,7 @@ struct AddDeviceWizard: View {
                     subtitle: String(localized: "Incl. Helio. Live heart rate where the band exposes it. Help us test."))
             typeRow(.miBand, icon: "waveform.path.ecg",
                     title: "Xiaomi Mi Band",
-                    subtitle: String(localized: "Live heart rate on bands that don't need pairing. Help us test."))
+                    subtitle: String(localized: "Live heart rate on bands that don't need pairing. Help us test.", table: "Fork")) // fork
             typeRow(.garmin, icon: "applewatch",
                     title: String(localized: "Garmin watch"),
                     subtitle: String(localized: "Uses the watch's Broadcast Heart Rate. We'll show you how."))
@@ -477,7 +477,7 @@ struct AddDeviceWizard: View {
             ]
         case .whoop5mg:
             return [
-                String(localized: "WHOOP 5.0 / MG bonds to one device at a time. Unpair it from the official WHOOP app first."),
+                String(localized: "WHOOP 5.0 / MG bonds to one device at a time. Unpair it from the official WHOOP app first.", table: "Fork"), // fork
                 String(localized: "Put the band into pairing mode, on your wrist and awake."),
                 String(localized: "NOOP will look for it nearby."),
             ]

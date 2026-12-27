@@ -345,7 +345,7 @@ struct SettingsView: View {
             Button("Clear flags on strap") { model.ble.disableWhoop5DeepData() }
             Button("Just stop sending", role: .cancel) { }
         } message: {
-            Text("Turning this switch off only stops NOOP sending the unlock. The flags it already wrote stay on the strap until something clears them. NOOP can write the off value to all 16 now and read each one back so you can see what the strap actually stores. Needs the strap connected and bonded.")
+            Text("Turning this switch off only stops NOOP sending the unlock. The flags it already wrote stay on the strap until something clears them. NOOP can write the off value to all 16 now and read each one back so you can see what the strap actually stores. Needs the strap connected and bonded.", tableName: "Fork") // fork
         }
         .confirmationDialog("Mark optical experiment phase",
                             isPresented: $showOpticalPhasePicker, titleVisibility: .visible) {
@@ -1524,7 +1524,7 @@ struct SettingsView: View {
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textSecondary)
             }
-            Text("Changes the Bluetooth name your WHOOP 4.0 advertises (what you see when pairing). The strap reboots to apply, so the new name appears the next time it connects. WHOOP 4.0 only.")
+            Text("Changes the Bluetooth name your WHOOP 4.0 advertises (what you see when pairing). The strap reboots to apply, so the new name appears the next time it connects. WHOOP 4.0 only.", tableName: "Fork") // fork
                 .font(StrandFont.caption)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1532,7 +1532,10 @@ struct SettingsView: View {
     }
 
     // Shares LiveState.connectionStatus* with the sidebar footer (RootView) so the two never drift (#266).
-    private var strapStatusTitle: String { live.connectionStatusLabel }
+    // fork: the shared label is English; translate it here, where StatePill would show it verbatim
+    private var strapStatusTitle: String {
+        Bundle.main.localizedString(forKey: live.connectionStatusLabel, value: nil, table: "Fork")
+    }
 
     private var strapTone: StrandTone {
         if live.connectionStatusIsActive { return .positive }
@@ -1552,7 +1555,7 @@ struct SettingsView: View {
         // longer being attempted. The `bonded && connected` arm below is that fix, matching the Android
         // twin (`SettingsLogic.strapStatusLine`).
         if live.encryptedBond && live.connected {
-            return String(localized: "Your strap is paired and sending data. Open Live for a real-time heart rate.")
+            return String(localized: "Your strap is paired and sending data. Open Live for a real-time heart rate.", table: "Fork") // fork
         }
         // An actionable hint outranks the generic arm: the suppression hint names the one action that
         // restores the handshake, which "not fully paired" alone does not.
@@ -1560,9 +1563,9 @@ struct SettingsView: View {
         // Live HR over the UNBONDED standard profile (#69). True whenever the handshake is suppressed or
         // simply has not landed, and the honest description either way.
         if live.bonded && live.connected {
-            return String(localized: "Live heart rate is streaming, but your strap is not fully paired. The encrypted pairing is what carries motion, skin temperature, SpO₂ and respiratory rate — without it, sleep is staged from heart rate alone. Buzz, alarms and history sync need it too.")
+            return String(localized: "Live heart rate is streaming, but your strap is not fully paired. The encrypted pairing is what carries motion, skin temperature, SpO₂ and respiratory rate — without it, sleep is staged from heart rate alone. Buzz, alarms and history sync need it too.", table: "Fork") // fork
         }
-        if live.connected { return String(localized: "Connected. Finishing the secure pairing handshake…") }
+        if live.connected { return String(localized: "Connected. Finishing the secure pairing handshake…", table: "Fork") } // fork
         if live.bonded { return String(localized: "Previously paired but not currently connected. Re-scan to reconnect.") }
         return String(localized: "No strap connected. Put your WHOOP nearby and tap Re-scan to pair.")
     }
