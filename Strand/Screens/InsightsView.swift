@@ -1178,6 +1178,11 @@ struct InsightsView: View {
             : String(localized: "building", table: "Fork")
         let points = String(format: "%.0f", abs(cost.delta))
         let pointsLabel = ForkText.sign(-cost.delta, shown: points) + points // fork: a cost reads "−"
+        // fork: each tile also reserves its neighbour's caption height, so the two numbers line up.
+        let chargeCaption = String(localized: "Charge · \(pointsLabel) pts")
+        let restCaption = String(localized: "untouched days", table: "Fork")
+        let bounceCaption = cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
+            : String(localized: "not within 7d", table: "Fork")
 
         return NoopCard(tint: accent) {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
@@ -1206,24 +1211,23 @@ struct InsightsView: View {
                     row {
                         StatTile(label: "Next morning",
                                  value: "\(Int(cost.meanNextMorning.rounded()))",
-                                 caption: String(localized: "Charge · \(pointsLabel) pts"),
-                                 accent: accent, wraps: true)
+                                 caption: chargeCaption,
+                                 accent: accent, wraps: true, reservedCaption: restCaption) // fork
                         StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
                                  value: "\(Int(cost.baselineMean.rounded()))",
-                                 caption: String(localized: "untouched days", table: "Fork"), // fork
-                                 accent: StrandPalette.textPrimary, wraps: true)
+                                 caption: restCaption, // fork
+                                 accent: StrandPalette.textPrimary, wraps: true, reservedCaption: chargeCaption)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     row {
                         StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
                                  value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
-                                 caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
-                                     : String(localized: "not within 7d", table: "Fork"), // fork
-                                 accent: StrandPalette.chargeColor, wraps: true)
+                                 caption: bounceCaption, // fork
+                                 accent: StrandPalette.chargeColor, wraps: true, reservedCaption: sessionsCaption)
                         StatTile(label: "Sessions",
                                  value: "\(cost.n)",
                                  caption: sessionsCaption, // fork
-                                 accent: StrandPalette.textPrimary, wraps: true)
+                                 accent: StrandPalette.textPrimary, wraps: true, reservedCaption: bounceCaption)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }

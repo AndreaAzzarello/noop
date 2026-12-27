@@ -225,6 +225,7 @@ public struct StatTile<Accessory: View>: View {
     var sparkline: [Double]? = nil
     var sparkColor: Color = StrandPalette.accent
     var wraps: Bool = false // fork: opt-in, the caption wraps instead of truncating
+    var reservedCaption: String? = nil // fork: opt-in, a neighbour's caption whose height is reserved too
     /// An optional trailing accessory laid out INLINE in the header row beside the label (e.g. a small
     /// ⓘ that opens a scoring guide). Inline placement — not a corner overlay — so it can never sit on
     /// top of the value, sparkline or trend chip on a narrow tile (#495). Defaults to nothing.
@@ -269,9 +270,14 @@ public struct StatTile<Accessory: View>: View {
                 }
                 #endif
                 if let caption {
-                    Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(wraps ? nil : 1) // fork
-                        .fixedSize(horizontal: false, vertical: wraps) // fork
-                        .padding(.top, 2)
+                    if let reservedCaption { // fork: the hidden copy evens out the numbers of side-by-side tiles
+                        ZStack(alignment: .topLeading) {
+                            captionText(reservedCaption).hidden().accessibilityHidden(true)
+                            captionText(caption)
+                        }
+                    } else {
+                        captionText(caption)
+                    }
                 }
             }
         }
@@ -286,6 +292,12 @@ public struct StatTile<Accessory: View>: View {
         // to four fragmented stops; the decorative sparkline is hidden above.
         .accessibilityElement(children: .combine)
     }
+
+    private func captionText(_ caption: String) -> some View { // fork
+        Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(wraps ? nil : 1) // fork
+            .fixedSize(horizontal: false, vertical: wraps) // fork
+            .padding(.top, 2)
+    }
 }
 
 // Backward-compatible convenience: a StatTile with NO accessory (the common case) — every existing
@@ -295,11 +307,12 @@ public extension StatTile where Accessory == EmptyView {
          accent: Color = StrandPalette.textPrimary, delta: String? = nil,
          deltaColor: Color = StrandPalette.textTertiary,
          sparkline: [Double]? = nil, sparkColor: Color = StrandPalette.accent,
-         wraps: Bool = false) { // fork
+         wraps: Bool = false, reservedCaption: String? = nil) { // fork
         self.init(label: label, value: value, caption: caption, accent: accent, delta: delta,
                   deltaColor: deltaColor, sparkline: sparkline, sparkColor: sparkColor,
                   accessory: { EmptyView() })
         self.wraps = wraps // fork
+        self.reservedCaption = reservedCaption // fork
     }
 }
 
