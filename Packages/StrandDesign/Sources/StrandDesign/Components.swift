@@ -224,6 +224,7 @@ public struct StatTile<Accessory: View>: View {
     var deltaColor: Color = StrandPalette.textTertiary
     var sparkline: [Double]? = nil
     var sparkColor: Color = StrandPalette.accent
+    var wraps: Bool = false // fork: opt-in, the caption wraps instead of truncating
     /// An optional trailing accessory laid out INLINE in the header row beside the label (e.g. a small
     /// ⓘ that opens a scoring guide). Inline placement — not a corner overlay — so it can never sit on
     /// top of the value, sparkline or trend chip on a narrow tile (#495). Defaults to nothing.
@@ -268,7 +269,8 @@ public struct StatTile<Accessory: View>: View {
                 }
                 #endif
                 if let caption {
-                    Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(1)
+                    Text(caption).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary).lineLimit(wraps ? nil : 1) // fork
+                        .fixedSize(horizontal: false, vertical: wraps) // fork
                         .padding(.top, 2)
                 }
             }
@@ -292,10 +294,12 @@ public extension StatTile where Accessory == EmptyView {
     init(label: LocalizedStringKey, value: String, caption: String? = nil,
          accent: Color = StrandPalette.textPrimary, delta: String? = nil,
          deltaColor: Color = StrandPalette.textTertiary,
-         sparkline: [Double]? = nil, sparkColor: Color = StrandPalette.accent) {
+         sparkline: [Double]? = nil, sparkColor: Color = StrandPalette.accent,
+         wraps: Bool = false) { // fork
         self.init(label: label, value: value, caption: caption, accent: accent, delta: delta,
                   deltaColor: deltaColor, sparkline: sparkline, sparkColor: sparkColor,
                   accessory: { EmptyView() })
+        self.wraps = wraps // fork
     }
 }
 

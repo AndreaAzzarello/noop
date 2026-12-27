@@ -64,6 +64,7 @@ struct InsightsView: View {
     @EnvironmentObject var router: NavRouter
     /// #860 item 4: foreground signal for the day-rollover re-load (see `currentDayKey`).
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize // fork
 
     // MARK: Selected outcome (segmented)
 
@@ -78,7 +79,7 @@ struct InsightsView: View {
             case .recovery: return String(localized: "Charge")
             case .hrv:      return "HRV"
             case .sleep:    return String(localized: "Rest")
-            case .rhr:      return "RHR"
+            case .rhr:      return String(localized: "RHR", table: "Fork") // fork
             }
         }
         /// The metricSeries key (source is always "my-whoop" for these).
@@ -604,7 +605,8 @@ struct InsightsView: View {
                         .accessibilityLabel("Experiment behaviour")
                     }
                     experimentField("Outcome") {
-                        SegmentedPillControl(Outcome.allCases, selection: experimentOutcomeBinding) { $0.label }
+                        SegmentedPillControl(Outcome.allCases, selection: experimentOutcomeBinding,
+                                             adaptsToAvailableWidth: true) { $0.label } // fork: never truncated
                             .accessibilityLabel("Experiment outcome metric")
                     }
                     experimentField("Window") {
@@ -630,7 +632,7 @@ struct InsightsView: View {
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(2)
-                    Text("Started \(snapshot.startDay) · testing \(snapshot.outcome.outcomeName.lowercased())")
+                    Text("Started \(snapshot.startDay) · testing \(snapshot.outcome.outcomeName)", tableName: "Fork") // fork: no lowercased acronyms
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
@@ -890,7 +892,7 @@ struct InsightsView: View {
         }
         let absDelta = formatExperimentDelta(abs(delta), outcome: snapshot.outcome, includeSign: false)
         if abs(delta) < 0.05 {
-            return String(localized: "\(snapshot.outcome.outcomeName) is flat against baseline on logged intervention days.")
+            return String(localized: "\(snapshot.outcome.outcomeName) is flat against baseline on logged intervention days.", table: "Fork") // fork: no gender to agree
         }
         // Whole-phrase variants per direction so translators never see a stitched better/worse fragment.
         let movedGood = snapshot.outcome.higherIsBetter ? delta > 0 : delta < 0
@@ -911,13 +913,8 @@ struct InsightsView: View {
                                        outcome: Outcome,
                                        includeSign: Bool = true) -> String {
         guard let delta else { return "—" }
-        let prefix: String
-        if includeSign {
-            prefix = delta > 0 ? "+" : (delta < 0 ? "−" : "")
-        } else {
-            prefix = ""
-        }
         let absDelta = abs(delta)
+        let prefix = includeSign ? ForkText.sign(delta, shown: "\(Int(absDelta.rounded()))") : "" // fork
         switch outcome {
         case .recovery, .sleep:
             return "\(prefix)\(Int(absDelta.rounded()))%"
@@ -1001,7 +998,7 @@ struct InsightsView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center) {
                     SectionHeader("Behaviour Effects",
-                                  overline: "What moves your \(outcome.outcomeName.lowercased())")
+                                  overline: LocalizedStringKey(ForkText.whatMoves(outcome.key))) // fork
                     Spacer(minLength: NoopMetrics.space2)
                     behaviourOutcomeControl
                         .fixedSize(horizontal: true, vertical: false)
@@ -1009,7 +1006,7 @@ struct InsightsView: View {
 
                 VStack(alignment: .leading, spacing: NoopMetrics.space2) {
                     SectionHeader("Behaviour Effects",
-                                  overline: "What moves your \(outcome.outcomeName.lowercased())")
+                                  overline: LocalizedStringKey(ForkText.whatMoves(outcome.key))) // fork
                     behaviourOutcomeControl
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -1034,7 +1031,7 @@ struct InsightsView: View {
 
     private var noEffects: some View {
         NoopCard {
-            Text(String(localized: "Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) to measure an effect yet. Keep logging. Effects need days both with and without each behaviour."))
+            Text(ForkText.noEffectOverlap(outcome.key)) // fork
                 .font(StrandFont.subhead)
                 .foregroundStyle(StrandPalette.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1061,7 +1058,7 @@ struct InsightsView: View {
         let deltaText: String = {
             let arrow = e.delta > 0 ? "↑" : (e.delta < 0 ? "↓" : "→")
             if let pct = e.pctChange { return "\(arrow) \(Int(abs(pct).rounded()))%" }
-            return "\(arrow) \(String(format: "%.1f", abs(e.delta)))"
+            return "\(arrow) \(ForkText.oneDecimal(abs(e.delta)))" // fork
         }()
         // Build the sentence ONCE and reuse it for both the visible
         // copy and the accessibility label (was computed twice per card).
@@ -1122,7 +1119,7 @@ struct InsightsView: View {
                     Text("Effect size").strandOverline()
                     Spacer()
                     HStack(spacing: 6) {
-                        Text(String(format: "d = %.2f", e.cohensD))
+                        Text(String(format: "d = %.2f", locale: AppLanguage.activeLocale, e.cohensD)) // fork
                             .font(StrandFont.captionNumber)
                             .foregroundStyle(tintColor)
                         Text(effectMagnitudeWord(e.cohensD))
@@ -1135,8 +1132,8 @@ struct InsightsView: View {
         .accessibilityElement(children: .combine)
         // Whole-string key per variant (never a concatenated localized tail on an a11y label).
         .accessibilityLabel(e.significant
-            ? String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", e.cohensD)). Statistically significant.")
-            : String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", e.cohensD)). Exploratory, not yet significant."))
+            ? String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", locale: AppLanguage.activeLocale, e.cohensD)). Statistically significant.") // fork
+            : String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", locale: AppLanguage.activeLocale, e.cohensD)). Exploratory, not yet significant.")) // fork
     }
 
     // MARK: - Metric relationships section
@@ -1179,7 +1176,8 @@ struct InsightsView: View {
         // fork: outside the tile call, so the i18n audit does not read its label against the `Fork` table.
         let sessionsCaption = cost.confidence == .solid ? String(localized: "solid")
             : String(localized: "building", table: "Fork")
-        let pointsLabel = String(format: "%@%.0f", cost.delta >= 0 ? "−" : "+", abs(cost.delta))
+        let points = String(format: "%.0f", abs(cost.delta))
+        let pointsLabel = ForkText.sign(-cost.delta, shown: points) + points // fork: a cost reads "−"
 
         return NoopCard(tint: accent) {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
@@ -1200,25 +1198,34 @@ struct InsightsView: View {
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)],
-                          alignment: .leading, spacing: NoopMetrics.gap) {
-                    StatTile(label: "Next morning",
-                             value: "\(Int(cost.meanNextMorning.rounded()))",
-                             caption: String(localized: "Charge · \(pointsLabel) pts"),
-                             accent: accent)
-                    StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
-                             value: "\(Int(cost.baselineMean.rounded()))",
-                             caption: String(localized: "untouched days", table: "Fork"), // fork
-                             accent: StrandPalette.textPrimary)
-                    StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
-                             value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
-                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
-                                 : String(localized: "not within 7d", table: "Fork"), // fork
-                             accent: StrandPalette.chargeColor)
-                    StatTile(label: "Sessions",
-                             value: "\(cost.n)",
-                             caption: sessionsCaption, // fork
-                             accent: StrandPalette.textPrimary)
+                // fork: rows, not a lazy grid, so the tiles of a row share the tallest height
+                VStack(spacing: NoopMetrics.gap) {
+                    let row = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: NoopMetrics.gap))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: NoopMetrics.gap))
+                    row {
+                        StatTile(label: "Next morning",
+                                 value: "\(Int(cost.meanNextMorning.rounded()))",
+                                 caption: String(localized: "Charge · \(pointsLabel) pts"),
+                                 accent: accent, wraps: true)
+                        StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
+                                 value: "\(Int(cost.baselineMean.rounded()))",
+                                 caption: String(localized: "untouched days", table: "Fork"), // fork
+                                 accent: StrandPalette.textPrimary, wraps: true)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    row {
+                        StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
+                                 value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
+                                 caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
+                                     : String(localized: "not within 7d", table: "Fork"), // fork
+                                 accent: StrandPalette.chargeColor, wraps: true)
+                        StatTile(label: "Sessions",
+                                 value: "\(cost.n)",
+                                 caption: sessionsCaption, // fork
+                                 accent: StrandPalette.textPrimary, wraps: true)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

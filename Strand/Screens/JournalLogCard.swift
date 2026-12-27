@@ -157,7 +157,7 @@ struct JournalLogCard: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(group.title), \(groupItems.count) items, \(collapsed ? "collapsed" : "expanded")")
+                .accessibilityLabel(ForkText.journalGroupLabel(group.title, items: groupItems.count, collapsed: collapsed)) // fork
 
                 if !collapsed {
                     ForEach(groupItems) { item in itemRow(item) }

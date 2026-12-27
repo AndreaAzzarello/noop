@@ -15,6 +15,29 @@ enum ForkText {
         return shown == starter ? question : shown
     }
 
+    /// The sign of a change, or nothing when the number on screen is zero ("0%", never "−0%"). `shown` is the
+    /// formatted magnitude; only the part before the first space is read, so a unit like "/100" doesn't count.
+    static func sign(_ delta: Double, shown: String) -> String {
+        guard shown.prefix(while: { $0 != " " }).contains(where: { ("1"..."9").contains($0) }) else { return "" }
+        return delta >= 0 ? "+" : "−"
+    }
+
+    /// A figure `MetricDescriptor` already formatted (C locale), with the language's separator, for the screen
+    /// only. Its output is one number and a unit with no dot of its own.
+    static func localizedDecimal(_ formatted: String, locale: Locale = AppLanguage.activeLocale) -> String {
+        formatted.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+    }
+
+    /// A catalog unit for DISPLAY: the stored "yrs" and "steps" stay the identifiers the formatters switch on.
+    static func unit(_ stored: String, shown: String = "", bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch stored {
+        case "yrs": return shown == "1" ? t("yr") : t("yrs")
+        case "steps": return shown == "1" ? t("step") : t("steps")
+        default: return stored
+        }
+    }
+
     /// `ActivityCost.sentence()` in the app language. The package's English one stays for the Coach context.
     static func activityCost(_ c: ActivityCost, bundle: Bundle = .main) -> String {
         if abs(c.delta) < ActivityCostEngine.barelyMovesPoints {
@@ -74,8 +97,8 @@ enum ForkText {
             return String(localized: "On days you logged ‘\(name)’, \(e.outcome) did not change (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
                           table: "Fork", bundle: bundle)
         }
-        let sign = e.delta > 0 ? "+" : "−"
-        let amount = e.pctChange.map { "\(sign)\(Int(abs($0).rounded()))%" } ?? "\(sign)\(oneDecimal(abs(e.delta)))"
+        let shown = e.pctChange.map { "\(Int(abs($0).rounded()))%" } ?? oneDecimal(abs(e.delta))
+        let amount = sign(e.delta, shown: shown) + shown
         return e.delta > 0
             ? String(localized: "On days you logged ‘\(name)’, \(e.outcome) was higher: \(amount) (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
                      table: "Fork", bundle: bundle)
@@ -100,7 +123,8 @@ enum ForkText {
     }
 
     static func signed(_ r: Double) -> String {
-        (r >= 0 ? "+" : "−") + String(format: "%.2f", locale: AppLanguage.activeLocale, abs(r))
+        let shown = String(format: "%.2f", locale: AppLanguage.activeLocale, abs(r))
+        return sign(r, shown: shown) + shown
     }
 
     /// Compare: the line naming a pair's correlation.
@@ -121,7 +145,8 @@ enum ForkText {
     /// `DoseResponse.sentence()` in the app language, with the score's on-screen name.
     static func doseResponse(_ r: DoseResponse, bundle: Bundle = .main) -> String {
         let outcome = r.outcome == "Charge" ? String(localized: "Charge", bundle: bundle) : r.outcome
-        let change = (r.perUnit <= 0 ? "−" : "+") + oneDecimal(abs(r.perUnit))
+        let shown = oneDecimal(abs(r.perUnit))
+        let change = sign(r.perUnit, shown: shown) + shown
         if r.priorDominated {
             return String(localized: "Each extra unit typically changes \(outcome) by \(change): typical patterns, not yet yours (n=\(r.nUser)).",
                           table: "Fork", bundle: bundle)
@@ -132,6 +157,107 @@ enum ForkText {
         }
         return String(localized: "Each extra unit tends to change your \(outcome) by \(change) (n=\(r.nUser)).",
                       table: "Fork", bundle: bundle)
+    }
+
+    /// Insights headings, one whole sentence per outcome (keyed by its metric key) so article and gender agree.
+    static func whatMoves(_ outcomeKey: String, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch outcomeKey {
+        case "hrv": return t("What moves your HRV")
+        case "sleep_performance": return t("What moves your Rest")
+        case "rhr": return t("What moves your resting HR")
+        default: return t("What moves your Charge")
+        }
+    }
+
+    /// Insights: the behaviour section's empty state.
+    static func noEffectOverlap(_ outcomeKey: String, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch outcomeKey {
+        case "hrv": return t("Not enough overlap between your journal answers and your HRV to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        case "sleep_performance": return t("Not enough overlap between your journal answers and your Rest to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        case "rhr": return t("Not enough overlap between your journal answers and your resting HR to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        default: return t("Not enough overlap between your journal answers and your Charge to measure an effect yet. Keep logging. Effects need days both with and without each behaviour.")
+        }
+    }
+
+    /// The "What moves you" hub's empty state.
+    static func noRankedOverlap(_ outcomeKey: String, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch outcomeKey {
+        case "hrv": return t("Not enough overlap between your journal answers and your HRV yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        case "sleep_performance": return t("Not enough overlap between your journal answers and your Rest yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        case "rhr": return t("Not enough overlap between your journal answers and your resting HR yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        default: return t("Not enough overlap between your journal answers and your Charge yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect.")
+        }
+    }
+
+    // The dose card only ever pairs alcohol with Charge and caffeine with HRV, so each behaviour has its own
+    // whole sentences: the engine's English outcome name and unit noun never reach the screen.
+
+    static func doseBanner(_ behavior: DosedBehavior, contradicts: Bool, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch (behavior, contradicts) {
+        case (.alcohol, false): return t("Based mostly on typical patterns, not yet yours. Log a few more days with a drink and this becomes yours.")
+        case (.caffeine, false): return t("Based mostly on typical patterns, not yet yours. Log a few more days with late caffeine and this becomes yours.")
+        case (.alcohol, true): return t("In your data so far, this doesn't move your Charge the way it typically does.")
+        case (.caffeine, true): return t("In your data so far, this doesn't move your HRV the way it typically does.")
+        }
+    }
+
+    static func dosePerUnit(_ behavior: DosedBehavior, bundle: Bundle = .main) -> String {
+        behavior == .alcohol ? String(localized: "Per extra drink", table: "Fork", bundle: bundle)
+            : String(localized: "Per later step", table: "Fork", bundle: bundle)
+    }
+
+    static func doseTomorrow(_ behavior: DosedBehavior, bundle: Bundle = .main) -> String {
+        behavior == .alcohol ? String(localized: "Tomorrow's Charge", table: "Fork", bundle: bundle)
+            : String(localized: "Tomorrow's HRV", table: "Fork", bundle: bundle)
+    }
+
+    static func doseNoExtra(_ behavior: DosedBehavior, bundle: Bundle = .main) -> String {
+        behavior == .alcohol
+            ? String(localized: "No extra tonight. Your Charge forecast stays where it is.", table: "Fork", bundle: bundle)
+            : String(localized: "No extra tonight. Your HRV forecast stays where it is.", table: "Fork", bundle: bundle)
+    }
+
+    /// `step` is the drink count for alcohol and the time slot for caffeine; `days` is nil while the estimate is
+    /// still the typical pattern.
+    static func doseForecast(_ behavior: DosedBehavior, step: String, amount: String, lower: Bool, days: Int?,
+                             bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch (behavior, lower) {
+        case (.alcohol, true):
+            if let days { return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) lower for you, based on \(days) of your days with a drink.") }
+            return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) lower for you, based on typical patterns.")
+        case (.alcohol, false):
+            if let days { return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) higher for you, based on \(days) of your days with a drink.") }
+            return t("With \(step) tonight, tomorrow's Charge tends to be about \(amount) higher for you, based on typical patterns.")
+        case (.caffeine, true):
+            if let days { return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) lower for you, based on \(days) of your days with late caffeine.") }
+            return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) lower for you, based on typical patterns.")
+        case (.caffeine, false):
+            if let days { return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) higher for you, based on \(days) of your days with late caffeine.") }
+            return t("With caffeine in the “\(step)” slot, tomorrow's HRV tends to be about \(amount) higher for you, based on typical patterns.")
+        }
+    }
+
+    static func doseCurveLabel(_ behavior: DosedBehavior, amount: String, typical: Bool,
+                               bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch (behavior, typical) {
+        case (.alcohol, true): return t("Dose-response curve. Each extra drink lines up with about \(amount) on your Charge, typical patterns.")
+        case (.alcohol, false): return t("Dose-response curve. Each extra drink lines up with about \(amount) on your Charge, your own data.")
+        case (.caffeine, true): return t("Dose-response curve. Each step later lines up with about \(amount) on your HRV, typical patterns.")
+        case (.caffeine, false): return t("Dose-response curve. Each step later lines up with about \(amount) on your HRV, your own data.")
+        }
+    }
+
+    /// VoiceOver for a journal group header.
+    static func journalGroupLabel(_ title: String, items: Int, collapsed: Bool, bundle: Bundle = .main) -> String {
+        let count = String(localized: "\(items) items", table: "Fork", bundle: bundle)
+        return collapsed ? String(localized: "\(title), \(count), collapsed", table: "Fork", bundle: bundle)
+            : String(localized: "\(title), \(count), expanded", table: "Fork", bundle: bundle)
     }
 
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {

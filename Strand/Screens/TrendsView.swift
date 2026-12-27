@@ -215,7 +215,7 @@ struct TrendsView: View {
     @ViewBuilder
     private func changeChip(_ pts: [TrendPoint], higherIsBetter: Bool?, fmt: @escaping (Double) -> String) -> some View {
         if let d = periodChange(pts), abs(d) > 0.0001 {
-            let sign = d >= 0 ? "+" : "−"
+            let sign = ForkText.sign(d, shown: fmt(abs(d))) // fork: a zero change has no sign
             let deltaText = "\(sign)\(fmt(abs(d)))"
             let color: Color = {
                 guard let better = higherIsBetter else { return StrandPalette.textTertiary }

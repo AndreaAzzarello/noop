@@ -119,8 +119,8 @@ struct AsleepDurationCard: View {
     private func durationTrendStat(_ points: [TrendPoint]) -> some View {
         let delta = Self.durationTrendChange(points)
         let deltaText = delta.map {
-            let sign = $0 >= 0 ? "+" : "−"
-            return "\(sign)\(ForkText.oneDecimal(abs($0))) h" // fork
+            let shown = ForkText.oneDecimal(abs($0)) // fork
+            return "\(ForkText.sign($0, shown: shown))\(shown) h" // fork
         }
         VStack(alignment: .leading, spacing: NoopMetrics.spaceHalf) {
             Text("Trend")

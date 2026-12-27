@@ -738,3 +738,23 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 10 | `InsightsView`, `InsightsHubView` | behaviour effect and dose-response sentences and lead/lag chip from the `Fork` table; the package sentences are unchanged |
 | 11 | `Strand/Screens/CompareView.swift` | pair sentences from whole phrases; `strengthWord`, `directionWord` removed |
 | 12 | `HealthView`, `VitalSignsSummary` | respiration with the language's decimal separator |
+
+## Session 14: iOS polish 3
+
+Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in
+`StrandTests/ForkPolish3Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `StrandDesign/Components.swift`, `Strand/Screens/InsightsView.swift` | opt-in `wraps` on `StatTile` (default off); activity cost tiles in equal-height rows, one column at accessibility sizes |
+| 2 | `InsightsView`, `InsightsHubView` | whole heading per outcome (`ForkText`); experiment lines no longer lowercase or misgender the score |
+| 3 | `InsightsView`, `InsightsHubView` | whole "not enough overlap" sentence per outcome |
+| 4 | `InsightsView`, `InsightsHubView` | "RHR" from the `Fork` table; outcome selectors adapt to the width instead of truncating |
+| 5 | `Strand/Screens/InsightsHubView.swift` | dose-response overline in plain words instead of "prior-shrunk" |
+| 6 | `Strand/Screens/InsightsHubView.swift` | dose card sentences and tiles whole per behaviour (`ForkText`); caffeine names its time slot |
+| 7 | `InsightsView`, `InsightsHubView` | effect cards (delta, "d =", VoiceOver) and dose values with the language's decimal separator |
+| 8 | `Strand/Screens/JournalLogCard.swift` | VoiceOver group header in whole localized phrases |
+| 9 | `NightDetailCard`, `ConsistencyCard`, `HoursVsNeededCard`, `StagesVsTypicalCard`, `AsleepDurationCard`, `TrendsView`, `MetricExplorerView`, `InsightsView`, `InsightsHubView`, `BreathingView` | a change shown as zero has no sign (`ForkText.sign`) |
+| 10 | none | fork only: the Coach's Italian glossary asks for the decimal comma |
+| 11 | `Data/MetricCatalog.swift`, `MetricExplorerView`, `CompareView` | category, units and HR zone titles translated for display only (stored keys, `unit` and `category` unchanged); titles no longer lowercased |
+| 12 | `MetricExplorerView`, `CompareView`, `LabBookView` | decimal separator of the language where figures are shown (`ForkText.localizedDecimal`); `MetricDescriptor.format` itself is unchanged |

@@ -758,7 +758,8 @@ struct MetricDetailView: View {
     }
     private func fmt(_ v: Double) -> String {
         if isStepsDetail { return MetricDetailSteps.valueLabel(v, resolution: .daily) }
-        return metric.format(v, system: unitSystem, temperature: temperatureUnit, effortScale: effortScale)
+        return ForkText.localizedDecimal( // fork
+            metric.format(v, system: unitSystem, temperature: temperatureUnit, effortScale: effortScale))
     }
 
     @State private var range: ExploreRange = .month
@@ -1005,7 +1006,7 @@ struct MetricDetailView: View {
                     }
                 } else if !loaded {
                     rangeBar(effectiveRange: effRange, windowed: win, windowFellBack: fellBack)
-                    ComingSoon(what: "Reading your \(metric.title.lowercased())…")
+                    ComingSoon(what: "Reading your \(metric.title)…") // fork: lowercasing broke "FC"
                 } else {
                     // Scenic hero: the metric's current value as a layered ring gauge (0–100
                     // scores) or a big SF-Rounded headline, floated over the domain's starfield,
@@ -1603,7 +1604,7 @@ struct MetricDetailView: View {
                          accent: StrandPalette.textPrimary)
                 StatTile(label: "Δ vs prev", value: deltaText ?? "—",
                          caption: deltaCaption, accent: StrandPalette.textPrimary,
-                         delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
+                         delta: cmp.pctChange.map(percentChip), // fork
                          deltaColor: deltaColor)
                 StatTile(label: "Latest", value: latestPoint.map { fmt($0.value) } ?? "—",
                          caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
@@ -1631,10 +1632,16 @@ struct MetricDetailView: View {
                      caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
             StatTile(label: "Δ vs prev", value: deltaText ?? "—",
                      caption: deltaCaption, accent: StrandPalette.textPrimary,
-                     delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
+                     delta: cmp.pctChange.map(percentChip), // fork
                      deltaColor: deltaColor)
         }
         #endif
+    }
+
+    /// fork: the Δ tile's percentage, with the language's separator and no sign on zero.
+    private func percentChip(_ pct: Double) -> String {
+        let shown = ForkText.oneDecimal(abs(pct))
+        return "\(ForkText.sign(pct, shown: shown))\(shown)%"
     }
 
     private func latestCaption(windowed: [(day: String, value: Double)],
@@ -1803,7 +1810,7 @@ struct MetricDetailView: View {
                     StatePill("Scanning the catalog…", tone: .accent, pulsing: true)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 } else if rows.isEmpty {
-                    Text("Nothing in the catalog moves clearly with \(metric.title.lowercased()) over this window. Widen the range to surface relationships.")
+                    Text("Nothing in the catalog moves clearly with \(metric.title) over this window. Widen the range to surface relationships.") // fork
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -1846,7 +1853,7 @@ struct MetricDetailView: View {
                 LiquidTube(frac: min(abs(row.r), 1.0), tint: color, height: 8, animated: false)
                     .frame(width: 64)
                     .accessibilityHidden(true)
-                Text("\(row.r >= 0 ? "+" : "−")\(String(format: "%.2f", abs(row.r)))")
+                Text(ForkText.signed(row.r)) // fork
                     .font(StrandFont.number(15))
                     .foregroundStyle(color)
                     .frame(width: 52, alignment: .trailing)
@@ -1854,7 +1861,7 @@ struct MetricDetailView: View {
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(row.metric.title), correlation \(String(format: "%.2f", row.r)), \(row.n) days")
+        .accessibilityLabel("\(row.metric.title), correlation \(String(format: "%.2f", locale: AppLanguage.activeLocale, row.r)), \(row.n) days") // fork
     }
 
     // MARK: Helpers
@@ -1862,7 +1869,9 @@ struct MetricDetailView: View {
     private func signed(_ delta: Double) -> String {
         // A difference between two readings: route through the delta formatter so a temperature Δ
         // scales without the +32 offset.
-        (delta >= 0 ? "+" : "−") + metric.formatDelta(abs(delta), system: unitSystem, temperature: temperatureUnit, effortScale: effortScale)
+        let shown = ForkText.localizedDecimal( // fork
+            metric.formatDelta(abs(delta), system: unitSystem, temperature: temperatureUnit, effortScale: effortScale))
+        return ForkText.sign(delta, shown: shown) + shown // fork: a zero change has no sign
     }
 
     private func correlationColor(_ r: Double) -> Color {

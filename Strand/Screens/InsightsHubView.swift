@@ -64,15 +64,16 @@ struct InsightsHubView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             // Header and the 4-segment outcome control each get their own row — one HStack
             // crushed the pill control on narrow widths and truncated the segment labels.
-            SectionHeader("What moves your \(outcome.outcomeName.lowercased())",
+            SectionHeader(LocalizedStringKey(ForkText.whatMoves(outcome.key)), // fork
                           overline: "Ranked · your data")
-            SegmentedPillControl(InsightsHubViewModel.Outcome.allCases, selection: $outcome) { $0.label }
+            SegmentedPillControl(InsightsHubViewModel.Outcome.allCases, selection: $outcome,
+                                 adaptsToAvailableWidth: true) { $0.label } // fork: never truncated
                 .accessibilityLabel("Outcome metric")
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if model.ranked.isEmpty {
                 NoopCard {
-                    Text(String(localized: "Not enough overlap between your journal answers and \(outcome.outcomeName.lowercased()) yet. Keep logging. Each behaviour needs days both with and without it before NOOP can read its effect."))
+                    Text(ForkText.noRankedOverlap(outcome.key)) // fork
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -102,7 +103,7 @@ struct InsightsHubView: View {
         let deltaText: String = {
             let arrow = e.delta > 0 ? "↑" : (e.delta < 0 ? "↓" : "→")
             if let pct = e.pctChange { return "\(arrow) \(Int(abs(pct).rounded()))%" }
-            return "\(arrow) \(String(format: "%.1f", abs(e.delta)))"
+            return "\(arrow) \(ForkText.oneDecimal(abs(e.delta)))" // fork
         }()
 
         return NoopCard(tint: outcome.domain.color) {
@@ -149,7 +150,7 @@ struct InsightsHubView: View {
                     Text("Effect size").strandOverline()
                     Spacer()
                     HStack(spacing: 6) {
-                        Text(String(format: "d = %.2f", e.cohensD))
+                        Text(String(format: "d = %.2f", locale: AppLanguage.activeLocale, e.cohensD)) // fork
                             .font(StrandFont.captionNumber)
                             .foregroundStyle(tintColor)
                         Text(Self.effectMagnitudeWord(e.cohensD))
@@ -161,14 +162,16 @@ struct InsightsHubView: View {
         }
         .accessibilityElement(children: .combine)
         // One whole-string key; the args are complete sentences, never concatenated tails.
-        .accessibilityLabel(String(localized: "\(ForkText.rankedEffect(r)) Cohen's d \(String(format: "%.2f", e.cohensD)). \(Self.scoreState(r.confidence).accessibilityWord)"))
+        .accessibilityLabel(String(localized: "\(ForkText.rankedEffect(r)) Cohen's d \(String(format: "%.2f", locale: AppLanguage.activeLocale, e.cohensD)). \(Self.scoreState(r.confidence).accessibilityWord)")) // fork
     }
 
     // MARK: - Alcohol / caffeine dose-response
 
     private var doseSection: some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.gap) {
-            SectionHeader("Dose-response", overline: "Personal curve · prior-shrunk")
+        // fork: no jargon. Outside the header call, so the i18n audit keeps checking its title upstream.
+        let overline = String(localized: "Starts from typical values, adapts to your data", table: "Fork")
+        return VStack(alignment: .leading, spacing: NoopMetrics.gap) {
+            SectionHeader("Dose-response", overline: LocalizedStringKey(overline))
             if model.doseCards.isEmpty {
                 NoopCard {
                     Text(String(localized: "Log alcohol or late caffeine with an amount and NOOP fits a personal dose curve: how much each extra unit tends to move your numbers. Until then it shows typical patterns, clearly labelled as not yet yours."))
@@ -280,10 +283,9 @@ private struct DoseResponseCardView: View {
                     .accessibilityLabel(curveAccessibilityLabel(r))
 
                 if r.priorDominated {
-                    honestyBanner(String(localized: "Based mostly on typical patterns, not yet yours. Log a few more \(card.unitLabel.lowercased()) days and this becomes yours."),
-                        tone: .neutral)
+                    honestyBanner(ForkText.doseBanner(card.behavior, contradicts: false), tone: .neutral) // fork
                 } else if r.contradictsPrior {
-                    honestyBanner(String(localized: "In your data so far, this doesn\u{2019}t move your \(card.outcomeName) the way it typically does."), tone: .positive)
+                    honestyBanner(ForkText.doseBanner(card.behavior, contradicts: true), tone: .positive) // fork
                 }
 
                 if card.timingProxy {
@@ -345,11 +347,11 @@ private struct DoseResponseCardView: View {
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: NoopMetrics.gap)],
                       alignment: .leading, spacing: NoopMetrics.gap) {
-                StatTile(label: "Per extra \(card.unitNoun)",
+                StatTile(label: LocalizedStringKey(ForkText.dosePerUnit(card.behavior)), // fork
                          value: signed(r.perUnit, suffix: card.outcomeSuffix),
                          caption: r.priorDominated ? String(localized: "typical") : String(localized: "your data"),
                          accent: r.perUnit < 0 ? StrandPalette.statusCritical : StrandPalette.statusPositive)
-                StatTile(label: "Tomorrow\u{2019}s \(card.outcomeName)",
+                StatTile(label: LocalizedStringKey(ForkText.doseTomorrow(card.behavior)), // fork
                          value: projected.map { "\(Int($0.rounded()))\(card.outcomeSuffix)" } ?? "—",
                          caption: projected != nil ? String(localized: "projected · \(stepLabel)") : String(localized: "needs a recent day"),
                          accent: domain.color)
@@ -361,18 +363,12 @@ private struct DoseResponseCardView: View {
     /// lower/higher or basis fragments.
     private func forecastSentence(delta: Double, projected: Double?, stepLabel: String) -> String {
         if previewDose <= 1 {
-            return String(localized: "No extra tonight. Your \(card.outcomeName.lowercased()) forecast stays where it is.")
+            return ForkText.doseNoExtra(card.behavior) // fork
         }
-        let magText = "\(Int(abs(delta).rounded()))\(card.outcomeSuffix)"
-        let lower = delta <= 0
-        if card.response.priorDominated {
-            return lower
-                ? String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) lower on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on typical patterns.")
-                : String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) higher on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on typical patterns.")
-        }
-        return lower
-            ? String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) lower on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on \(card.response.nUser) of your \(card.unitLabel.lowercased()) days.")
-            : String(localized: "A \(stepLabel) tonight tends to line up with about \(magText) higher on tomorrow\u{2019}s \(card.outcomeName.lowercased()) for you, based on \(card.response.nUser) of your \(card.unitLabel.lowercased()) days.")
+        return ForkText.doseForecast(card.behavior, step: stepLabel, // fork
+                                     amount: "\(Int(abs(delta).rounded()))\(card.outcomeSuffix)",
+                                     lower: delta <= 0,
+                                     days: card.response.priorDominated ? nil : card.response.nUser)
     }
 
     // MARK: Bits
@@ -395,17 +391,15 @@ private struct DoseResponseCardView: View {
     private func signed(_ v: Double, suffix: String) -> String {
         let mag = abs(v)
         let rounded = (mag * 10).rounded() / 10
-        let sign = v < 0 ? "−" : (v > 0 ? "+" : "")
         // Show whole numbers without a trailing .0 for the small Charge magnitudes.
-        let body = rounded == rounded.rounded() ? "\(Int(rounded))" : String(format: "%.1f", rounded)
-        return "\(sign)\(body)\(suffix)"
+        let body = rounded == rounded.rounded() ? "\(Int(rounded))" : ForkText.oneDecimal(rounded) // fork
+        return "\(ForkText.sign(v, shown: body))\(body)\(suffix)" // fork
     }
 
     /// Whole-string key per variant (never a concatenated localized tail on an a11y label).
     private func curveAccessibilityLabel(_ r: DoseResponse) -> String {
-        r.priorDominated
-            ? String(localized: "Dose-response curve. Each extra \(card.unitNoun) lines up with about \(signed(r.perUnit, suffix: card.outcomeSuffix)) on \(card.outcomeName), typical patterns.")
-            : String(localized: "Dose-response curve. Each extra \(card.unitNoun) lines up with about \(signed(r.perUnit, suffix: card.outcomeSuffix)) on \(card.outcomeName), your own data.")
+        ForkText.doseCurveLabel(card.behavior, amount: signed(r.perUnit, suffix: card.outcomeSuffix), // fork
+                                typical: r.priorDominated)
     }
 }
 
@@ -499,7 +493,7 @@ final class InsightsHubViewModel: ObservableObject {
             case .recovery: return String(localized: "Charge")
             case .hrv:      return "HRV"
             case .sleep:    return String(localized: "Rest")
-            case .rhr:      return "RHR"
+            case .rhr:      return String(localized: "RHR", table: "Fork") // fork
             }
         }
         /// metricSeries key.
@@ -736,15 +730,15 @@ final class InsightsHubViewModel: ObservableObject {
                 }
             }
         }
-        /// The whole dose phrase for forecast copy (alcohol counts; caffeine keeps the bare bucket
-        /// number). Whole-string keys per variant, never a stitched "+ drinks" suffix.
+        /// The whole dose phrase for forecast copy (alcohol counts; caffeine names its time slot). Whole-string
+        /// keys per variant, never a stitched "+ drinks" suffix.
         func stepLabel(_ d: Int) -> String {
             switch behavior {
             case .alcohol:
                 return d >= DoseResponseEngine.maxCurveDose ? String(localized: "\(d)+ drinks")
                                                             : String(localized: "\(d) drinks")
             case .caffeine:
-                return "\(d)"
+                return doseChoiceLabel(d) // fork: the slot, not its bare index
             }
         }
     }
