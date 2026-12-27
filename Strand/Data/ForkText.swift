@@ -32,10 +32,7 @@ enum ForkText {
             return String(localized: "Sessions like this usually cost you about \(points) the next morning (n=\(c.n)).",
                           table: "Fork", bundle: bundle)
         }
-        if let days {
-            return String(localized: "Sessions like this usually lift about \(points) the next morning and take about \(days) to bounce back (n=\(c.n)).",
-                          table: "Fork", bundle: bundle)
-        }
+        // No recovery time for a lift: the next morning is already above the baseline.
         return String(localized: "Sessions like this usually lift about \(points) the next morning (n=\(c.n)).",
                       table: "Fork", bundle: bundle)
     }

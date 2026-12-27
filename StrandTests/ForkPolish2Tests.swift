@@ -48,8 +48,9 @@ final class ForkPolish2Tests: XCTestCase {
         }
         let b = try italian()
         XCTAssertEqual(ForkText.activityCost(cost(12, days: 4), bundle: b),
-                       "Sessioni come questa di solito ti costano circa 12 punti di Carica la mattina dopo, e servono circa 4 giorni per recuperare (n=9).")
-        XCTAssertEqual(ForkText.activityCost(cost(-1, days: nil), bundle: b),
+                       "Sessioni come questa di solito ti costano circa 12 punti di Carica la mattina dopo, con un recupero in circa 4 giorni (n=9).")
+        XCTAssertTrue(ForkText.activityCost(cost(12, days: 1), bundle: b).contains("in circa 1 giorno (n=9)"))
+        XCTAssertEqual(ForkText.activityCost(cost(-1, days: 1), bundle: b),
                        "Sessioni come questa di solito ti fanno guadagnare circa 1 punto di Carica la mattina dopo (n=9).")
         XCTAssertEqual(ForkText.activityCost(cost(0.2, days: nil), bundle: b),
                        "Sessioni come questa cambiano appena la Carica del giorno dopo (n=9).")
