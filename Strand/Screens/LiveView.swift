@@ -241,7 +241,7 @@ struct LiveView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     LiveHeaderStats(activeConnection: activeConnection, activeIsWhoop: activeIsWhoop,
-                                    deviceName: activeDeviceName)
+                                    deviceName: activeDeviceName, stacked: true) // fork: 2x2 on a phone
                 }
             }
         }
@@ -837,6 +837,8 @@ private struct LiveHeaderStats: View {
     /// Resolved by the parent (#2075), so the charge below can belong to the device being named.
     let activeIsWhoop: Bool
     let deviceName: String
+    var stacked = false // fork: two columns with whole words and names, instead of one row
+    @Environment(\.dynamicTypeSize) private var typeSize // fork
     /// #218: an Oura ring streams live HR WITHOUT a WHOOP bond, so `activeConnection` (which needs the bond)
     /// is false for it and the wear stat read "—" mid-stream. A live HR stream is itself the wear signal
     /// (Oura only emits PPG HR while worn). `streamingLiveHR` is Oura-only, so this never widens WHOOP.
@@ -866,24 +868,35 @@ private struct LiveHeaderStats: View {
 
     var body: some View {
         let _ = ForkBgBodies.note("LiveHeaderStats") // fork-perf: TEMP
-        HStack(spacing: 16) {
-            stat(String(localized: "Device"), deviceName)
-            stat(String(localized: "Battery"), batteryLabel)
-            stat(String(localized: "Worn"), liveLink ? (wornNow ? String(localized: "Yes") : String(localized: "No")) : "—")
-            stat(String(localized: "Last sync"), lastSyncLabel)
+        if stacked { // fork: one column once "SINCRONIZZAZIONE" no longer fits half a phone
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading),
+                                     count: typeSize > .xLarge ? 1 : 2),
+                      alignment: .leading, spacing: NoopMetrics.rowSpacing) { stats }
+        } else {
+            HStack(spacing: 16) { stats }
         }
     }
 
+    @ViewBuilder private var stats: some View { // fork: shared by both layouts above
+        stat(String(localized: "Device"), deviceName)
+        stat(String(localized: "Battery"), batteryLabel)
+        stat(String(localized: "Worn"), liveLink ? (wornNow ? String(localized: "Yes") : String(localized: "No")) : "—")
+        stat(String(localized: "Last sync"), lastSyncLabel)
+    }
+
     private func stat(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .trailing, spacing: 1) {
+        VStack(alignment: stacked ? .leading : .trailing, spacing: 1) { // fork
             Text(title.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
+                // fork: past accessibility3 the longest label is wider than the phone
+                .dynamicTypeSize(...(stacked ? DynamicTypeSize.accessibility3 : .accessibility5))
             Text(value)
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(StrandPalette.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(stacked ? nil : 1) // fork
+                .minimumScaleFactor(stacked ? 1 : 0.7) // fork
+                .fixedSize(horizontal: false, vertical: stacked) // fork
         }
     }
 

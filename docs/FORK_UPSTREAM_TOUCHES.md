@@ -784,3 +784,11 @@ idea is from OpenStrap; no code was copied.
 | `Strand/App/AppModel.swift` | the chosen reference is bound to the workout at start and cleared at end or discard |
 | `Strand/Screens/WorkoutSelectionScreen.swift` | "Reference run" row on live starts, when the switch is on |
 | `Strand/Screens/LiveWorkoutView.swift` | the ghost card under TIME, only with a chosen reference |
+
+## Session 17: iOS polish 5
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish5Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Screens/LiveView.swift` | header stats in two columns on a narrow screen (one at large text); whole words and device name |
