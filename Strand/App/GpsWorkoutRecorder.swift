@@ -501,9 +501,14 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
     private var pausedDurationMs: Int64 = 0
     // fork: the ghost run's live clock. A pause counts only once there is a first fix to measure from.
     private var pausedSinceFirstFixMs: Int64 = 0
+    private var ghostResumedAtMs: Int64 = 0
     var ghostClock: (seconds: Double, lastFixMs: Int64)? {
-        guard let first = routePoints.first, let last = routePoints.last else { return nil }
-        return (Double(last.tMs - first.tMs - pausedSinceFirstFixMs) / 1000, last.tMs)
+        // No reading between Resume and the next fix: the last one predates the pause just subtracted.
+        guard let first = routePoints.first, let last = routePoints.last, last.tMs >= ghostResumedAtMs
+        else { return nil }
+        // CoreLocation may hand out a cached first fix from before the start.
+        let from = max(first.tMs, startMs)
+        return (Double(max(0, last.tMs - from - pausedSinceFirstFixMs)) / 1000, last.tMs)
     }
     var locationDenied: Bool { [.denied, .restricted].contains(manager.authorizationStatus) }
 
@@ -548,6 +553,7 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
         pausedAtMs = nil
         pausedDurationMs = 0
         pausedSinceFirstFixMs = 0 // fork
+        ghostResumedAtMs = 0 // fork
         distanceM = 0
         paceSecPerKm = nil
         pointCount = 0
@@ -618,7 +624,8 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
     func resume() {
         guard startMs > 0 else { return }
         if let pausedAtMs {
-            let paused = Int64(Date().timeIntervalSince1970 * 1000) - pausedAtMs
+            ghostResumedAtMs = Int64(Date().timeIntervalSince1970 * 1000) // fork
+            let paused = ghostResumedAtMs - pausedAtMs
             pausedDurationMs += paused
             if !routePoints.isEmpty { pausedSinceFirstFixMs += paused } // fork
             self.pausedAtMs = nil

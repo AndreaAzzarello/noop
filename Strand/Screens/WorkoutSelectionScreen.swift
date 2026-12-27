@@ -107,8 +107,8 @@ struct WorkoutSelectionScreen: View {
                 }
             }
         }
-        // fork: every opening starts with no reference run.
-        .onAppear { if showsGhost { ForkGhost.pending = nil } }
+        // fork: a choice not used by a start ends with this screen. `select` starts the workout before dismissing.
+        .onDisappear { if showsGhost { ForkGhost.pending = nil } }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 640)
         #endif

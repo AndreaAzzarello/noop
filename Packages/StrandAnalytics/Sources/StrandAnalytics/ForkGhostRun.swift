@@ -11,9 +11,11 @@ public struct ForkGhostRun: Codable, Equatable, Sendable {
 
     public var totalMeters: Double { meters.last ?? 0 }
 
-    public init?(cumulativeMeters: [Double], timesMs: [Int64], pauseSeconds: Double = 0) {
+    /// `endMs` is when the workout ended: a pause taken after the last fix belongs to that tail, not to a stop.
+    public init?(cumulativeMeters: [Double], timesMs: [Int64], pauseSeconds: Double = 0, endMs: Int64? = nil) {
         guard cumulativeMeters.count == timesMs.count, timesMs.count >= 2 else { return nil }
         var gaps = zip(timesMs.dropFirst(), timesMs).map { Double($0 - $1) / 1000 }
+        if let endMs { gaps.append(Double(max(0, endMs - timesMs[timesMs.count - 1])) / 1000) }
         // shortcut: pause spans aren't stored, so the workout's total pause comes out of its longest gaps (over
         // 10 s); store the spans if a run with long stops compares badly.
         var pause = pauseSeconds
@@ -24,7 +26,7 @@ public struct ForkGhostRun: Codable, Equatable, Sendable {
             pause -= cut
         }
         meters = cumulativeMeters
-        seconds = gaps.reduce(into: [0.0]) { $0.append($0[$0.count - 1] + $1) }
+        seconds = gaps.prefix(timesMs.count - 1).reduce(into: [0.0]) { $0.append($0[$0.count - 1] + $1) }
     }
 
     /// Seconds the reference took to reach `distance`, interpolated; nil past its end.

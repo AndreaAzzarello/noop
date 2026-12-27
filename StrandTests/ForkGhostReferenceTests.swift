@@ -40,6 +40,41 @@ final class ForkGhostReferenceTests: XCTestCase {
         }
     }
 
+    func testACachedFixFromBeforeTheStartCountsFromTheStartOnBothSides() throws {
+        var points = track(30)
+        points[0].tMs = t0 - 60_000
+        let reference = try XCTUnwrap(ForkGhost.profile(points, thin: false, pauseSeconds: 0, startMs: t0))
+        let recorder = GpsWorkoutRecorder()
+        recorder.start(startMs: t0)
+        defer { recorder.stop() }
+        recorder.locationManager(CLLocationManager(), didUpdateLocations: points.map(location))
+        let clock = try XCTUnwrap(recorder.ghostClock)
+        XCTAssertEqual(clock.seconds, 29 * 4, accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(reference.delta(liveSeconds: clock.seconds, atMeters: recorder.distanceM)),
+                       0, accuracy: 1e-6)
+    }
+
+    /// Pause and Resume read the wall clock, so the fixes are built around now.
+    func testAPauseShowsNoFigureUntilTheNextFixAndIsNotRunningTime() throws {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        func fix(_ i: Int, _ tMs: Int64) -> CLLocation {
+            location(WorkoutRoutePoint(lat: 45 + Double(i) * 0.0001, lon: 9, accuracyM: 8, tMs: tMs))
+        }
+        let recorder = GpsWorkoutRecorder()
+        recorder.start(startMs: now - 100_000)
+        defer { recorder.stop() }
+        recorder.locationManager(CLLocationManager(), didUpdateLocations: [fix(0, now - 90_000), fix(1, now - 60_000)])
+        XCTAssertEqual(try XCTUnwrap(recorder.ghostClock).seconds, 30, accuracy: 1e-6)
+
+        recorder.pause()
+        Thread.sleep(forTimeInterval: 1.5)
+        recorder.resume()
+        XCTAssertNil(recorder.ghostClock)
+
+        recorder.locationManager(CLLocationManager(), didUpdateLocations: [fix(2, now + 10_000)])
+        XCTAssertEqual(try XCTUnwrap(recorder.ghostClock).seconds, 100 - 1.5, accuracy: 0.4)
+    }
+
     func testDenseWatchPointsAreSpacedLikeThePhoneTrack() throws {
         // About 1.1 m between points: the Watch logs one a second.
         let dense = track(400, stepDegrees: 0.00001, stepMs: 400)

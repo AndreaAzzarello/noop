@@ -28,6 +28,13 @@ final class ForkGhostRunTests: XCTestCase {
         XCTAssertEqual(run(times: [0, 30, 660, 690]).seconds, [0, 30, 660, 690])
     }
 
+    func testAPauseBeforeEndComesOutOfTheTailNotOutOfAStop() {
+        // A 90 s wait at a light, then paused at the finish for 10 minutes before End.
+        let run = ForkGhostRun(cumulativeMeters: [0, 100, 200, 300], timesMs: [0, 30_000, 120_000, 150_000],
+                               pauseSeconds: 600, endMs: 750_000)!
+        XCTAssertEqual(run.seconds, [0, 30, 120, 150])
+    }
+
     func testAPauseWithNoGapToHoldItIsNotTakenFromRunningTime() {
         XCTAssertEqual(run(times: [0, 8, 16, 24], pause: 120).seconds, [0, 8, 16, 24])
     }

@@ -46,7 +46,10 @@ enum ForkGhost {
 
     /// Distance over time, measured as the live recorder measures it: its `TrackFilter`, then Haversine legs.
     /// `thin` adds its 5 m distance filter, for tracks denser than the phone's (the Watch's).
-    static func profile(_ points: [WorkoutRoutePoint], thin: Bool, pauseSeconds: Double) -> ForkGhostRun? {
+    /// `startMs` and `endMs` are the workout's window: a cached fix from before the start counts from the start,
+    /// as on the live side.
+    static func profile(_ points: [WorkoutRoutePoint], thin: Bool, pauseSeconds: Double,
+                        startMs: Int64 = 0, endMs: Int64? = nil) -> ForkGhostRun? {
         var kept: [WorkoutRoutePoint] = []
         var meters: [Double] = []
         for point in ForkRouteAnalysis.clean(points) {
@@ -60,7 +63,8 @@ enum ForkGhost {
             kept.append(point)
             meters.append(total + leg)
         }
-        return ForkGhostRun(cumulativeMeters: meters, timesMs: kept.map(\.tMs), pauseSeconds: pauseSeconds)
+        return ForkGhostRun(cumulativeMeters: meters, timesMs: kept.map { max($0.tMs, startMs) },
+                            pauseSeconds: pauseSeconds, endMs: endMs)
     }
 
     static func reference(for candidate: Candidate, defaults: UserDefaults = .standard) -> Reference? {
@@ -68,7 +72,8 @@ enum ForkGhost {
         var points = RoutePointStore.load(for: candidate.pointsKey, from: defaults) ?? []
         if candidate.clip { points = ForkRouteAnalysis.clip(points, startTs: row.startTs, endTs: row.endTs) }
         let pause = row.durationS.map { max(0, Double(row.endTs - row.startTs) - $0) } ?? 0
-        return profile(points, thin: !candidate.isPhoneTrack, pauseSeconds: pause)
+        return profile(points, thin: !candidate.isPhoneTrack, pauseSeconds: pause,
+                       startMs: Int64(row.startTs) * 1000, endMs: Int64(row.endTs) * 1000)
             .map { Reference(refStartTs: row.startTs, run: $0) }
     }
 
