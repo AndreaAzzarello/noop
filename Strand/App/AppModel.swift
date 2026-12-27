@@ -894,6 +894,7 @@ final class AppModel: ObservableObject {
         let resolved = name.isEmpty ? WorkoutCatalog.defaultSportName : name
         let started = Date()
         activeWorkout = ActiveWorkout(start: started, sport: resolved)
+        ForkGhost.bind(workoutStartSec: Int(started.timeIntervalSince1970), sport: resolved) // fork: ghost run
         // #524: arm GPS route recording for a distance-type sport (run / ride / walk / hike), mirroring
         // Android, which defaults GPS on for `isDistanceSport`. Manual-first / opt-in: only these sports
         // record a route, and the recorder still captures nothing unless the user grants When-In-Use
@@ -1019,6 +1020,7 @@ final class AppModel: ObservableObject {
         if activeWorkoutIsGps { gpsRecorder.stop() }
         activeWorkoutIsGps = false
         ActiveWorkoutPersistence.clear()
+        ForkGhost.clear() // fork: ghost run
         lastWorkout = nil
     }
 
@@ -1045,6 +1047,7 @@ final class AppModel: ObservableObject {
         // Drop the durable snapshot the instant the session ends , whether it saves below or is discarded
         // as too-short , so a relaunch never rehydrates an already-finished session (#529).
         ActiveWorkoutPersistence.clear()
+        ForkGhost.clear() // fork: ghost run
         // #524: finalize the GPS route. Stop the recorder and take its captured route , it kept
         // accumulating from CoreLocation independently of the HR window. `capturedRoute()` is nil unless
         // ≥2 points actually landed (honest: no route, no distance, when nothing was captured , e.g. a

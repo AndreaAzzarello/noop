@@ -769,3 +769,18 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 2 | `StrandDesign/Components.swift`, `Strand/Screens/InsightsView.swift` | opt-in `reservedCaption` on `StatTile` (default nil): activity cost tiles reserve each other's caption height |
 | 3 | none | fork only: "bevande" instead of "drink" on the dose-response card |
 | 4 | `Strand/Screens/MetricExplorerView.swift` | loading line without an article (`ForkText.loading`) |
+
+## Session 16: ghost run
+
+Live comparison with an earlier run at the same distance (iPhone GPS only, off by default). Fork-only files (no
+merge conflict possible): `Packages/StrandAnalytics/Sources/StrandAnalytics/ForkGhostRun.swift` (+ tests),
+`Strand/Data/ForkGhostReference.swift` (+ `StrandTests/ForkGhostReferenceTests.swift`),
+`Strand/Screens/ForkGhostRunViews.swift`. Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`. The
+idea is from OpenStrap; no code was copied.
+
+| Upstream file | Reason |
+|---|---|
+| `Strand/App/GpsWorkoutRecorder.swift` | `ghostClock` (first to last accepted fix, pauses out) and `locationDenied` |
+| `Strand/App/AppModel.swift` | the chosen reference is bound to the workout at start and cleared at end or discard |
+| `Strand/Screens/WorkoutSelectionScreen.swift` | "Reference run" row on live starts, when the switch is on |
+| `Strand/Screens/LiveWorkoutView.swift` | the ghost card under TIME, only with a chosen reference |

@@ -48,6 +48,7 @@ struct LiveWorkoutView: View {
                 let cards: [AnyView] = [
                     AnyView(header),
                     AnyView(timeBlock),
+                ] + ghostCards + [ // fork: ghost run, right under TIME
                     AnyView(heartRateBlock),
                     AnyView(effortGauge),
                     AnyView(zoneSection),
@@ -126,6 +127,14 @@ struct LiveWorkoutView: View {
             }
             Button("Cancel", role: .cancel) { }
         }
+    }
+
+    /// fork: the ghost run card, only when a reference was chosen for this workout; otherwise nothing.
+    private var ghostCards: [AnyView] {
+        guard let workout = model.activeWorkout,
+              let ghost = ForkGhost.reference(workoutStartSec: Int(workout.start.timeIntervalSince1970))
+        else { return [] }
+        return [AnyView(ForkGhostCard(recorder: model.gpsRecorder, reference: ghost, paused: workout.isPaused))]
     }
 
     private var header: some View {

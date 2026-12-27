@@ -14,6 +14,7 @@ struct StartWorkoutSheet: View {
     private let heading: String
     private let explainer: String
     private let actionVerb: String
+    private let isLiveStart: Bool // fork: not the merge-name reuse
 
     init(title: String? = nil, subtitle: String? = nil, actionVerb: String? = nil,
          onStart: @escaping (_ sport: String) -> Void) {
@@ -22,11 +23,12 @@ struct StartWorkoutSheet: View {
         self.explainer = subtitle
             ?? String(localized: "Pick an activity to begin recording heart rate, effort, peak, and average.")
         self.actionVerb = actionVerb ?? String(localized: "Start")
+        self.isLiveStart = title == nil // fork
     }
 
     var body: some View {
         WorkoutSelectionScreen(heading: heading, explainer: explainer, actionVerb: actionVerb,
-                               onStart: onStart)
+                               onStart: onStart, showsGhost: isLiveStart) // fork
     }
 }
 
@@ -37,6 +39,8 @@ struct WorkoutSelectionScreen: View {
     let explainer: String
     let actionVerb: String
     let onStart: (_ sport: String) -> Void
+    var showsGhost = false // fork: ghost run
+    @AppStorage(ForkGhost.enabledKey) private var ghostEnabled = false // fork
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -56,6 +60,8 @@ struct WorkoutSelectionScreen: View {
                     headerCopy
                     WorkoutSearchField(query: $query, isFocused: $searchFocused)
                         .padding(.top, NoopMetrics.space1)
+
+                    if showsGhost && ghostEnabled { ForkGhostPickerRow() } // fork: ghost run
 
                     if showRecent {
                         recentSection
@@ -101,6 +107,8 @@ struct WorkoutSelectionScreen: View {
                 }
             }
         }
+        // fork: a choice not used by a start ends with this screen. `select` starts the workout before dismissing.
+        .onDisappear { if showsGhost { ForkGhost.pending = nil } }
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 640)
         #endif
