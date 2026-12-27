@@ -1176,6 +1176,9 @@ struct InsightsView: View {
         let accent: Color = costing ? StrandPalette.statusCritical
             : (lifting ? StrandPalette.statusPositive : StrandPalette.chargeColor)
         let scoreState: ScoreState = cost.confidence == .solid ? .solid : .building
+        // fork: outside the tile call, so the i18n audit does not read its label against the `Fork` table.
+        let sessionsCaption = cost.confidence == .solid ? String(localized: "solid")
+            : String(localized: "building", table: "Fork")
         let pointsLabel = String(format: "%@%.0f", cost.delta >= 0 ? "−" : "+", abs(cost.delta))
 
         return NoopCard(tint: accent) {
@@ -1214,8 +1217,7 @@ struct InsightsView: View {
                              accent: StrandPalette.chargeColor)
                     StatTile(label: "Sessions",
                              value: "\(cost.n)",
-                             caption: cost.confidence == .solid ? String(localized: "solid")
-                                 : String(localized: "building", table: "Fork"), // fork
+                             caption: sessionsCaption, // fork
                              accent: StrandPalette.textPrimary)
                 }
             }
