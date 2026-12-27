@@ -1104,12 +1104,13 @@ private struct LivePhysiology: View {
     /// (regardless of the passed accent) so an idle tile reads as a muted empty state rather than a
     /// broken live readout. The callers pass a word ("Offline") instead of a bare em-dash in that case.
     private func proofMetric(_ label: String, _ value: String, _ tint: Color, offline: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        // fork: a zero-width space lets a code wrap after "_", not mid-word. Shown text only.
+        let shown = value.replacingOccurrences(of: "_", with: "_\u{200B}")
+        return VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
-            // fork: a zero-width space lets a code wrap after "_", not mid-word. Shown text only.
-            Text(value.replacingOccurrences(of: "_", with: "_\u{200B}"))
+            Text(shown)
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(offline ? StrandPalette.textTertiary : tint)
                 #if os(macOS) // fork: the macOS tiles stay one row
