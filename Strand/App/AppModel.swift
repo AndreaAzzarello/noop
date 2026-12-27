@@ -1187,10 +1187,12 @@ final class AppModel: ObservableObject {
         // this once or twice, its intervals entered `rrBuf` as often, and the detector's slow baseline
         // advanced on every call rather than every packet.
         guard stressPackets.isNew(live.rrSeq) else { return }
-        let fresh = live.rr.filter { $0 > 300 && $0 < 2000 }   // plausible R-R (30–200 bpm)
-        guard !fresh.isEmpty else { return }
+        // fork: every interval is buffered and the detector filters, so it sees where a beat was dropped.
+        // A packet with no plausible beat still evaluates nothing.
+        let fresh = live.rr
         rrBuf.append(contentsOf: fresh)
         if rrBuf.count > 120 { rrBuf.removeFirst(rrBuf.count - 120) }
+        guard fresh.contains(where: { $0 > 300 && $0 < 2000 }) else { return }
 
         // Inert unless the master toggle is on; the engine owns every gate (auto-nudge, exercise gate,
         // quiet hours, rate limit, edge).

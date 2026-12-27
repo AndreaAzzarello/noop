@@ -139,4 +139,22 @@ final class LiveConsoleReadoutTests: XCTestCase {
         XCTAssertNil(LiveConsoleReadout.rollingRMSSD(Array(rr.prefix(7))))
         XCTAssertNotNil(LiveConsoleReadout.rollingRMSSD(rr))
     }
+
+    // MARK: - Breathe (fork)
+
+    /// Two levels around the artifacts: every real step is 5 ms, the splice across them is 100 ms.
+    func testBreatheWindowSkipsTheDifferenceAcrossDroppedBeats() throws {
+        let before = [850, 855, 850, 845, 850, 855, 850, 845, 850, 855]
+        let after = [750, 755, 750, 745, 750, 755, 750, 745, 750, 755]
+        let rr = before + [556, 1701, 556] + after
+        XCTAssertEqual(try XCTUnwrap(LiveConsoleReadout.rollingRMSSD(rr, window: 30)), 5, accuracy: 1e-9)
+        XCTAssertNil(LiveConsoleReadout.rollingRMSSD([556, 1701, 556, 751, 751], window: 30))
+    }
+
+    func testBreatheOutcomeNeedsEnoughReadings() {
+        XCTAssertNil(LiveConsoleReadout.breatheOutcomePercent(baseline: 40, sum: 40, count: 1))
+        XCTAssertNil(LiveConsoleReadout.breatheOutcomePercent(baseline: 40, sum: 44 * 19, count: 19))
+        XCTAssertNil(LiveConsoleReadout.breatheOutcomePercent(baseline: nil, sum: 44 * 20, count: 20))
+        XCTAssertEqual(LiveConsoleReadout.breatheOutcomePercent(baseline: 40, sum: 44 * 20, count: 20), 10)
+    }
 }

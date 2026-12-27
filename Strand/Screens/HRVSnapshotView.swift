@@ -54,8 +54,8 @@ struct HRVSnapshotView: View {
     /// ingest cutoff, and the finish deadline. Nil outside a capture.
     @State private var captureStart: ContinuousClock.Instant? = nil
 
-    /// Live RMSSD over the beats gathered so far (a running indicator while capturing; the final
-    /// figure comes from the cleaned `HRVAnalyzer.analyze`).
+    /// Live RMSSD over the beats gathered so far (a running indicator while capturing), under the
+    /// same filter and gates as the final figure.
     @State private var runningRMSSD: Double? = nil
 
     /// The completed analysis (nil until `.done`).
@@ -209,7 +209,7 @@ struct HRVSnapshotView: View {
         case .idle:
             return "—"
         case .capturing:
-            return runningRMSSD.map { String(format: "%.0f", $0) } ?? "…"
+            return runningRMSSD.map { String(format: "%.0f", $0) } ?? "—" // fork: no figure yet
         case .done:
             return result?.rmssd.map { String(format: "%.0f", $0) } ?? "—"
         }
@@ -464,7 +464,16 @@ struct HRVSnapshotView: View {
         guard phase == .capturing, !rr.isEmpty,
               let ms = captureElapsedMs(), Self.captureWindowOpen(elapsedMs: ms) else { return }
         captureBuffer.append(contentsOf: rr)
-        runningRMSSD = HRVAnalyzer.rmssdRaw(captureBuffer.map(Double.init))
+        runningRMSSD = Self.provisionalRMSSD(captureBuffer, elapsedMs: ms) // fork
+    }
+
+    // fork: the running figure passes the same gates as `finish()`.
+    static func provisionalRMSSD(_ intervals: [Int], elapsedMs: Int) -> Double? {
+        let raw = intervals.map(Double.init)
+        guard !HRVAnalyzer.spotCaptureOverCounted(beatTimeMs: raw.reduce(0, +),
+                                                  captureMs: Double(elapsedMs)) else { return nil }
+        return HRVAnalyzer.analyze(rawRR: raw,
+                                   maxRejectedFraction: HRVAnalyzer.defaultSpotMaxRejectedFraction).rmssd
     }
 
     // MARK: - Save

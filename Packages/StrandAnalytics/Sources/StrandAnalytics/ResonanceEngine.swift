@@ -135,7 +135,8 @@ public enum ResonanceEngine {
 
         // Clean R-R (range + Malik) for both the RMSSD and the swing, so ectopic beats can't fabricate
         // an RSA swing. Cleaning operates on the rrMs values; we keep ts alongside for cycle bucketing.
-        let cleanMs = HRVAnalyzer.cleanRR(steady.map { Double($0.rrMs) })
+        let clean = HRVAnalyzer.cleanRRGapAware(steady.map { Double($0.rrMs) }) // fork
+        let cleanMs = clean.nn
         guard cleanMs.count >= minBeatsPerPace else {
             return PaceScore(bpm: sample.bpm, rsaAmplitude: nil, rmssd: nil,
                              cleanBeats: cleanMs.count, scoredCycles: 0)
@@ -144,7 +145,7 @@ public enum ResonanceEngine {
         // Re-pair the cleaned values back to timestamps by matching them in order against `steady`
         // (cleaning preserves order and only drops beats), so each surviving beat keeps its ts.
         let cleanBeats = repairTimestamps(steady: steady, cleanMs: cleanMs)
-        let rmssd = HRVAnalyzer.rmssdRaw(cleanMs)
+        let rmssd = HRVAnalyzer.rmssdGapAware(clean.nn, clean.contiguous) // fork: no splices
 
         // Bucket clean beats into paced breath cycles relative to windowStart; per cycle, take the
         // peak-to-trough swing of instantaneous HR (60000/RR).

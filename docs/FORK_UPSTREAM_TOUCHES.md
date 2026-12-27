@@ -805,3 +805,13 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 1 | `Strand/BLE/LiveState.swift`, `Strand/Screens/LiveView.swift`, `StrandTests/LiveConsoleReadoutTests.swift` | the two live RMSSD readouts share one cleaned, gap-aware figure; "—" under 8 clean beats |
 | 2 | `Strand/Screens/LiveView.swift` | Signal Trust titles on their own row and whole; the column floor follows text size; equal tile heights in a row |
 | 3 | `Strand/Screens/LiveView.swift` | "Encrypted" on the Connection tile read from the `Fork` table ("Cifrata") |
+
+## Session 19: R-R artifacts
+
+Upstream hooks are marked `// fork`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Screens/BreathingView.swift`, `Strand/BLE/LiveState.swift`, `StrandTests/LiveConsoleReadoutTests.swift` | Breathe shares the cleaned, gap-aware RMSSD; "—" on too few beats; no outcome under 20 readings |
+| 2 | `Strand/Screens/HRVSnapshotView.swift`, `StrandTests/HRVSnapshotViewTests.swift` | the running figure of the 60 s reading passes the final filter and gates; "—" until then |
+| 3 | `Packages/StrandAnalytics` (`StressOnsetDetector`, `ResonanceEngine` and their tests), `Strand/App/AppModel.swift`, `Strand/Screens/BiofeedbackController.swift` | stress check-in and resonance RMSSD skip differences across dropped beats; callers pass every interval; thresholds unchanged |
