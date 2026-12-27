@@ -642,9 +642,8 @@ struct CompareView: View {
         guard abs(p.r) >= 0.3 else {
             return String(localized: "\(head) No clear relationship. They move largely independently.")
         }
-        let aT = p.a.metric.title.lowercased()
-        let bT = p.b.metric.title.lowercased()
-        return ForkText.pairLink(head: head, aT, bT, r: p.r) // fork: whole phrases, so gender agrees
+        // fork: whole phrases, so gender agrees; titles as written, so "HRV" and "FC" survive
+        return ForkText.pairLink(head: head, p.a.metric.title, p.b.metric.title, r: p.r)
     }
 
     private func signedR(_ r: Double) -> String {

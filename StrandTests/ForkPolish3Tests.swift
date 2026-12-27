@@ -59,6 +59,19 @@ final class ForkPolish3Tests: XCTestCase {
         XCTAssertTrue(ForkCoachLanguage.systemPrompt("base", language: "it").contains("\"9,9 ore\""))
     }
 
+    func testExploreStringsAreItalianForDisplayOnly() throws {
+        let b = try italian()
+        XCTAssertEqual(ForkText.unit("yrs", shown: "34", bundle: b), "anni")
+        XCTAssertEqual(ForkText.unit("yrs", shown: "1", bundle: b), "anno")
+        XCTAssertEqual(ForkText.unit("steps", bundle: b), "passi")
+        XCTAssertEqual(ForkText.unit("bpm", bundle: b), "bpm")
+        XCTAssertEqual(try it("Heart"), "Cuore")
+        XCTAssertEqual(try it("HR Zones 1-3"), "Zone FC 1-3")
+        let age = try XCTUnwrap(MetricCatalog.metric(key: "fitness_age", source: "my-whoop"))
+        XCTAssertEqual(age.unit, "yrs")
+        XCTAssertEqual(age.category, "Heart")
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")

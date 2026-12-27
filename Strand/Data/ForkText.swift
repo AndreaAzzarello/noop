@@ -22,6 +22,16 @@ enum ForkText {
         return delta >= 0 ? "+" : "−"
     }
 
+    /// A catalog unit for DISPLAY: the stored "yrs" and "steps" stay the identifiers the formatters switch on.
+    static func unit(_ stored: String, shown: String = "", bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch stored {
+        case "yrs": return shown == "1" ? t("yr") : t("yrs")
+        case "steps": return shown == "1" ? t("step") : t("steps")
+        default: return stored
+        }
+    }
+
     /// `ActivityCost.sentence()` in the app language. The package's English one stays for the Coach context.
     static func activityCost(_ c: ActivityCost, bundle: Bundle = .main) -> String {
         if abs(c.delta) < ActivityCostEngine.barelyMovesPoints {

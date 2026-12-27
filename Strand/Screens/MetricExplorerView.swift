@@ -1005,7 +1005,7 @@ struct MetricDetailView: View {
                     }
                 } else if !loaded {
                     rangeBar(effectiveRange: effRange, windowed: win, windowFellBack: fellBack)
-                    ComingSoon(what: "Reading your \(metric.title.lowercased())…")
+                    ComingSoon(what: "Reading your \(metric.title)…") // fork: lowercasing broke "FC"
                 } else {
                     // Scenic hero: the metric's current value as a layered ring gauge (0–100
                     // scores) or a big SF-Rounded headline, floated over the domain's starfield,
@@ -1809,7 +1809,7 @@ struct MetricDetailView: View {
                     StatePill("Scanning the catalog…", tone: .accent, pulsing: true)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 } else if rows.isEmpty {
-                    Text("Nothing in the catalog moves clearly with \(metric.title.lowercased()) over this window. Widen the range to surface relationships.")
+                    Text("Nothing in the catalog moves clearly with \(metric.title) over this window. Widen the range to surface relationships.") // fork
                         .font(StrandFont.subhead)
                         .foregroundStyle(StrandPalette.textTertiary)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)

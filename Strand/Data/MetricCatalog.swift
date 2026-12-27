@@ -44,7 +44,7 @@ struct MetricDescriptor: Identifiable, Hashable {
 
     func format(_ v: Double) -> String {
         let n = decimals == 0 ? String(Int(v.rounded())) : String(format: "%.\(decimals)f", v)
-        return unit.isEmpty ? n : "\(n) \(unit)"
+        return unit.isEmpty ? n : "\(n) \(ForkText.unit(unit, shown: n))" // fork
     }
 
     /// Effort-aware plain format (#268): the Effort metric's stored 0–100 value is shown on the selected
@@ -100,7 +100,7 @@ struct MetricDescriptor: Identifiable, Hashable {
         switch unit {
         case "kg":  return UnitFormatter.massUnit(system)
         case "°C":  return UnitFormatter.temperatureUnit(temperature)
-        default:    return isEffort ? displayUnit(effortScale: effortScale) : unit
+        default:    return isEffort ? displayUnit(effortScale: effortScale) : ForkText.unit(unit) // fork
         }
     }
 
@@ -169,8 +169,8 @@ enum MetricCatalog {
         // real "steps" above — labelled "(estimated)" so it's never mistaken for a measured count.
         d("steps_est", String(localized: "Steps (estimated)"), "Effort", "steps", "my-whoop", "figure.walk.motion", 0, true,
           String(localized: "Estimated from your WHOOP's motion, calibrated to your phone. Not a measured step count.")),
-        d("hr_zones13_min", String(localized: "HR Zones 1-3"), "Effort", "min", "my-whoop", "heart", 0, nil),
-        d("hr_zones45_min", String(localized: "HR Zones 4-5"), "Effort", "min", "my-whoop", "heart.fill", 0, nil),
+        d("hr_zones13_min", String(localized: "HR Zones 1-3", table: "Fork"), "Effort", "min", "my-whoop", "heart", 0, nil), // fork
+        d("hr_zones45_min", String(localized: "HR Zones 4-5", table: "Fork"), "Effort", "min", "my-whoop", "heart.fill", 0, nil), // fork
         d("hr_zones_all_min", String(localized: "HR Zones (All)"), "Effort", "min", "my-whoop", "heart.text.square", 0, nil),
         d("strength_min", String(localized: "Strength Activity Time"), "Effort", "min", "my-whoop", "dumbbell", 0, nil),
         d("active_kcal", String(localized: "Active Energy"), "Effort", "kcal", "apple-health", "flame.fill", 0, nil),
@@ -250,7 +250,7 @@ enum MetricCatalog {
     /// function's output back into matching logic. Unknown values pass through untranslated.
     static func categoryDisplayName(_ category: String) -> String {
         switch category {
-        case "Heart":     return String(localized: "Heart")
+        case "Heart":     return String(localized: "Heart", table: "Fork") // fork
         case "Charge":    return String(localized: "Charge")
         case "Rest":      return String(localized: "Rest")
         case "Effort":    return String(localized: "Effort")
