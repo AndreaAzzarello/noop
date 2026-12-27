@@ -84,6 +84,13 @@ final class ForkPolish2Tests: XCTestCase {
                        "Nei giorni in cui hai registrato «Hai bevuto alcol?», il valore di Carica è stato più basso: −12% (media 61 contro 69, n=14 contro 49). Si nota la mattina dopo.")
     }
 
+    func testCompareSentencesAgreeInGender() throws {
+        let b = try italian()
+        let link = ForkText.pairLink(head: "H.", "peso", "carica", r: -0.4, bundle: b)
+        XCTAssertEqual(link, "H. Quando peso sale, carica tende a scendere: una relazione negativa moderata.")
+        XCTAssertTrue(ForkText.pairHead("A", "B", r: 0.8, n: 20, bundle: b).contains("(relazione positiva molto forte)"))
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))

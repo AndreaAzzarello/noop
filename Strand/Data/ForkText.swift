@@ -102,6 +102,25 @@ enum ForkText {
             + String(localized: "Seen \(when).", table: "Fork", bundle: bundle)
     }
 
+    static func signed(_ r: Double) -> String {
+        (r >= 0 ? "+" : "−") + String(format: "%.2f", locale: AppLanguage.activeLocale, abs(r))
+    }
+
+    /// Compare: the line naming a pair's correlation.
+    static func pairHead(_ a: String, _ b: String, r: Double, n: Int, bundle: Bundle = .main) -> String {
+        let value = signed(r), phrase = relationshipPhrase(r, bundle: bundle)
+        return String(localized: "\(a) ↔ \(b): r = \(value) (\(phrase)) over \(n) shared days.",
+                      table: "Fork", bundle: bundle)
+    }
+
+    /// Compare: the conclusion under the head, for |r| of at least 0.3.
+    static func pairLink(head: String, _ a: String, _ b: String, r: Double, bundle: Bundle = .main) -> String {
+        let phrase = relationshipPhrase(r, bundle: bundle)
+        return r < 0
+            ? String(localized: "\(head) When \(a) rises, \(b) tends to fall: a \(phrase).", table: "Fork", bundle: bundle)
+            : String(localized: "\(head) When \(a) rises, \(b) tends to rise: a \(phrase).", table: "Fork", bundle: bundle)
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

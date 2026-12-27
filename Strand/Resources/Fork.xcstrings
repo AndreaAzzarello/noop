@@ -5988,7 +5988,11 @@
     "same day" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "lo stesso giorno" } } } },
     "next morning" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "la mattina dopo" } } } },
     "%lld mornings later" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%lld mattine dopo" } } } },
-    "Seen %@." : { "comment" : "Behaviour effect: when it shows (same day, next morning).", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Si nota %@." } } } }
+    "Seen %@." : { "comment" : "Behaviour effect: when it shows (same day, next morning).", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Si nota %@." } } } },
+    "%lld overlapping days · %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld giorni sovrapposti · %2$@" } } } },
+    "%@ ↔ %@: r = %@ (%@) over %lld shared days." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ ↔ %2$@: r = %3$@ (%4$@) su %5$lld giorni in comune." } } } },
+    "%@ When %@ rises, %@ tends to fall: a %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ Quando %2$@ sale, %3$@ tende a scendere: una %4$@." } } } },
+    "%@ When %@ rises, %@ tends to rise: a %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ Quando %2$@ sale, %3$@ tende a salire: una %4$@." } } } }
   },
   "version" : "1.0"
 }
