@@ -232,20 +232,28 @@ struct LiveView: View {
                                     deviceName: activeDeviceName)
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        connectionPill
-                        if showsModeBadge {
-                            SourceBadge(connectionModeBadge, tint: connectionModeColor)
+                    ViewThatFits(in: .horizontal) { // fork: the Italian pill and badge don't fit one phone row
+                        HStack(spacing: 12) {
+                            connectionBadges
+                            Spacer(minLength: 0)
                         }
-                        if live.backfilling {
-                            SourceBadge("SYNCING \(live.syncChunksThisSession)", tint: StrandPalette.metricCyan)
-                        }
-                        Spacer(minLength: 0)
+                        VStack(alignment: .leading, spacing: 8) { connectionBadges }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     LiveHeaderStats(activeConnection: activeConnection, activeIsWhoop: activeIsWhoop,
                                     deviceName: activeDeviceName)
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var connectionBadges: some View { // fork: shared by both layouts above
+        connectionPill
+        if showsModeBadge {
+            SourceBadge(connectionModeBadge, tint: connectionModeColor)
+        }
+        if live.backfilling {
+            SourceBadge("SYNCING \(live.syncChunksThisSession)", tint: StrandPalette.metricCyan)
         }
     }
 
@@ -278,7 +286,7 @@ struct LiveView: View {
         // over the unbonded standard profile (#69): green "Bonded · streaming" only when encryptedBond,
         // amber "Live HR (not fully paired)" otherwise. The pairingHintBanner below gives the how-to.
         let (label, color): (String, Color) =
-            (activeConnection && live.encryptedBond) ? (String(localized: "Bonded · streaming"), StrandPalette.accent)
+            (activeConnection && live.encryptedBond) ? (String(localized: "Bonded · streaming", table: "Fork"), StrandPalette.accent) // fork
             : activeConnection ? (String(localized: "Live HR (not fully paired)"), StrandPalette.statusWarning)
             : ringStreaming ? (String(localized: "Streaming"), StrandPalette.accent)
             : live.connected ? (String(localized: "Connected"), StrandPalette.statusWarning)

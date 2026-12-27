@@ -6017,6 +6017,7 @@
     "In your data so far, this doesn't move your HRV the way it typically does." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nei tuoi dati finora, questo non incide sulla tua HRV come succede di solito." } } } },
     "FULL BOND" : { "comment" : "Live connection badge, shown in capitals.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Abbinamento completo" } } } },
     "Loading data: %@…" : { "comment" : "Explore loading state; %@ is a metric name.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Caricamento dati: %@…" } } } },
+    "Bonded · streaming" : { "comment" : "Live connection pill, about the strap.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Abbinata · flusso attivo" } } } },
     "Paired · idle" : { "comment" : "Live connection pill, about the strap.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Abbinata · inattiva" } } } },
     "Per extra drink" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ogni bevanda in più" } } } },
     "Per later step" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Ogni fascia più tardi" } } } },

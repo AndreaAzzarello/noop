@@ -1183,6 +1183,8 @@ struct InsightsView: View {
         let restCaption = String(localized: "untouched days", table: "Fork")
         let bounceCaption = cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
             : String(localized: "not within 7d", table: "Fork")
+        // A stacked tile (accessibility sizes) has no neighbour to line up with.
+        let beside: (String) -> String? = { dynamicTypeSize.isAccessibilitySize ? nil : $0 }
 
         return NoopCard(tint: accent) {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
@@ -1212,22 +1214,22 @@ struct InsightsView: View {
                         StatTile(label: "Next morning",
                                  value: "\(Int(cost.meanNextMorning.rounded()))",
                                  caption: chargeCaption,
-                                 accent: accent, wraps: true, reservedCaption: restCaption) // fork
+                                 accent: accent, wraps: true, reservedCaption: beside(restCaption)) // fork
                         StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
                                  value: "\(Int(cost.baselineMean.rounded()))",
                                  caption: restCaption, // fork
-                                 accent: StrandPalette.textPrimary, wraps: true, reservedCaption: chargeCaption)
+                                 accent: StrandPalette.textPrimary, wraps: true, reservedCaption: beside(chargeCaption))
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     row {
                         StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
                                  value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
                                  caption: bounceCaption, // fork
-                                 accent: StrandPalette.chargeColor, wraps: true, reservedCaption: sessionsCaption)
+                                 accent: StrandPalette.chargeColor, wraps: true, reservedCaption: beside(sessionsCaption))
                         StatTile(label: "Sessions",
                                  value: "\(cost.n)",
                                  caption: sessionsCaption, // fork
-                                 accent: StrandPalette.textPrimary, wraps: true, reservedCaption: bounceCaption)
+                                 accent: StrandPalette.textPrimary, wraps: true, reservedCaption: beside(bounceCaption))
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }

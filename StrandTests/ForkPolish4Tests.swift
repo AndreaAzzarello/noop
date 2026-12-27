@@ -18,6 +18,7 @@ final class ForkPolish4Tests: XCTestCase {
     func testLiveBondLabels() throws {
         XCTAssertEqual(try it("FULL BOND"), "Abbinamento completo")
         XCTAssertEqual(try it("Paired · idle"), "Abbinata · inattiva")
+        XCTAssertEqual(try it("Bonded · streaming"), "Abbinata · flusso attivo")
     }
 
     func testLoadingLineHasNoArticle() throws {

@@ -765,7 +765,7 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 
 | Point | Upstream file | Reason |
 |---|---|---|
-| 1 | `Strand/Screens/LiveView.swift` | "FULL BOND" and "Paired · idle" read from the `Fork` table (pairing wording, strap's gender) |
+| 1 | `Strand/Screens/LiveView.swift` | "FULL BOND", "Bonded · streaming" and "Paired · idle" read from the `Fork` table (pairing wording, strap's gender); pill and badge stack when they don't fit one row |
 | 2 | `StrandDesign/Components.swift`, `Strand/Screens/InsightsView.swift` | opt-in `reservedCaption` on `StatTile` (default nil): activity cost tiles reserve each other's caption height |
 | 3 | none | fork only: "bevande" instead of "drink" on the dose-response card |
 | 4 | `Strand/Screens/MetricExplorerView.swift` | loading line without an article (`ForkText.loading`) |
