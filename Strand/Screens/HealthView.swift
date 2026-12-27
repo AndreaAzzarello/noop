@@ -626,7 +626,7 @@ private struct RecoveryContributorsSection: View {
                 label: "Respiratory",
                 strength: lowerIsBetter(latest?.respRateBpm, base: respBase),
                 word: word(lowerIsBetter(latest?.respRateBpm, base: respBase)),
-                detail: latest?.respRateBpm.map { String(format: "%.1f rpm", $0) } ?? "—",
+                detail: latest?.respRateBpm.map { "\(ForkText.oneDecimal($0)) rpm" } ?? "—", // fork
                 tint: StrandPalette.sleepLight),       // respiratory shares the blue world
         ]
     }
