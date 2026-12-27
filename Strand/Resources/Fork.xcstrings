@@ -5935,7 +5935,9 @@
     "Your normal range" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Il tuo intervallo normale" } } } },
     "Typical %@, usually between %@ and %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tipico %1$@, di solito tra %2$@ e %3$@" } } } },
     "A band computed from your own baseline, not your recorded extremes." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fascia calcolata sulla tua base, non sono i valori estremi registrati." } } } },
-    "Nights still needed to work out your range: %lld" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Notti mancanti per calcolare il tuo intervallo: %lld" } } } }
+    "Nights still needed to work out your range: %lld" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Notti mancanti per calcolare il tuo intervallo: %lld" } } } },
+    "W" : { "comment" : "Range selector: one week.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "S" } } } },
+    "ALL" : { "comment" : "Range selector: all history.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tutto" } } } }
   },
   "version" : "1.0"
 }

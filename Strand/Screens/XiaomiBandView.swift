@@ -81,8 +81,8 @@ struct XiaomiBandView: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .week: return String(localized: "W"); case .month: return String(localized: "M"); case .quarter: return String(localized: "3M")
-            case .half: return String(localized: "6M"); case .year: return String(localized: "1Y"); case .all: return String(localized: "ALL")
+            case .week: return String(localized: "W", table: "Fork"); case .month: return String(localized: "M"); case .quarter: return String(localized: "3M") // fork
+            case .half: return String(localized: "6M"); case .year: return String(localized: "1Y"); case .all: return String(localized: "ALL", table: "Fork") // fork
             }
         }
         var days: Int? {

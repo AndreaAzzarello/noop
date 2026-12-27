@@ -144,12 +144,12 @@ struct AppleHealthView: View {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .week:    return String(localized: "W")
+            case .week:    return String(localized: "W", table: "Fork") // fork
             case .month:   return String(localized: "M")
             case .quarter: return String(localized: "3M")
             case .half:    return String(localized: "6M")
             case .year:    return String(localized: "1Y")
-            case .all:     return String(localized: "ALL")
+            case .all:     return String(localized: "ALL", table: "Fork") // fork
             }
         }
         /// Number of trailing days; nil = everything.

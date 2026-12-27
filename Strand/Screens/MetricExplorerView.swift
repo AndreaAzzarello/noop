@@ -114,8 +114,8 @@ enum ExploreRange: Int, CaseIterable, Identifiable, Hashable {
     var label: String {
         switch self {
         case .twoWeeks: return String(localized: "2W"); case .threeWeeks: return String(localized: "3W")
-        case .week: return String(localized: "W"); case .month: return String(localized: "M"); case .quarter: return String(localized: "3M")
-        case .half: return String(localized: "6M"); case .year: return String(localized: "1Y"); case .all: return String(localized: "ALL")
+        case .week: return String(localized: "W", table: "Fork"); case .month: return String(localized: "M"); case .quarter: return String(localized: "3M") // fork
+        case .half: return String(localized: "6M"); case .year: return String(localized: "1Y"); case .all: return String(localized: "ALL", table: "Fork") // fork
         }
     }
     var name: String {

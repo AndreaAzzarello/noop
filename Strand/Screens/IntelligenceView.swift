@@ -354,12 +354,12 @@ private enum IntelRange: Int, CaseIterable, Hashable {
 
     var label: String {
         switch self {
-        case .week: return String(localized: "W")
+        case .week: return String(localized: "W", table: "Fork") // fork
         case .month: return String(localized: "M")
         case .quarter: return String(localized: "3M")
         case .half: return String(localized: "6M")
         case .year: return String(localized: "1Y")
-        case .all: return String(localized: "ALL")
+        case .all: return String(localized: "ALL", table: "Fork") // fork
         }
     }
 }
