@@ -730,3 +730,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 2 | `Strand/Screens/LiveView.swift`, `Packages/StrandDesign/Sources/StrandDesign/NoopButton.swift` | Live buttons stack when a label would truncate; opt-in `wraps` on `NoopButton` (default off) |
 | 3 | `TrendsView`, `CompareView`, `AppleHealthView`, `IntelligenceView`, `XiaomiBandView`, `MetricExplorerView`, `StrandDesign/Components.swift` | range labels "W" and "ALL" from the `Fork` table; equal-width segments may shrink their text |
 | 4 | `Strand/Screens/SleepDebtLedgerCard.swift` | whole "need met" sentences (`Data/ForkText.swift`, fork-only) |
+| 5 | `Data/JournalCatalog.swift`, `JournalLogCard`, `InsightsView`, `InsightsHubView` | catalog questions translated for display only; the stored question is unchanged |

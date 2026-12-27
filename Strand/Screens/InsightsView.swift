@@ -596,7 +596,7 @@ struct InsightsView: View {
                     experimentField("Behaviour") {
                         Picker("Behaviour", selection: experimentBehaviourBinding) {
                             ForEach(candidates, id: \.self) { q in
-                                Text(verbatim: q).tag(q)
+                                Text(verbatim: ForkText.journalQuestion(q)).tag(q) // fork: tag stays the stored key
                             }
                         }
                         .labelsHidden()
@@ -626,7 +626,7 @@ struct InsightsView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: snapshot.behavior)
+                    Text(verbatim: ForkText.journalQuestion(snapshot.behavior)) // fork
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(2)
@@ -1081,7 +1081,7 @@ struct InsightsView: View {
                         LiquidVessel(value: min(1, abs(e.cohensD) / 0.8), tint: tintColor, animated: false)
                             .frame(width: 26, height: 26)
                             .accessibilityHidden(true)
-                        Text(e.behavior)
+                        Text(ForkText.journalQuestion(e.behavior)) // fork
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
                     }

@@ -341,9 +341,9 @@ struct JournalCatalogItem: Equatable, Codable, Identifiable {
 
     var id: String { canonical }
 
-    /// What the UI renders: the rename if present, else the verbatim canonical.
+    /// What the UI renders: the rename if present, else the canonical (a catalog question in the app language).
     var display: String {
-        displayName ?? canonical
+        displayName ?? (custom ? canonical : ForkText.journalQuestion(canonical)) // fork
     }
 
     init(canonical: String, displayName: String?, kind: JournalKind, group: JournalGroup,

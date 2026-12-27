@@ -29,6 +29,18 @@ final class ForkPolish2Tests: XCTestCase {
                        "Hai di fatto coperto il tuo fabbisogno di sonno attuale nelle ultime 14 notti.")
     }
 
+    func testCatalogQuestionsAreTranslatedForDisplayOnly() throws {
+        let b = try italian()
+        for q in JournalCatalogStore.starterQuestions {
+            XCTAssertNotEqual(ForkText.journalQuestion(q, bundle: b), q)
+        }
+        XCTAssertEqual(ForkText.journalQuestion(" did you drink any ALCOHOL?\n", bundle: b), "Hai bevuto alcol?")
+        XCTAssertEqual(ForkText.journalQuestion("Cold shower", bundle: b), "Cold shower")
+        let custom = JournalCatalogItem(canonical: "Did you read before bed?", displayName: nil, kind: .bool,
+                                        group: .other, sortIndex: 0, hidden: false, custom: true)
+        XCTAssertEqual(custom.display, custom.canonical)
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))

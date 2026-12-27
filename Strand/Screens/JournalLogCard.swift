@@ -211,7 +211,7 @@ struct JournalLogCard: View {
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear \(item.display)")
+                .accessibilityLabel(String(localized: "Clear \(item.display)", table: "Fork")) // fork
             }
         }
     }
@@ -263,7 +263,7 @@ struct JournalLogCard: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .accessibilityLabel("Edit \(item.display)")
+                .accessibilityLabel(String(localized: "Edit \(item.display)", table: "Fork")) // fork
 
                 removeButton(item)
             }
@@ -278,21 +278,23 @@ struct JournalLogCard: View {
                 .foregroundStyle(StrandPalette.statusCritical)
         }
         .buttonStyle(.plain)
-        .help(item.custom ? "Delete this custom item" : "Hide this item")
-        .accessibilityLabel(item.custom ? "Delete \(item.display)" : "Hide \(item.display)")
+        .help(item.custom ? String(localized: "Delete this custom item", table: "Fork")
+                          : String(localized: "Hide this item", table: "Fork")) // fork
+        .accessibilityLabel(item.custom ? String(localized: "Delete \(item.display)", table: "Fork")
+                                        : String(localized: "Hide \(item.display)", table: "Fork")) // fork
     }
 
     // MARK: - Rename sheet
 
     private func startRename(_ item: JournalCatalogItem) {
-        renameDraft = item.displayName ?? item.canonical
+        renameDraft = item.display // fork: prefilled as shown; see `rename`
         renaming = item
     }
 
     private func renameSheet(_ item: JournalCatalogItem) -> some View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             Text("Rename item").font(StrandFont.headline)
-            TextField("Display name", text: $renameDraft)
+            TextField(String(localized: "Display name", table: "Fork"), text: $renameDraft) // fork
                 .textFieldStyle(.roundedBorder)
             Text("History stays under the original question so WHOOP imports still line up.")
                 .font(StrandFont.footnote)
@@ -303,7 +305,8 @@ struct JournalLogCard: View {
                     .buttonStyle(.bordered)
                 Spacer()
                 Button("Save") {
-                    catalog.rename(item.canonical, to: renameDraft)
+                    // fork: the translated prefill saved untouched is not a rename.
+                    if renameDraft != item.display { catalog.rename(item.canonical, to: renameDraft) }
                     renaming = nil
                 }
                 .buttonStyle(.borderedProminent)
@@ -318,7 +321,7 @@ struct JournalLogCard: View {
     private var addRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                TextField("Add a custom item…", text: $customDraft)
+                TextField(String(localized: "Add a custom item…", table: "Fork"), text: $customDraft) // fork
                     .textFieldStyle(.roundedBorder)
                 pillButton(customIsNumeric ? "Number" : "Yes/No", selected: customIsNumeric) {
                     customIsNumeric.toggle()
@@ -341,7 +344,7 @@ struct JournalLogCard: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .accessibilityLabel("New item group")
+            .accessibilityLabel(String(localized: "New item group", table: "Fork")) // fork
         }
     }
 

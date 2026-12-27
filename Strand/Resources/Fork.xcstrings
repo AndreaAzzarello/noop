@@ -5938,7 +5938,26 @@
     "A band computed from your own baseline, not your recorded extremes." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Fascia calcolata sulla tua base, non sono i valori estremi registrati." } } } },
     "Nights still needed to work out your range: %lld" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Notti mancanti per calcolare il tuo intervallo: %lld" } } } },
     "W" : { "comment" : "Range selector: one week.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "S" } } } },
-    "ALL" : { "comment" : "Range selector: all history.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tutto" } } } }
+    "ALL" : { "comment" : "Range selector: all history.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tutto" } } } },
+    "Did you drink any alcohol?" : { "comment" : "Journal catalog question, display only.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai bevuto alcol?" } } } },
+    "Did you have caffeine late in the day?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai assunto caffeina nel tardo pomeriggio o in serata?" } } } },
+    "Did you view a screen in bed?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai guardato uno schermo a letto?" } } } },
+    "Did you eat close to bedtime?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai mangiato poco prima di dormire?" } } } },
+    "Did you feel stressed?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai provato stress?" } } } },
+    "Did you use a sauna?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai fatto la sauna?" } } } },
+    "Did you share your bed?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai condiviso il letto?" } } } },
+    "Did you feel sick or ill?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai avuto malesseri o sintomi di malattia?" } } } },
+    "Did you take magnesium?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai preso magnesio?" } } } },
+    "Did you read before bed?" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Hai letto prima di dormire?" } } } },
+    "Add a custom item…" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Aggiungi una voce personalizzata…" } } } },
+    "Display name" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nome visualizzato" } } } },
+    "New item group" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Gruppo della nuova voce" } } } },
+    "Delete this custom item" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Elimina questa voce personalizzata" } } } },
+    "Hide this item" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nascondi questa voce" } } } },
+    "Clear %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cancella: %@" } } } },
+    "Edit %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Modifica: %@" } } } },
+    "Delete %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Elimina: %@" } } } },
+    "Hide %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nascondi: %@" } } } }
   },
   "version" : "1.0"
 }
