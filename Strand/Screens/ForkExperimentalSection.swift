@@ -48,6 +48,8 @@ struct ForkExperimentalSection: View {
                 RhythmExperimentalRow()
                 Divider().overlay(StrandPalette.hairline)
                 GpsRouteRecordingRow()
+                Divider().overlay(StrandPalette.hairline)
+                GhostRunSwitchRow()
                 #endif
             }
         }
@@ -158,6 +160,28 @@ private struct GpsRouteRecordingRow: View {
             .toggleStyle(.switch)
             .tint(StrandPalette.accent)
             Text(String(localized: "Records your route during outdoor workouts you start in NOOP. Turn it off and NOOP never asks for your location. A route from your Apple Watch is still shown when Apple Health has one. It all stays on your device.", table: "Fork"))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// fork: the switch for the ghost run (off by default).
+private struct GhostRunSwitchRow: View {
+    @AppStorage(ForkGhost.enabledKey) private var enabled = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space2) {
+            Toggle(isOn: $enabled) {
+                Text("Ghost run", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textPrimary)
+            }
+            .toggleStyle(.switch)
+            .tint(StrandPalette.accent)
+            Text("During a run with GPS on this iPhone, shows how many seconds you are ahead of or behind an earlier run of yours at the same distance. Choose the run before you start. Distance and time only, the route is not compared.",
+                 tableName: "Fork")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

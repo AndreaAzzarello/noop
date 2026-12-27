@@ -499,6 +499,13 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
     private var startMs: Int64 = 0
     private var pausedAtMs: Int64?
     private var pausedDurationMs: Int64 = 0
+    // fork: the ghost run's live clock. A pause counts only once there is a first fix to measure from.
+    private var pausedSinceFirstFixMs: Int64 = 0
+    var ghostClock: (seconds: Double, lastFixMs: Int64)? {
+        guard let first = routePoints.first, let last = routePoints.last else { return nil }
+        return (Double(last.tMs - first.tMs - pausedSinceFirstFixMs) / 1000, last.tMs)
+    }
+    var locationDenied: Bool { [.denied, .restricted].contains(manager.authorizationStatus) }
 
     /// Workouts & GPS test mode (Test Centre): the tagged sink for the `.workouts` GPS-fix lines, wired by
     /// AppModel to `live.append(log:domain:)`. Default nil (inert). We ALWAYS check `TestCentre.active(.workouts)`
@@ -540,6 +547,7 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
         self.startMs = startMs
         pausedAtMs = nil
         pausedDurationMs = 0
+        pausedSinceFirstFixMs = 0 // fork
         distanceM = 0
         paceSecPerKm = nil
         pointCount = 0
@@ -578,6 +586,7 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
             ActiveRouteStore.store(banked)
         }
         self.pausedDurationMs = max(0, pausedDurationMs)
+        if banked != nil { pausedSinceFirstFixMs = self.pausedDurationMs } // fork
         if let pausedAtMs {
             self.pausedAtMs = pausedAtMs
             manager.stopUpdatingLocation()
@@ -609,7 +618,9 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
     func resume() {
         guard startMs > 0 else { return }
         if let pausedAtMs {
-            pausedDurationMs += Int64(Date().timeIntervalSince1970 * 1000) - pausedAtMs
+            let paused = Int64(Date().timeIntervalSince1970 * 1000) - pausedAtMs
+            pausedDurationMs += paused
+            if !routePoints.isEmpty { pausedSinceFirstFixMs += paused } // fork
             self.pausedAtMs = nil
         }
         isRecording = true
@@ -664,6 +675,7 @@ final class GpsWorkoutRecorder: NSObject, ObservableObject {
                         distanceM = 0
                         pointCount = 0
                         persistedPointCount = 0
+                        pausedSinceFirstFixMs = 0 // fork
                         ActiveRouteStore.clear()
                     }
                 }
