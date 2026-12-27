@@ -103,7 +103,7 @@ struct InsightsHubView: View {
         let deltaText: String = {
             let arrow = e.delta > 0 ? "↑" : (e.delta < 0 ? "↓" : "→")
             if let pct = e.pctChange { return "\(arrow) \(Int(abs(pct).rounded()))%" }
-            return "\(arrow) \(String(format: "%.1f", abs(e.delta)))"
+            return "\(arrow) \(ForkText.oneDecimal(abs(e.delta)))" // fork
         }()
 
         return NoopCard(tint: outcome.domain.color) {
@@ -150,7 +150,7 @@ struct InsightsHubView: View {
                     Text("Effect size").strandOverline()
                     Spacer()
                     HStack(spacing: 6) {
-                        Text(String(format: "d = %.2f", e.cohensD))
+                        Text(String(format: "d = %.2f", locale: AppLanguage.activeLocale, e.cohensD)) // fork
                             .font(StrandFont.captionNumber)
                             .foregroundStyle(tintColor)
                         Text(Self.effectMagnitudeWord(e.cohensD))
@@ -162,7 +162,7 @@ struct InsightsHubView: View {
         }
         .accessibilityElement(children: .combine)
         // One whole-string key; the args are complete sentences, never concatenated tails.
-        .accessibilityLabel(String(localized: "\(ForkText.rankedEffect(r)) Cohen's d \(String(format: "%.2f", e.cohensD)). \(Self.scoreState(r.confidence).accessibilityWord)"))
+        .accessibilityLabel(String(localized: "\(ForkText.rankedEffect(r)) Cohen's d \(String(format: "%.2f", locale: AppLanguage.activeLocale, e.cohensD)). \(Self.scoreState(r.confidence).accessibilityWord)")) // fork
     }
 
     // MARK: - Alcohol / caffeine dose-response
@@ -392,7 +392,7 @@ private struct DoseResponseCardView: View {
         let rounded = (mag * 10).rounded() / 10
         let sign = v < 0 ? "−" : (v > 0 ? "+" : "")
         // Show whole numbers without a trailing .0 for the small Charge magnitudes.
-        let body = rounded == rounded.rounded() ? "\(Int(rounded))" : String(format: "%.1f", rounded)
+        let body = rounded == rounded.rounded() ? "\(Int(rounded))" : ForkText.oneDecimal(rounded) // fork
         return "\(sign)\(body)\(suffix)"
     }
 

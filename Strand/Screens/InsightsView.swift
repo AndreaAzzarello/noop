@@ -1063,7 +1063,7 @@ struct InsightsView: View {
         let deltaText: String = {
             let arrow = e.delta > 0 ? "↑" : (e.delta < 0 ? "↓" : "→")
             if let pct = e.pctChange { return "\(arrow) \(Int(abs(pct).rounded()))%" }
-            return "\(arrow) \(String(format: "%.1f", abs(e.delta)))"
+            return "\(arrow) \(ForkText.oneDecimal(abs(e.delta)))" // fork
         }()
         // Build the sentence ONCE and reuse it for both the visible
         // copy and the accessibility label (was computed twice per card).
@@ -1124,7 +1124,7 @@ struct InsightsView: View {
                     Text("Effect size").strandOverline()
                     Spacer()
                     HStack(spacing: 6) {
-                        Text(String(format: "d = %.2f", e.cohensD))
+                        Text(String(format: "d = %.2f", locale: AppLanguage.activeLocale, e.cohensD)) // fork
                             .font(StrandFont.captionNumber)
                             .foregroundStyle(tintColor)
                         Text(effectMagnitudeWord(e.cohensD))
@@ -1137,8 +1137,8 @@ struct InsightsView: View {
         .accessibilityElement(children: .combine)
         // Whole-string key per variant (never a concatenated localized tail on an a11y label).
         .accessibilityLabel(e.significant
-            ? String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", e.cohensD)). Statistically significant.")
-            : String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", e.cohensD)). Exploratory, not yet significant."))
+            ? String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", locale: AppLanguage.activeLocale, e.cohensD)). Statistically significant.") // fork
+            : String(localized: "\(sentence) Cohen's d \(String(format: "%.2f", locale: AppLanguage.activeLocale, e.cohensD)). Exploratory, not yet significant.")) // fork
     }
 
     // MARK: - Metric relationships section
