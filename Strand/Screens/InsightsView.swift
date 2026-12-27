@@ -1190,9 +1190,10 @@ struct InsightsView: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    ScoreStatePill(scoreState)
+                    ScoreStatePill(scoreState, text: scoreState == .building
+                                   ? LocalizedStringKey(String(localized: "Building", table: "Fork")) : nil) // fork
                 }
-                Text(cost.sentence())
+                Text(ForkText.activityCost(cost)) // fork
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1202,17 +1203,19 @@ struct InsightsView: View {
                              value: "\(Int(cost.meanNextMorning.rounded()))",
                              caption: String(localized: "Charge · \(pointsLabel) pts"),
                              accent: accent)
-                    StatTile(label: "Rest baseline",
+                    StatTile(label: LocalizedStringKey(String(localized: "Rest baseline", table: "Fork")), // fork
                              value: "\(Int(cost.baselineMean.rounded()))",
-                             caption: String(localized: "untouched days"),
+                             caption: String(localized: "untouched days", table: "Fork"), // fork
                              accent: StrandPalette.textPrimary)
-                    StatTile(label: "Bounce back",
-                             value: cost.daysToBaseline.map { "\($0)d" } ?? "—",
-                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline") : String(localized: "not within 7d"),
+                    StatTile(label: LocalizedStringKey(String(localized: "Bounce back", table: "Fork")), // fork
+                             value: cost.daysToBaseline.map { String(localized: "\($0) days") } ?? "—", // fork
+                             caption: cost.daysToBaseline != nil ? String(localized: "to baseline", table: "Fork")
+                                 : String(localized: "not within 7d", table: "Fork"), // fork
                              accent: StrandPalette.chargeColor)
                     StatTile(label: "Sessions",
                              value: "\(cost.n)",
-                             caption: cost.confidence == .solid ? String(localized: "solid") : String(localized: "building"),
+                             caption: cost.confidence == .solid ? String(localized: "solid")
+                                 : String(localized: "building", table: "Fork"), // fork
                              accent: StrandPalette.textPrimary)
                 }
             }

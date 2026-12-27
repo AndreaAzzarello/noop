@@ -41,6 +41,20 @@ final class ForkPolish2Tests: XCTestCase {
         XCTAssertEqual(custom.display, custom.canonical)
     }
 
+    func testActivityCostSentence() throws {
+        func cost(_ delta: Double, days: Int?) -> ActivityCost {
+            ActivityCost(sport: "Run", delta: delta, meanNextMorning: 60, baselineMean: 60 + delta,
+                         daysToBaseline: days, n: 9, confidence: .solid)
+        }
+        let b = try italian()
+        XCTAssertEqual(ForkText.activityCost(cost(12, days: 4), bundle: b),
+                       "Sessioni come questa di solito ti costano circa 12 punti di Carica la mattina dopo, e servono circa 4 giorni per recuperare (n=9).")
+        XCTAssertEqual(ForkText.activityCost(cost(-1, days: nil), bundle: b),
+                       "Sessioni come questa di solito ti fanno guadagnare circa 1 punto di Carica la mattina dopo (n=9).")
+        XCTAssertEqual(ForkText.activityCost(cost(0.2, days: nil), bundle: b),
+                       "Sessioni come questa cambiano appena la Carica del giorno dopo (n=9).")
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))
