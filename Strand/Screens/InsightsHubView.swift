@@ -64,7 +64,7 @@ struct InsightsHubView: View {
         VStack(alignment: .leading, spacing: NoopMetrics.gap) {
             // Header and the 4-segment outcome control each get their own row — one HStack
             // crushed the pill control on narrow widths and truncated the segment labels.
-            SectionHeader("What moves your \(outcome.outcomeName.lowercased())",
+            SectionHeader(LocalizedStringKey(ForkText.whatMoves(outcome.key)), // fork
                           overline: "Ranked · your data")
             SegmentedPillControl(InsightsHubViewModel.Outcome.allCases, selection: $outcome) { $0.label }
                 .accessibilityLabel("Outcome metric")

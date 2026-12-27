@@ -631,7 +631,7 @@ struct InsightsView: View {
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(2)
-                    Text("Started \(snapshot.startDay) · testing \(snapshot.outcome.outcomeName.lowercased())")
+                    Text("Started \(snapshot.startDay) · testing \(snapshot.outcome.outcomeName)", tableName: "Fork") // fork: no lowercased acronyms
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textTertiary)
                 }
@@ -891,7 +891,7 @@ struct InsightsView: View {
         }
         let absDelta = formatExperimentDelta(abs(delta), outcome: snapshot.outcome, includeSign: false)
         if abs(delta) < 0.05 {
-            return String(localized: "\(snapshot.outcome.outcomeName) is flat against baseline on logged intervention days.")
+            return String(localized: "\(snapshot.outcome.outcomeName) is flat against baseline on logged intervention days.", table: "Fork") // fork: no gender to agree
         }
         // Whole-phrase variants per direction so translators never see a stitched better/worse fragment.
         let movedGood = snapshot.outcome.higherIsBetter ? delta > 0 : delta < 0
@@ -1002,7 +1002,7 @@ struct InsightsView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center) {
                     SectionHeader("Behaviour Effects",
-                                  overline: "What moves your \(outcome.outcomeName.lowercased())")
+                                  overline: LocalizedStringKey(ForkText.whatMoves(outcome.key))) // fork
                     Spacer(minLength: NoopMetrics.space2)
                     behaviourOutcomeControl
                         .fixedSize(horizontal: true, vertical: false)
@@ -1010,7 +1010,7 @@ struct InsightsView: View {
 
                 VStack(alignment: .leading, spacing: NoopMetrics.space2) {
                     SectionHeader("Behaviour Effects",
-                                  overline: "What moves your \(outcome.outcomeName.lowercased())")
+                                  overline: LocalizedStringKey(ForkText.whatMoves(outcome.key))) // fork
                     behaviourOutcomeControl
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }

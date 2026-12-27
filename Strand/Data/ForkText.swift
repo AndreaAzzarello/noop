@@ -134,6 +134,17 @@ enum ForkText {
                       table: "Fork", bundle: bundle)
     }
 
+    /// Insights headings, one whole sentence per outcome (keyed by its metric key) so article and gender agree.
+    static func whatMoves(_ outcomeKey: String, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch outcomeKey {
+        case "hrv": return t("What moves your HRV")
+        case "sleep_performance": return t("What moves your Rest")
+        case "rhr": return t("What moves your resting HR")
+        default: return t("What moves your Charge")
+        }
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

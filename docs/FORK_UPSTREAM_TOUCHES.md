@@ -747,3 +747,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | `StrandDesign/Components.swift`, `Strand/Screens/InsightsView.swift` | opt-in `wraps` on `StatTile` (default off); activity cost tiles in equal-height rows, one column at accessibility sizes |
+| 2 | `InsightsView`, `InsightsHubView` | whole heading per outcome (`ForkText`); experiment lines no longer lowercase or misgender the score |

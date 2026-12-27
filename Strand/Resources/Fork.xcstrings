@@ -5994,7 +5994,13 @@
     "%@ When %@ rises, %@ tends to rise: a %@." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ Quando %2$@ sale, %3$@ tende a salire: una %4$@." } } } },
     "Each extra unit typically changes %@ by %@: typical patterns, not yet yours (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Di solito ogni unità in più cambia il valore di %1$@ di %2$@: schemi tipici, non ancora i tuoi (n=%3$lld)." } } } },
     "In your data so far, this doesn't move your %@ the way it typically does (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nei tuoi dati finora, questo non incide sul valore di %1$@ come succede di solito (n=%2$lld)." } } } },
-    "Each extra unit tends to change your %@ by %@ (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Per te ogni unità in più tende a cambiare il valore di %1$@ di %2$@ (n=%3$lld)." } } } }
+    "Each extra unit tends to change your %@ by %@ (n=%lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Per te ogni unità in più tende a cambiare il valore di %1$@ di %2$@ (n=%3$lld)." } } } },
+    "What moves your Charge" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cosa influenza la tua Carica" } } } },
+    "What moves your HRV" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cosa influenza la tua HRV" } } } },
+    "What moves your Rest" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cosa influenza il tuo Riposo" } } } },
+    "What moves your resting HR" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cosa influenza la tua FC a riposo" } } } },
+    "Started %@ · testing %@" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Iniziato %1$@ · in test: %2$@" } } } },
+    "%@ is flat against baseline on logged intervention days." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "%@: nessuna variazione rispetto al riferimento nei giorni di intervento registrati." } } } }
   },
   "version" : "1.0"
 }
