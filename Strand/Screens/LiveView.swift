@@ -250,7 +250,7 @@ struct LiveView: View {
     }
 
     private var connectionModeBadge: LocalizedStringKey {
-        if activeConnection && live.encryptedBond { return "FULL BOND" }
+        if activeConnection && live.encryptedBond { return LocalizedStringKey(String(localized: "FULL BOND", table: "Fork")) } // fork
         if activeConnection { return "LIVE HR ONLY" }
         if ringStreaming { return "STREAMING" }
         if live.connected { return "CONNECTING" }
@@ -282,7 +282,7 @@ struct LiveView: View {
             : activeConnection ? (String(localized: "Live HR (not fully paired)"), StrandPalette.statusWarning)
             : ringStreaming ? (String(localized: "Streaming"), StrandPalette.accent)
             : live.connected ? (String(localized: "Connected"), StrandPalette.statusWarning)
-            : live.encryptedBond ? (String(localized: "Paired · idle"), StrandPalette.statusWarning)
+            : live.encryptedBond ? (String(localized: "Paired · idle", table: "Fork"), StrandPalette.statusWarning) // fork
             : (String(localized: "Disconnected"), StrandPalette.metricRose)
         return HStack(spacing: 8) {
             Circle().fill(color).frame(width: 9, height: 9)
