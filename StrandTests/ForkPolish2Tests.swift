@@ -68,6 +68,13 @@ final class ForkPolish2Tests: XCTestCase {
         XCTAssertEqual(ForkText.oneDecimal(12.6, locale: Locale(identifier: "it_IT")), "12,6")
     }
 
+    func testCoachGlossaryOnlyInItalian() {
+        XCTAssertEqual(ForkCoachLanguage.systemPrompt("base", language: "en"), "base")
+        let it = ForkCoachLanguage.systemPrompt("base", language: "it")
+        XCTAssertTrue(it.hasPrefix("base\n\n"))
+        for name in ["Carica", "Sforzo", "Riposo"] { XCTAssertTrue(it.contains(name)) }
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))
