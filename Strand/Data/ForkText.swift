@@ -40,6 +40,29 @@ enum ForkText {
                       table: "Fork", bundle: bundle)
     }
 
+    /// Strength and sign of a correlation as one phrase, so each language orders its own words.
+    /// Same thresholds as upstream; under 0.1 there is no sign to speak of.
+    static func relationshipPhrase(_ r: Double, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        let up = r >= 0
+        switch abs(r) {
+        case ..<0.1: return t("no clear relationship")
+        case ..<0.3: return up ? t("weak positive relationship") : t("weak negative relationship")
+        case ..<0.5: return up ? t("moderate positive relationship") : t("moderate negative relationship")
+        case ..<0.7: return up ? t("strong positive relationship") : t("strong negative relationship")
+        default:     return up ? t("very strong positive relationship") : t("very strong negative relationship")
+        }
+    }
+
+    static func relationship(r: Double, n: Int, bundle: Bundle = .main) -> String {
+        let value = String(format: "%.2f", locale: AppLanguage.activeLocale, r)
+        if abs(r) < 0.1 {
+            return String(localized: "No clear relationship (r = \(value), n = \(n)).", table: "Fork", bundle: bundle)
+        }
+        let phrase = relationshipPhrase(r, bundle: bundle)
+        return String(localized: "A \(phrase) (r = \(value), n = \(n)).", table: "Fork", bundle: bundle)
+    }
+
     static func sleepNeedMet(nights: Int, bundle: Bundle = .main) -> String {
         nights == 1
             ? String(localized: "You've effectively met your current sleep need across the last night.",

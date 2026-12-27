@@ -55,6 +55,15 @@ final class ForkPolish2Tests: XCTestCase {
                        "Sessioni come questa cambiano appena la Carica del giorno dopo (n=9).")
     }
 
+    func testRelationshipSentenceForEveryStrengthAndSign() throws {
+        let b = try italian()
+        for (r, phrase) in [(0.2, "positiva debole"), (-0.4, "negativa moderata"), (0.6, "positiva forte"),
+                            (-0.9, "negativa molto forte")] {
+            XCTAssertTrue(ForkText.relationship(r: r, n: 30, bundle: b).hasPrefix("Una relazione \(phrase) (r = "))
+        }
+        XCTAssertTrue(ForkText.relationship(r: 0, n: 30, bundle: b).hasPrefix("Nessuna relazione chiara (r = "))
+    }
+
     func testNowLabelStaysInsideTheAlertnessPlotAtBothEnds() {
         XCTAssertTrue(ForkAlertnessCard.nowLabelTrailsLine(now: 0, wake: 0, end: 100))
         XCTAssertFalse(ForkAlertnessCard.nowLabelTrailsLine(now: 100, wake: 0, end: 100))

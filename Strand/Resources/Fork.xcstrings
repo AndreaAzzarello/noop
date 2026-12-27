@@ -5970,7 +5970,18 @@
     "to baseline" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "per tornare al riferimento" } } } },
     "not within 7d" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "non entro 7 giorni" } } } },
     "Building" : { "comment" : "Activity cost card: only a few sessions so far.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Dati limitati" } } } },
-    "building" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "dati limitati" } } } }
+    "building" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "dati limitati" } } } },
+    "no clear relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "nessuna relazione chiara" } } } },
+    "weak positive relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione positiva debole" } } } },
+    "weak negative relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione negativa debole" } } } },
+    "moderate positive relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione positiva moderata" } } } },
+    "moderate negative relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione negativa moderata" } } } },
+    "strong positive relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione positiva forte" } } } },
+    "strong negative relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione negativa forte" } } } },
+    "very strong positive relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione positiva molto forte" } } } },
+    "very strong negative relationship" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "relazione negativa molto forte" } } } },
+    "No clear relationship (r = %@, n = %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nessuna relazione chiara (r = %1$@, n = %2$lld)." } } } },
+    "A %@ (r = %@, n = %lld)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Una %1$@ (r = %2$@, n = %3$lld)." } } } }
   },
   "version" : "1.0"
 }

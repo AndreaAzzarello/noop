@@ -1391,17 +1391,6 @@ struct InsightsView: View {
         }
     }
 
-    /// |r| → strength word.
-    private func strengthWord(_ r: Double) -> String {
-        switch abs(r) {
-        case ..<0.1:  return String(localized: "no")
-        case ..<0.3:  return String(localized: "a weak")
-        case ..<0.5:  return String(localized: "a moderate")
-        case ..<0.7:  return String(localized: "a strong")
-        default:      return String(localized: "a very strong")
-        }
-    }
-
     /// Tint a correlation by strength, keyed on the recovery gradient so strong
     /// positive reads mint and strong negative reads red.
     private func correlationColor(_ r: Double) -> Color {
@@ -1410,10 +1399,7 @@ struct InsightsView: View {
     }
 
     private func relationshipSentence(_ rel: Relationship) -> String {
-        let r = rel.corr.r
-        let dir = r > 0 ? String(localized: "positive") : (r < 0 ? String(localized: "negative") : String(localized: "flat"))
-        let strength = strengthWord(r)
-        return String(localized: "\(strength.capitalizedFirst) \(dir) relationship (r = \(String(format: "%.2f", r)), n = \(rel.corr.n)).")
+        ForkText.relationship(r: rel.corr.r, n: rel.corr.n) // fork: whole phrases, not glued adjectives
     }
 }
 
