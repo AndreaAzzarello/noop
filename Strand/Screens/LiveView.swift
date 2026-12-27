@@ -1052,7 +1052,7 @@ private struct LivePhysiology: View {
                 }
             }
             rrTrace
-            HStack(spacing: NoopMetrics.gap) {
+            proofTiles {
                 // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of three bare
                 // accent-coloured em-dashes that read as broken live readouts. Once there's an active
                 // stream the real values (and their cyan/green/amber accents) return.
@@ -1064,6 +1064,16 @@ private struct LivePhysiology: View {
                             StrandPalette.statusWarning, offline: !activeConnection)
             }
         }
+    }
+
+    // fork: full-width tiles on a phone, so a long frame or event code reads whole. Fixed per platform:
+    // a layout that followed the values would jump with every frame.
+    private func proofTiles<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        #if os(iOS)
+        VStack(spacing: NoopMetrics.gap) { content() }
+        #else
+        HStack(spacing: NoopMetrics.gap) { content() }
+        #endif
     }
 
     /// The recent R-R buffer as a liquid thread — the proof the console is genuinely live (a single HR
@@ -1098,11 +1108,16 @@ private struct LivePhysiology: View {
             Text(label.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
-            Text(value)
+            // fork: a zero-width space lets a code wrap after "_", not mid-word. Shown text only.
+            Text(value.replacingOccurrences(of: "_", with: "_\u{200B}"))
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(offline ? StrandPalette.textTertiary : tint)
+                #if os(macOS) // fork: the macOS tiles stay one row
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                #else
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(NoopMetrics.rowSpacing)

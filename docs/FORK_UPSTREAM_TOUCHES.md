@@ -792,3 +792,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | `Strand/Screens/LiveView.swift` | header stats in two columns on a narrow screen (one at large text); whole words and device name |
+| 2 | `Strand/Screens/LiveView.swift` | on iOS the R-R, Frame and Event tiles stack at full width and wrap; a code breaks after "_" |
