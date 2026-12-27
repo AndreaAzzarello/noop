@@ -537,7 +537,7 @@ private struct ScanStep: View {
 
     var body: some View {
         StepShell(title: String(localized: "Find your strap"),
-                  subtitle: live.bonded ? String(localized: "Bonded. You're set.") : String(localized: "Pick your strap below, then tap Scan. NOOP will find it.")) {
+                  subtitle: live.bonded ? String(localized: "Bonded. You're set.", table: "Fork") /* fork */ :String(localized: "Pick your strap below, then tap Scan. NOOP will find it.")) {
             VStack(spacing: 24) {
                 RadarSweep(active: scanning && !live.bonded, bonded: live.bonded)
                     .frame(width: 220, height: 220)
@@ -546,7 +546,7 @@ private struct ScanStep: View {
 
                 if !live.bonded {
                     VStack(spacing: 8) {
-                        Text("Which strap are you pairing?").font(StrandFont.caption)
+                        Text("Which strap are you pairing?", tableName: "Fork").font(StrandFont.caption) // fork
                             .foregroundStyle(StrandPalette.textSecondary)
                         SegmentedPillControl(
                             WhoopModel.allCases,
@@ -561,7 +561,7 @@ private struct ScanStep: View {
                     // Proactive 5/MG guidance (#130): the strap bonds to one host at a time, so a scan
                     // here finds nothing while it's still paired in the official WHOOP app.
                     if selectedModel == .whoop5mg {
-                        Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.")
+                        Text("WHOOP 5.0/MG pairs with one app at a time. If nothing's found, unpair it in the official WHOOP app and fully close that app, then Scan.", tableName: "Fork") // fork
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .multilineTextAlignment(.center)
@@ -641,7 +641,7 @@ private struct ScanStep: View {
                         .foregroundStyle(StrandPalette.textPrimary)
                 }
 
-                Text("WHOOP straps don't appear in your \(Platform.deviceNoun)'s Bluetooth settings. They advertise on a custom profile that only apps like NOOP can find, so there's nothing to pair there, and you shouldn't try.")
+                Text("WHOOP straps don't appear in your \(Platform.deviceNoun)'s Bluetooth settings. They advertise on a custom profile that only apps like NOOP can find, so there's nothing to pair there, and you shouldn't try.", tableName: "Fork") // fork
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

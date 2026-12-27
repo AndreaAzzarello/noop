@@ -241,7 +241,7 @@ struct LiveView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     LiveHeaderStats(activeConnection: activeConnection, activeIsWhoop: activeIsWhoop,
-                                    deviceName: activeDeviceName)
+                                    deviceName: activeDeviceName, stacked: true) // fork: 2x2 on a phone
                 }
             }
         }
@@ -287,7 +287,7 @@ struct LiveView: View {
         // amber "Live HR (not fully paired)" otherwise. The pairingHintBanner below gives the how-to.
         let (label, color): (String, Color) =
             (activeConnection && live.encryptedBond) ? (String(localized: "Bonded · streaming", table: "Fork"), StrandPalette.accent) // fork
-            : activeConnection ? (String(localized: "Live HR (not fully paired)"), StrandPalette.statusWarning)
+            : activeConnection ? (String(localized: "Live HR (not fully paired)", table: "Fork"), StrandPalette.statusWarning) // fork
             : ringStreaming ? (String(localized: "Streaming"), StrandPalette.accent)
             : live.connected ? (String(localized: "Connected"), StrandPalette.statusWarning)
             : live.encryptedBond ? (String(localized: "Paired · idle", table: "Fork"), StrandPalette.statusWarning) // fork
@@ -490,7 +490,7 @@ struct LiveView: View {
                 .foregroundStyle(StrandPalette.statusWarning)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Can't connect: your strap's pairing was reset")
+                Text("Can't connect: your strap's pairing was reset", tableName: "Fork") // fork
                     .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
                 Text(guide)
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
@@ -599,7 +599,7 @@ struct LiveView: View {
     private var whoop5PairingNote: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "info.circle").foregroundStyle(StrandPalette.accent)
-            Text("WHOOP 5.0/MG pairs with one app at a time. If a scan finds nothing, unpair it in the official WHOOP app and fully close that app, then Scan again.")
+            Text("WHOOP 5.0/MG pairs with one app at a time. If a scan finds nothing, unpair it in the official WHOOP app and fully close that app, then Scan again.", tableName: "Fork") // fork
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -626,7 +626,7 @@ struct LiveView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                         // Name the band Scan will connect to, and point pairing/switching at Devices — so
                         // an offline user knows both what this button does and where to add a different band.
-                        Text("Scan connects to \(activeDeviceName). To pair or switch bands, open Devices.")
+                        Text("Scan connects to \(activeDeviceName). To pair or switch bands, open Devices.", tableName: "Fork") // fork
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -682,7 +682,7 @@ struct LiveView: View {
     /// it's the live link ("Connected to …") or just the band Scan would target ("… is your active band").
     private var manageDevicesDetail: String {
         activeConnection
-            ? String(localized: "Connected to \(activeDeviceName). Pair or switch bands in Devices.")
+            ? String(localized: "Connected to \(activeDeviceName). Pair or switch bands in Devices.", table: "Fork") // fork
             : String(localized: "\(activeDeviceName) is your active band. Pair or switch bands in Devices.")
     }
 
@@ -731,7 +731,7 @@ struct LiveView: View {
                         Text(LiveRingCopy.status(ringPhase, streaming: false))
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
-                        Text("Reconnect drops the current link, if any, and connects to the ring again. To pair or switch bands, open Devices.")
+                        Text("Reconnect drops the current link, if any, and connects to the ring again. To pair or switch bands, open Devices.", tableName: "Fork") // fork
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -837,6 +837,8 @@ private struct LiveHeaderStats: View {
     /// Resolved by the parent (#2075), so the charge below can belong to the device being named.
     let activeIsWhoop: Bool
     let deviceName: String
+    var stacked = false // fork: two columns with whole words and names, instead of one row
+    @Environment(\.dynamicTypeSize) private var typeSize // fork
     /// #218: an Oura ring streams live HR WITHOUT a WHOOP bond, so `activeConnection` (which needs the bond)
     /// is false for it and the wear stat read "—" mid-stream. A live HR stream is itself the wear signal
     /// (Oura only emits PPG HR while worn). `streamingLiveHR` is Oura-only, so this never widens WHOOP.
@@ -866,24 +868,33 @@ private struct LiveHeaderStats: View {
 
     var body: some View {
         let _ = ForkBgBodies.note("LiveHeaderStats") // fork-perf: TEMP
-        HStack(spacing: 16) {
-            stat(String(localized: "Device"), deviceName)
-            stat(String(localized: "Battery"), batteryLabel)
-            stat(String(localized: "Worn"), liveLink ? (wornNow ? String(localized: "Yes") : String(localized: "No")) : "—")
-            stat(String(localized: "Last sync"), lastSyncLabel)
+        if stacked { // fork: one column once "SINCRONIZZAZIONE" no longer fits half a phone
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading),
+                                     count: typeSize > .xLarge ? 1 : 2),
+                      alignment: .leading, spacing: NoopMetrics.rowSpacing) { stats }
+        } else {
+            HStack(spacing: 16) { stats }
         }
     }
 
+    @ViewBuilder private var stats: some View { // fork: shared by both layouts above
+        stat(String(localized: "Device"), deviceName)
+        stat(String(localized: "Battery"), batteryLabel)
+        stat(String(localized: "Worn"), liveLink ? (wornNow ? String(localized: "Yes") : String(localized: "No")) : "—")
+        stat(String(localized: "Last sync"), lastSyncLabel)
+    }
+
     private func stat(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .trailing, spacing: 1) {
+        VStack(alignment: stacked ? .leading : .trailing, spacing: 1) { // fork
             Text(title.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
             Text(value)
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(StrandPalette.textSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(stacked ? nil : 1) // fork
+                .minimumScaleFactor(stacked ? 1 : 0.7) // fork
+                .fixedSize(horizontal: false, vertical: stacked) // fork
         }
     }
 
@@ -986,7 +997,7 @@ private struct LiveHeartReadout: View {
 
     private var signalTrustSummary: String {
         if activeConnection && live.encryptedBond { return String(localized: "Encrypted stream: deep controls and history sync available.") }
-        if activeConnection { return String(localized: "Live heart rate is flowing; full strap controls need an encrypted bond.") }
+        if activeConnection { return String(localized: "Live heart rate is flowing; full strap controls need an encrypted bond.", table: "Fork") } // fork
         // A ring reads its OWN phase (#2305, #2304): `live.connected` here is whichever source last
         // wrote it, and under a ring parked in the nonce handshake it read "Connected, waiting for a
         // streaming state" for an hour (#2303). The ring's phase is what the console should say.
@@ -1039,7 +1050,7 @@ private struct LivePhysiology: View {
                 }
             }
             rrTrace
-            HStack(spacing: NoopMetrics.gap) {
+            proofTiles {
                 // Offline: show a muted "Offline" word (dimmed to textTertiary) instead of three bare
                 // accent-coloured em-dashes that read as broken live readouts. Once there's an active
                 // stream the real values (and their cyan/green/amber accents) return.
@@ -1051,6 +1062,16 @@ private struct LivePhysiology: View {
                             StrandPalette.statusWarning, offline: !activeConnection)
             }
         }
+    }
+
+    // fork: full-width tiles on a phone, so a long frame or event code reads whole. Fixed per platform:
+    // a layout that followed the values would jump with every frame.
+    private func proofTiles<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        #if os(iOS)
+        VStack(spacing: NoopMetrics.gap) { content() }
+        #else
+        HStack(spacing: NoopMetrics.gap) { content() }
+        #endif
     }
 
     /// The recent R-R buffer as a liquid thread — the proof the console is genuinely live (a single HR
@@ -1081,15 +1102,21 @@ private struct LivePhysiology: View {
     /// (regardless of the passed accent) so an idle tile reads as a muted empty state rather than a
     /// broken live readout. The callers pass a word ("Offline") instead of a bare em-dash in that case.
     private func proofMetric(_ label: String, _ value: String, _ tint: Color, offline: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        // fork: a zero-width space lets a code wrap after "_", not mid-word. Shown text only.
+        let shown = value.replacingOccurrences(of: "_", with: "_\u{200B}")
+        return VStack(alignment: .leading, spacing: 4) {
             Text(label.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
-            Text(value)
+            Text(shown)
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(offline ? StrandPalette.textTertiary : tint)
+                #if os(macOS) // fork: the macOS tiles stay one row
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                #else
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(NoopMetrics.rowSpacing)

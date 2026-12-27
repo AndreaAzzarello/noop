@@ -784,3 +784,14 @@ idea is from OpenStrap; no code was copied.
 | `Strand/App/AppModel.swift` | the chosen reference is bound to the workout at start and cleared at end or discard |
 | `Strand/Screens/WorkoutSelectionScreen.swift` | "Reference run" row on live starts, when the switch is on |
 | `Strand/Screens/LiveWorkoutView.swift` | the ghost card under TIME, only with a chosen reference |
+
+## Session 17: iOS polish 5
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish5Tests.swift`.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Screens/LiveView.swift` | header stats in two columns on a narrow screen (one at large text); whole words and device name |
+| 2 | `Strand/Screens/LiveView.swift` | on iOS the R-R, Frame and Event tiles stack at full width and wrap; a code breaks after "_" |
+| 3 | `LiveView`, `SettingsView`, `DevicesView`, `OnboardingWizard`, `AddDeviceWizard`, `DataSourcesView`, `BreathingView` | pairing sentences read from the `Fork` table so Italian always says "abbinata/abbina"; the Settings strap pill is translated at the display site |
+| 4 | `Strand/Data/MetricCatalog.swift` | the two "Restorative Sleep" metrics have distinct names (share, time) |

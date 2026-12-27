@@ -121,7 +121,7 @@ private struct DevicesContent: View {
                 .foregroundStyle(StrandPalette.statusWarning)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Can't connect: your strap's pairing was reset")
+                Text("Can't connect: your strap's pairing was reset", tableName: "Fork") // fork
                     .font(StrandFont.subhead).foregroundStyle(StrandPalette.textPrimary)
                 Text(guide)
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textSecondary)
@@ -420,7 +420,7 @@ private struct DevicesContent: View {
             }
             Button("Leave none active", role: .cancel) { }
         } message: {
-            Text("You removed your active strap. Choose which paired band provides your live data, or leave none active and pair one later.")
+            Text("You removed your active strap. Choose which paired band provides your live data, or leave none active and pair one later.", tableName: "Fork") // fork
         }
     }
 
@@ -1387,7 +1387,7 @@ private struct ForgetDeviceSheet: ViewModifier {
                     target = nil
                 }
             } message: { _ in
-                Text("NOOP removes this device from your list and deletes its recorded data here. You can re-pair the strap to pull its recent history back.")
+                Text("NOOP removes this device from your list and deletes its recorded data here. You can re-pair the strap to pull its recent history back.", tableName: "Fork") // fork
             }
     }
 }
