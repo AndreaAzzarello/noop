@@ -390,10 +390,9 @@ private struct DoseResponseCardView: View {
     private func signed(_ v: Double, suffix: String) -> String {
         let mag = abs(v)
         let rounded = (mag * 10).rounded() / 10
-        let sign = v < 0 ? "−" : (v > 0 ? "+" : "")
         // Show whole numbers without a trailing .0 for the small Charge magnitudes.
         let body = rounded == rounded.rounded() ? "\(Int(rounded))" : ForkText.oneDecimal(rounded) // fork
-        return "\(sign)\(body)\(suffix)"
+        return "\(ForkText.sign(v, shown: body))\(body)\(suffix)" // fork
     }
 
     /// Whole-string key per variant (never a concatenated localized tail on an a11y label).

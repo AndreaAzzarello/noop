@@ -754,3 +754,4 @@ Italian defects seen on the phone. Upstream hooks are marked `// fork`; strings 
 | 6 | `Strand/Screens/InsightsHubView.swift` | dose card sentences and tiles whole per behaviour (`ForkText`); caffeine names its time slot |
 | 7 | `InsightsView`, `InsightsHubView` | effect cards (delta, "d =", VoiceOver) and dose values with the language's decimal separator |
 | 8 | `Strand/Screens/JournalLogCard.swift` | VoiceOver group header in whole localized phrases |
+| 9 | `NightDetailCard`, `ConsistencyCard`, `HoursVsNeededCard`, `StagesVsTypicalCard`, `AsleepDurationCard`, `TrendsView`, `MetricExplorerView`, `InsightsView`, `InsightsHubView` | a change shown as zero has no sign (`ForkText.sign`) |

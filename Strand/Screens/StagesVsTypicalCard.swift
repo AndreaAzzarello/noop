@@ -51,7 +51,7 @@ struct StagesVsTypicalCard: View {
         let deltaText: String = {
             guard let typical, typical > 0 else { return "" }
             let diff = last - typical
-            let sign = diff >= 0 ? "+" : "−"
+            let sign = ForkText.sign(diff, shown: durationText(abs(diff))) // fork: a zero change has no sign
             return String(localized: "\(sign)\(durationText(abs(diff))) vs typ")
         }()
         VStack(alignment: .leading, spacing: 6) {

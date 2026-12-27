@@ -47,6 +47,14 @@ final class ForkPolish3Tests: XCTestCase {
                        "Salute, 4 voci, espanso")
     }
 
+    func testAZeroChangeCarriesNoSign() {
+        XCTAssertEqual(ForkText.sign(-0.3, shown: "0"), "")
+        XCTAssertEqual(ForkText.sign(0.01, shown: "0,0 rpm"), "")
+        XCTAssertEqual(ForkText.sign(-0.02, shown: "0.0 /100"), "")
+        XCTAssertEqual(ForkText.sign(-0.4, shown: "0,4"), "−")
+        XCTAssertEqual(ForkText.sign(12, shown: "12%"), "+")
+    }
+
     func testDoseOverlineIsPlainItalian() throws {
         XCTAssertEqual(try it("Starts from typical values, adapts to your data"),
                        "Parte dai valori tipici, si adatta ai tuoi dati")

@@ -1603,7 +1603,7 @@ struct MetricDetailView: View {
                          accent: StrandPalette.textPrimary)
                 StatTile(label: "Δ vs prev", value: deltaText ?? "—",
                          caption: deltaCaption, accent: StrandPalette.textPrimary,
-                         delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
+                         delta: cmp.pctChange.map(percentChip), // fork
                          deltaColor: deltaColor)
                 StatTile(label: "Latest", value: latestPoint.map { fmt($0.value) } ?? "—",
                          caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
@@ -1631,10 +1631,16 @@ struct MetricDetailView: View {
                      caption: latestCaption(windowed: windowed, effectiveRange: effectiveRange), accent: accent)
             StatTile(label: "Δ vs prev", value: deltaText ?? "—",
                      caption: deltaCaption, accent: StrandPalette.textPrimary,
-                     delta: cmp.pctChange.map { "\($0 >= 0 ? "+" : "")\(String(format: "%.1f", $0))%" },
+                     delta: cmp.pctChange.map(percentChip), // fork
                      deltaColor: deltaColor)
         }
         #endif
+    }
+
+    /// fork: the Δ tile's percentage, with the language's separator and no sign on zero.
+    private func percentChip(_ pct: Double) -> String {
+        let shown = ForkText.oneDecimal(abs(pct))
+        return "\(ForkText.sign(pct, shown: shown))\(shown)%"
     }
 
     private func latestCaption(windowed: [(day: String, value: Double)],
@@ -1862,7 +1868,8 @@ struct MetricDetailView: View {
     private func signed(_ delta: Double) -> String {
         // A difference between two readings: route through the delta formatter so a temperature Δ
         // scales without the +32 offset.
-        (delta >= 0 ? "+" : "−") + metric.formatDelta(abs(delta), system: unitSystem, temperature: temperatureUnit, effortScale: effortScale)
+        let shown = metric.formatDelta(abs(delta), system: unitSystem, temperature: temperatureUnit, effortScale: effortScale)
+        return ForkText.sign(delta, shown: shown) + shown // fork: a zero change has no sign
     }
 
     private func correlationColor(_ r: Double) -> Color {

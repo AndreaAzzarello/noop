@@ -913,13 +913,8 @@ struct InsightsView: View {
                                        outcome: Outcome,
                                        includeSign: Bool = true) -> String {
         guard let delta else { return "—" }
-        let prefix: String
-        if includeSign {
-            prefix = delta > 0 ? "+" : (delta < 0 ? "−" : "")
-        } else {
-            prefix = ""
-        }
         let absDelta = abs(delta)
+        let prefix = includeSign ? ForkText.sign(delta, shown: "\(Int(absDelta.rounded()))") : "" // fork
         switch outcome {
         case .recovery, .sleep:
             return "\(prefix)\(Int(absDelta.rounded()))%"
@@ -1181,7 +1176,8 @@ struct InsightsView: View {
         // fork: outside the tile call, so the i18n audit does not read its label against the `Fork` table.
         let sessionsCaption = cost.confidence == .solid ? String(localized: "solid")
             : String(localized: "building", table: "Fork")
-        let pointsLabel = String(format: "%@%.0f", cost.delta >= 0 ? "−" : "+", abs(cost.delta))
+        let points = String(format: "%.0f", abs(cost.delta))
+        let pointsLabel = ForkText.sign(-cost.delta, shown: points) + points // fork: a cost reads "−"
 
         return NoopCard(tint: accent) {
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {

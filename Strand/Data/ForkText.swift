@@ -15,6 +15,13 @@ enum ForkText {
         return shown == starter ? question : shown
     }
 
+    /// The sign of a change, or nothing when the number on screen is zero ("0%", never "−0%"). `shown` is the
+    /// formatted magnitude; only the part before the first space is read, so a unit like "/100" doesn't count.
+    static func sign(_ delta: Double, shown: String) -> String {
+        guard shown.prefix(while: { $0 != " " }).contains(where: { ("1"..."9").contains($0) }) else { return "" }
+        return delta >= 0 ? "+" : "−"
+    }
+
     /// `ActivityCost.sentence()` in the app language. The package's English one stays for the Coach context.
     static func activityCost(_ c: ActivityCost, bundle: Bundle = .main) -> String {
         if abs(c.delta) < ActivityCostEngine.barelyMovesPoints {
@@ -74,8 +81,8 @@ enum ForkText {
             return String(localized: "On days you logged ‘\(name)’, \(e.outcome) did not change (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
                           table: "Fork", bundle: bundle)
         }
-        let sign = e.delta > 0 ? "+" : "−"
-        let amount = e.pctChange.map { "\(sign)\(Int(abs($0).rounded()))%" } ?? "\(sign)\(oneDecimal(abs(e.delta)))"
+        let shown = e.pctChange.map { "\(Int(abs($0).rounded()))%" } ?? oneDecimal(abs(e.delta))
+        let amount = sign(e.delta, shown: shown) + shown
         return e.delta > 0
             ? String(localized: "On days you logged ‘\(name)’, \(e.outcome) was higher: \(amount) (avg \(with) vs \(without), n=\(e.nWith) vs \(e.nWithout)).",
                      table: "Fork", bundle: bundle)
