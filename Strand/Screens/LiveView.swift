@@ -889,8 +889,6 @@ private struct LiveHeaderStats: View {
             Text(title.uppercased())
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
-                // fork: past accessibility3 the longest label is wider than the phone
-                .dynamicTypeSize(...(stacked ? DynamicTypeSize.accessibility3 : .accessibility5))
             Text(value)
                 .font(StrandFont.captionNumber)
                 .foregroundStyle(StrandPalette.textSecondary)
