@@ -5722,7 +5722,7 @@ public final class BLEManager: NSObject, ObservableObject {
             log("HR: skin contact \(m.contact.rawValue) (was \(lastLoggedHRContact?.rawValue ?? "unknown")), \(m.hr) bpm")
             lastLoggedHRContact = m.contact
         }
-        if !rr.isEmpty, readable { state.setRRIntervals(rr) }
+        state.offerRRIntervals(rr, from: .standard, publish: readable) // fork: the preferred R-R transport
         // A run of unreadable samples clears the shown heart rate instead of leaving the last one standing.
         if heartRateReadability.clearsShownHeartRate(bpm: m.hr, contact: m.contact), state.heartRate != nil {
             state.clearLiveHeartRate()

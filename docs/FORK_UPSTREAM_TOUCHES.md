@@ -815,3 +815,11 @@ Upstream hooks are marked `// fork`. The Android twins are intentionally unchang
 | 1 | `Strand/Screens/BreathingView.swift`, `Strand/BLE/LiveState.swift`, `StrandTests/LiveConsoleReadoutTests.swift` | Breathe shares the cleaned, gap-aware RMSSD; "—" on too few beats; no outcome under 20 readings |
 | 2 | `Strand/Screens/HRVSnapshotView.swift`, `StrandTests/HRVSnapshotViewTests.swift` | the running figure of the 60 s reading passes the final filter and gates; "—" until then |
 | 3 | `Packages/StrandAnalytics` (`StressOnsetDetector`, `ResonanceEngine` and their tests), `Strand/App/AppModel.swift`, `Strand/Screens/BiofeedbackController.swift` | stress check-in and resonance RMSSD skip differences across dropped beats; callers pass every interval; thresholds unchanged |
+
+## Session 20: duplicate R-R and Automations strings
+
+Upstream hooks are marked `// fork`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/BLE/LiveState.swift`, `Strand/BLE/BLEManager.swift`, `Strand/BLE/FrameRouter.swift` | live WHOOP R-R from one transport at a time (0x2A37, then type 40, then type 43); test in `StrandTests/ForkRRSourceTests.swift` |
