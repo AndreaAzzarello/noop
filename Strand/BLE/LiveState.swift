@@ -694,8 +694,29 @@ public final class LiveState: ObservableObject {
         batterySamples.removeAll()
     }
 
-    /// Single funnel for R-R intervals from EITHER source (the standard 0x2A37 profile in BLEManager,
-    /// the REALTIME_DATA frame in FrameRouter). Updates the fresh-packet `rr` AND appends the valid
+    // fork: one strap sends the same beats over more than one transport; show one transport at a time.
+    /// A WHOOP's live R-R transports, best first.
+    enum RRSource: Int, CaseIterable { case standard, realtime, raw }
+    /// fork: until when each fallback transport is muted (`systemUptime` seconds).
+    private var rrMutedUntil: [RRSource: TimeInterval] = [:]
+
+    /// fork: publishes a WHOOP packet only when no better transport carried R-R in the last
+    /// `heartRateSilenceSeconds`. Values are never compared: two equal beats can both be real.
+    /// `publish: false` still mutes the lower transports, so they cannot replay a rejected beat.
+    func offerRRIntervals(_ intervals: [Int], from source: RRSource, publish: Bool = true,
+                          now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard intervals.contains(where: { $0 > 0 }) else { return }
+        let until = now + Self.heartRateSilenceSeconds
+        for lower in RRSource.allCases where lower.rawValue > source.rawValue { rrMutedUntil[lower] = until }
+        if source != .standard {
+            // The first packet of a fallback transport waits too: the better one may be a moment behind.
+            guard let muted = rrMutedUntil[source] else { rrMutedUntil[source] = until; return }
+            guard now >= muted else { return }
+        }
+        if publish { setRRIntervals(intervals) }
+    }
+
+    /// Single funnel for published R-R intervals (WHOOP packets arrive via `offerRRIntervals`). Updates the fresh-packet `rr` AND appends the valid
     /// intervals onto the bounded `rrRecent` rolling buffer so the Live console can show a moving
     /// strip. Non-positive sentinels (a strap "no interval this beat" placeholder) are dropped from the
     /// rolling buffer. `recentLimit` caps the buffer; the oldest intervals fall off first.
@@ -764,6 +785,7 @@ public final class LiveState: ObservableObject {
         heartRate = nil
         rr.removeAll()
         rrRecent.removeAll()
+        rrMutedUntil.removeAll()          // fork: the next link picks its R-R transport afresh
         clearBatterySamples()   // a stale runtime estimate must not outlive the link either (#713)
         recentHrSamples.removeAll()       // Sleep readout buffers must not outlive the link (Group E)
         recentGravitySamples.removeAll()

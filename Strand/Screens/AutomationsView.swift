@@ -102,24 +102,24 @@ struct AutomationsView: View {
     /// migrated on). Parity with the Android Automations "Haptics" section. Ambient cues and the
     /// Android-only call/notification buzzes are not shown here (the latter can't exist on Apple).
     private var hapticsCard: some View {
-        Section2(icon: "waveform.path", title: String(localized: "Haptics"),
-                 blurb: String(localized: "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout."),
+        Section2(icon: "waveform.path", title: String(localized: "Haptics", table: "Fork"), // fork
+                 blurb: String(localized: "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout.", table: "Fork"), // fork
                  active: breathingHaptic || intervalsHaptic || liveSessionHaptic || workoutHaptic) {
             VStack(spacing: 0) {
-                ToggleRow(label: String(localized: "Breathing pacer"),
-                          help: String(localized: "Buzz each inhale and exhale during a breathing or resonance session."),
+                ToggleRow(label: String(localized: "Breathing pacer", table: "Fork"), // fork
+                          help: String(localized: "Buzz each inhale and exhale during a breathing or resonance session.", table: "Fork"), // fork
                           isOn: $breathingHaptic)
                 rowDivider
-                ToggleRow(label: String(localized: "Interval timer"),
-                          help: String(localized: "Buzz on each interval change."),
+                ToggleRow(label: String(localized: "Interval timer", table: "Fork"), // fork
+                          help: String(localized: "Buzz on each interval change.", table: "Fork"), // fork
                           isOn: $intervalsHaptic)
                 rowDivider
-                ToggleRow(label: String(localized: "Live Session cues"),
-                          help: String(localized: "Coaching buzzes during a live workout session."),
+                ToggleRow(label: String(localized: "Live Session cues", table: "Fork"), // fork
+                          help: String(localized: "Coaching buzzes during a live workout session.", table: "Fork"), // fork
                           isOn: $liveSessionHaptic)
                 rowDivider
-                ToggleRow(label: String(localized: "Workout start & end"),
-                          help: String(localized: "A buzz confirms a workout starting and saving."),
+                ToggleRow(label: String(localized: "Workout start & end", table: "Fork"), // fork
+                          help: String(localized: "A buzz confirms a workout starting and saving.", table: "Fork"), // fork
                           isOn: $workoutHaptic)
             }
         }
@@ -237,7 +237,7 @@ struct AutomationsView: View {
                               isOn: $behavior.stressAutoNudge)
                     rowDivider
                     ToggleRow(label: String(localized: "Respect quiet hours"),
-                              help: String(localized: "Suppress auto-nudges overnight (10pm-7am)."),
+                              help: String(localized: "Suppress auto-nudges overnight (10pm-7am).", table: "Fork"), // fork
                               isOn: $behavior.stressQuietHours)
                     rowDivider
                     ToggleRow(label: String(localized: "Use my resonance pace"),
@@ -431,8 +431,8 @@ struct AutomationsView: View {
                     if on { BatteryNotifier.requestAuthorization() }
                 }
             if behavior.batteryAlerts {
-                ToggleRow(label: String(localized: "Predictive runtime warning"),
-                          help: String(localized: "An early \"recharge tonight\" heads-up when the strap has about a day of estimated runtime left, at most once per discharge cycle. Turn off to keep only the 15% warning."),
+                ToggleRow(label: String(localized: "Predictive runtime warning", table: "Fork"), // fork
+                          help: String(localized: "An early \"recharge tonight\" heads-up when the strap has about a day of estimated runtime left, at most once per discharge cycle. Turn off to keep only the 15% warning.", table: "Fork"), // fork
                           isOn: $behavior.batteryPredictiveAlerts)
             }
         }
