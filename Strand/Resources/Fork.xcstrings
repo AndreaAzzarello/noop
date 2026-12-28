@@ -6090,7 +6090,20 @@
     "WHOOP 5.0 / MG bonds to one device at a time. Unpair it from the official WHOOP app first." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "WHOOP 5.0 / MG si abbina a un dispositivo alla volta. Prima annulla l'abbinamento nell'app ufficiale WHOOP." } } } },
     "Connect your strap. Calm me is a felt rhythm on the wrist, so it needs a bonded connection." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Collega la tua fascia: Calmami è un ritmo percepito sul polso, quindi richiede una fascia abbinata." } } } },
     "Restorative Sleep Share" : { "comment" : "Metric name, percent.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Quota di sonno rigenerante" } } } },
-    "Restorative Sleep Time" : { "comment" : "Metric name, minutes.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tempo di sonno rigenerante" } } } }
+    "Restorative Sleep Time" : { "comment" : "Metric name, minutes.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Tempo di sonno rigenerante" } } } },
+    "Suppress auto-nudges overnight (10pm-7am)." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Silenzia i promemoria automatici di notte (22–7)." } } } },
+    "Haptics" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Vibrazioni" } } } },
+    "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Scegli quali segnali vibrano al polso durante respirazione, timer o allenamento." } } } },
+    "Breathing pacer" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Guida del respiro" } } } },
+    "Buzz each inhale and exhale during a breathing or resonance session." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Vibra a ogni inspirazione ed espirazione nelle sessioni di respirazione o risonanza." } } } },
+    "Interval timer" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Timer a intervalli" } } } },
+    "Buzz on each interval change." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Vibra a ogni cambio di intervallo." } } } },
+    "Live Session cues" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Segnali della sessione in diretta" } } } },
+    "Coaching buzzes during a live workout session." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Vibrazioni di coaching durante l'allenamento in diretta." } } } },
+    "Workout start & end" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Inizio e fine allenamento" } } } },
+    "A buzz confirms a workout starting and saving." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Una vibrazione conferma l'avvio e il salvataggio dell'allenamento." } } } },
+    "Predictive runtime warning" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Avviso autonomia in anticipo" } } } },
+    "An early \"recharge tonight\" heads-up when the strap has about a day of estimated runtime left, at most once per discharge cycle. Turn off to keep only the 15% warning." : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Un avviso «ricarica stasera» quando resta circa un giorno di autonomia stimata, al massimo una volta per ciclo di scarica. Disattivalo per tenere solo l'avviso al 15%." } } } }
   },
   "version" : "1.0"
 }

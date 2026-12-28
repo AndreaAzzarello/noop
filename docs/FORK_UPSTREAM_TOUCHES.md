@@ -823,3 +823,4 @@ Upstream hooks are marked `// fork`. The Android twins are intentionally unchang
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | `Strand/BLE/LiveState.swift`, `Strand/BLE/BLEManager.swift`, `Strand/BLE/FrameRouter.swift` | live WHOOP R-R from one transport at a time (0x2A37, then type 40, then type 43); test in `StrandTests/ForkRRSourceTests.swift` |
+| 2 | `Strand/Screens/AutomationsView.swift` | 13 untranslated strings read from the `Fork` table; test in `StrandTests/ForkPolish7Tests.swift` |
