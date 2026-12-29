@@ -2132,7 +2132,7 @@ struct SettingsView: View {
                         Label("Export raw sensor data (CSV)", systemImage: "square.and.arrow.up")
                     }
                 }
-                .buttonStyle(NoopButtonStyle(.secondary))
+                .buttonStyle(NoopButtonStyle(.secondary, wraps: true)) // fork: never truncate
                 .disabled(rawCsvBusy)
 
                 #if os(macOS)
