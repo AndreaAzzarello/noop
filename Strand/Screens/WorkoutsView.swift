@@ -1657,7 +1657,7 @@ struct WorkoutsView: View {
         let effort = row.strain != nil
             ? String(localized: "Effort \(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale)))") // fork
             : String(localized: "no Effort recorded")
-        let base = String(localized: "\(SportDisplayName.localized(row.sport)), \(compactRowSubtitle(row)), \(effort)") // fork
+        let base = [SportDisplayName.localized(row.sport), compactRowSubtitle(row), effort].joined(separator: ", ") // fork
         guard selectionMode else { return base }
         if !selectable { return String(localized: "\(base). Imported, can't be merged.") }
         return isSelected ? String(localized: "\(base). Selected.") : String(localized: "\(base). Not selected.")

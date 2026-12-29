@@ -307,7 +307,7 @@ struct WorkoutDetailView: View {
                      // A manual session with no estimate says why instead of a bare dash: its calories come
                      // from strap heart rate over the window (the rescore), which this session does not have yet.
                      caption: row.energyKcal != nil ? "kcal"
-                         : (WorkoutSource.classify(row.source) == .manual ? String(localized: "Needs strap HR", table: "Fork") : nil), // fork
+                         : (WorkoutSource.classify(row.source) == .manual ? needsStrapHR : nil), // fork
                      accent: row.energyKcal != nil ? StrandPalette.metricAmber : StrandPalette.textTertiary)
             if row.distanceM != nil {
                 StatTile(label: "Distance",
@@ -613,7 +613,7 @@ struct WorkoutDetailView: View {
                         .allowsHitTesting(false)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(localized: "Effort \(ForkText.localizedDecimal(UnitFormatter.effortDisplay(strain, scale: effortScale))) \(effortScale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100"))")) // fork
+                    .accessibilityLabel(effortSpoken(strain)) // fork
                     Spacer(minLength: 0)
                     Text("This session's contribution to the day's Effort, as captured during the workout.")
                         .font(StrandFont.subhead)
@@ -680,6 +680,16 @@ struct WorkoutDetailView: View {
         if h > 0 { return String(localized: "\(h)h \(m)m") }
         return String(localized: "\(m)m")
     }
+    // fork: built outside the tile call, so its `table:` is not read as the tile label's.
+    private var needsStrapHR: String { String(localized: "Needs strap HR", table: "Fork") }
+
+    private func effortSpoken(_ strain: Double) -> String { // fork
+        [String(localized: "Effort"),
+         ForkText.localizedDecimal(UnitFormatter.effortDisplay(strain, scale: effortScale)),
+         effortScale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100")]
+            .joined(separator: " ")
+    }
+
     private func distanceLabel(_ m: Double?) -> String {
         guard let m, m > 0 else { return "–" }
         return ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)) // fork

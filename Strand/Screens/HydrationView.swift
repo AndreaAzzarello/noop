@@ -363,11 +363,10 @@ struct HydrationView: View {
 
     // MARK: - Data
 
-    /// The single-letter weekday for a yyyy-MM-dd key (M T W T F S S), or "·" when unparseable. Mirrors
-    /// the Android `weekdayInitial` (EEE → first letter, US locale).
-    // #perf: fixed-locale formatters, hoisted to static so the history-bar ForEach doesn't allocate two
-    // DateFormatters per bar per render (label + a11y both call this). Locale is pinned (en_US_POSIX /
-    // en_US), so caching is behaviour-identical — no dependence on the device locale.
+    /// The single-letter weekday for a yyyy-MM-dd key in the app language, or "·" when unparseable.
+    // #perf: formatters hoisted to static so the history-bar ForEach doesn't allocate two DateFormatters
+    // per bar per render (label + a11y both call this). The parser is pinned to en_US_POSIX; the weekday
+    // follows the app language, which only changes on relaunch. // fork
     private static let dayKeyParser: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
