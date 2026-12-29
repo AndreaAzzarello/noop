@@ -17,4 +17,13 @@ final class ForkPolish9Tests: XCTestCase {
                        ["Sforzo questa settimana", "Sforzo questo mese", "Sforzo questo trimestre",
                         "Sforzo quest'anno", "Sforzo complessivo"])
     }
+
+    /// The fork entry for `key` in Italian.
+    private func forkIt(_ key: String) throws -> String {
+        try italian().localizedString(forKey: key, value: "<missing>", table: "Fork")
+    }
+
+    func testChartFooterLowIsTheMinimum() throws {
+        XCTAssertEqual(try forkIt("chart.footer.low"), "Minima")
+    }
 }

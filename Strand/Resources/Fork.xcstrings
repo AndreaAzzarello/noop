@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "chart.footer.low" : {"comment":"Chart footer: the lowest reading of the series.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Low"}},"it":{"stringUnit":{"state":"translated","value":"Minima"}}}},
     "Effort this week" : {"comment":"Workouts hero headline, 7 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questa settimana"}}}},
     "Effort this month" : {"comment":"Workouts hero headline, 30 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questo mese"}}}},
     "Effort this quarter" : {"comment":"Workouts hero headline, 90 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questo trimestre"}}}},

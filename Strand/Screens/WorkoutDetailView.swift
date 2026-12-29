@@ -484,7 +484,9 @@ struct WorkoutDetailView: View {
                     ChartFooter([
                         ("Avg", row.avgHr.map { String(localized: "\($0) bpm") } ?? "–"),
                         ("Peak", row.maxHr.map { String(localized: "\($0) bpm") } ?? String(localized: "\(Int((values.max() ?? 0).rounded())) bpm")),
-                        ("Low", String(localized: "\(Int((values.min() ?? 0).rounded())) bpm")),
+                        // fork: its own key, "Low" alone reads as a level ("Bassa"), not as the lowest reading
+                        (LocalizedStringKey(String(localized: "chart.footer.low", table: "Fork")),
+                         String(localized: "\(Int((values.min() ?? 0).rounded())) bpm")),
                     ])
                 }
                 // #18: the row's Avg HR can be EDITED on the manual sheet while the graph, zones and Effort
