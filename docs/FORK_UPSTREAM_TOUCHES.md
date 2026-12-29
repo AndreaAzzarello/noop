@@ -881,3 +881,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | `Strand/Data/Units.swift`, `Strand/Screens/SettingsView.swift` | trend chart options and their VoiceOver label read from `Fork` (stored values unchanged) |
+| 2 | `Strand/Screens/SettingsView.swift` | the three backup buttons stack when they don't fit side by side, and wrap instead of truncating |

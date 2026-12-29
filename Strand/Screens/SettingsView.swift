@@ -2231,36 +2231,12 @@ struct SettingsView: View {
             blurb: "Move all your NOOP data to another machine. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces \(Platform.deviceNounPhrase)'s data with a backup."
         ) {
             VStack(alignment: .leading, spacing: NoopMetrics.space4) {
-                // Three labelled buttons must share a narrow iPhone row without wrapping mid-word
-                // (the labels otherwise broke to one character per line). Equal width + shrink-to-fit
-                // keeps each on a single line. On iPhone the SF Symbol icons were the main space-thief
-                // (~90pt/button) and there's no room for them in a 3-up row, so we drop to icon-less
-                // text there; macOS is wide enough to keep the icons. No trailing Spacer/ProgressView
-                // inside this HStack — either would steal a share of the equal-width row. (#188)
-                HStack(spacing: NoopMetrics.space3) {
-                    Button {
-                        runExport()
-                    } label: {
-                        backupButtonLabel(String(localized: "Export…"), systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(NoopButtonStyle(.primary, fullWidth: true))
-                    .disabled(backupBusy)
-
-                    Button {
-                        runImport()
-                    } label: {
-                        backupButtonLabel(String(localized: "Import…"), systemImage: "square.and.arrow.down")
-                    }
-                    .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
-                    .disabled(backupBusy)
-
-                    Button {
-                        runCsvExport()
-                    } label: {
-                        backupButtonLabel(String(localized: "Export CSV…"), systemImage: "tablecells")
-                    }
-                    .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
-                    .disabled(backupBusy)
+                // One equal-width row when the labels fit, stacked when they don't, wrapping rather than
+                // truncating. On iPhone the SF Symbol icons are dropped to save width; macOS keeps them.
+                // No trailing Spacer/ProgressView inside the row: either would steal a share of it. (#188)
+                ViewThatFits(in: .horizontal) { // fork: stack when the Italian labels don't fit side by side
+                    HStack(spacing: NoopMetrics.space3) { backupActions }
+                    VStack(spacing: NoopMetrics.space3) { backupActions }
                 }
 
                 if backupBusy {
@@ -2322,18 +2298,40 @@ struct SettingsView: View {
         }
     }
 
-    // Equal-width, single-line label for the three Backup buttons. iPhone is too narrow to fit
-    // an icon + text three-up, so it goes icon-less there; macOS keeps the SF Symbol. (#188)
+    @ViewBuilder private var backupActions: some View { // fork: shared by both layouts above
+        Button {
+            runExport()
+        } label: {
+            backupButtonLabel(String(localized: "Export…"), systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(NoopButtonStyle(.primary, fullWidth: true, wraps: true))
+        .disabled(backupBusy)
+
+        Button {
+            runImport()
+        } label: {
+            backupButtonLabel(String(localized: "Import…"), systemImage: "square.and.arrow.down")
+        }
+        .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true, wraps: true))
+        .disabled(backupBusy)
+
+        Button {
+            runCsvExport()
+        } label: {
+            backupButtonLabel(String(localized: "Export CSV…"), systemImage: "tablecells")
+        }
+        .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true, wraps: true))
+        .disabled(backupBusy)
+    }
+
+    // Label for the three Backup buttons: icon-less on iPhone, with the SF Symbol on macOS. (#188)
+    // fork: no lineLimit here, it would override the style's wrapping.
     @ViewBuilder
     private func backupButtonLabel(_ title: String, systemImage: String) -> some View {
-        // The NoopButtonStyle (fullWidth) owns the width + padding; the label just supplies the
-        // content and the single-line shrink-to-fit so the 3-up iPhone row never wraps mid-word (#188).
         #if os(macOS)
         Label(title, systemImage: systemImage)
-            .lineLimit(1).minimumScaleFactor(0.7)
         #else
         Text(title)
-            .lineLimit(1).minimumScaleFactor(0.6)
         #endif
     }
 
