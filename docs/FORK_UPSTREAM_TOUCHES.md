@@ -866,3 +866,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 |---|---|---|
 | 1 | `StrandiOS/Widgets/WidgetPublish.swift`, `Strand/App/AppModel.swift` | no widget publish before the repository has loaded (it blanked every score); the resumed re-score loads first |
 | 2 | `Strand/Screens/WorkoutSelectionScreen.swift` | picker title, subtitle, search prompt and category labels read from `Fork`; the ghost run note no longer says "Running" in Italian (catalog only) |
+| 3 | `Strand/Screens/LiveWorkoutView.swift` | the live bar has one background (no glass circles), 48pt controls, and the timer takes the free width |

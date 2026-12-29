@@ -327,14 +327,9 @@ struct LiveWorkoutView: View {
 
     // MARK: - Bottom floating controls
 
-    /// Diameter shared by every Liquid Glass circle in the bottom capsule, so the row reads as one
-    /// set of controls rather than a mix of sizes.
-    ///
-    /// It used to justify itself as keeping "the centered timer optically balanced against equal side
-    /// chrome". The side chrome has not been equal since #1533 put two circles on the left and one on
-    /// the right, and the timer is no longer centred against them — see `bottomControlRow`.
-    private static let bottomControlDiameter: CGFloat = 56
-    /// Tight inset so the glass circles nest into the capsule ends (stopwatch-bar proportions).
+    /// Tap target shared by the three controls in the bottom capsule (never under 44pt).
+    private static let bottomControlDiameter: CGFloat = 48 // fork
+    /// Tight inset so the controls nest into the capsule ends (stopwatch-bar proportions).
     private static let bottomBarInset: CGFloat = 4
 
     /// One shared dark floating capsule: discard · pause · elapsed · end.
@@ -355,17 +350,13 @@ struct LiveWorkoutView: View {
     /// a control under the thumb of everyone already using this screen, which is a worse trade than an
     /// off-centre clock.
     ///
-    /// It can still run out of ROOM, and the arithmetic is tighter than it looks: three 56pt circles
-    /// and their gaps leave the timer roughly 161pt on a 393pt screen, against about 144pt for a
-    /// `1:30:00` at 40pt monospaced. On a 375pt device, or at a larger Dynamic Type, that does not fit,
-    /// so the timer scales rather than overflowing the capsule. The alternative considered — padding
-    /// the timer clear of the widest group to keep true centring — left it barely 105pt and would have
-    /// truncated the same clock outright.
+    /// fork: the capsule is the only surface (the controls draw no background of their own) and the timer
+    /// takes all the width they leave: flexible spacers beside it used to squeeze it to "0:…". On a narrow
+    /// screen or at a larger Dynamic Type a long clock scales down rather than truncating.
     private var bottomControlRow: some View {
         HStack(spacing: NoopMetrics.space2) {
             deleteWorkoutGlassButton
             pauseWorkoutGlassButton
-            Spacer(minLength: NoopMetrics.space2)
             bottomElapsedTimer
                 .allowsHitTesting(false)
                 // Scaling down is the honest failure when the room runs out: truncating a clock to
@@ -373,12 +364,11 @@ struct LiveWorkoutView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 // NO layoutPriority here, deliberately. Raising the timer's priority sizes it BEFORE
-                // the three circles, and those are fixed 56pt frames — inflexible, so when the space
+                // the three controls, and those are fixed frames — inflexible, so when the space
                 // runs out they do not shrink, they clip. That inverts which element gives way: a
                 // half-drawn pause button is worse than a smaller clock, and a clipped control is the
                 // failure this whole change exists to remove. At equal priority the inflexible frames
                 // are satisfied first and the Text scales into what is left, which is the order wanted.
-            Spacer(minLength: NoopMetrics.space2)
             endWorkoutGlassButton
         }
         .padding(Self.bottomBarInset)
@@ -416,7 +406,7 @@ struct LiveWorkoutView: View {
                 .frame(width: Self.bottomControlDiameter, height: Self.bottomControlDiameter)
                 .contentShape(Circle())
         }
-        .nativeLiquidGlassWorkoutControl()
+        .buttonStyle(LiquidPressStyle()) // fork
         .accessibilityLabel(Text("End workout"))
         .accessibilityHint(Text("Stops recording and saves what's captured so far"))
     }
@@ -430,7 +420,7 @@ struct LiveWorkoutView: View {
                 .frame(width: Self.bottomControlDiameter, height: Self.bottomControlDiameter)
                 .contentShape(Circle())
         }
-        .nativeLiquidGlassWorkoutControl()
+        .buttonStyle(LiquidPressStyle()) // fork
         .accessibilityLabel(Text(paused ? "Resume" : "Pause"))
     }
 
@@ -442,7 +432,7 @@ struct LiveWorkoutView: View {
                 .frame(width: Self.bottomControlDiameter, height: Self.bottomControlDiameter)
                 .contentShape(Circle())
         }
-        .nativeLiquidGlassWorkoutControl()
+        .buttonStyle(LiquidPressStyle()) // fork
         .accessibilityLabel(Text("Delete"))
     }
 
@@ -464,23 +454,6 @@ struct LiveWorkoutView: View {
         case 4: return String(localized: "Threshold")
         case 5: return String(localized: "Maximum")
         default: return ""
-        }
-    }
-}
-
-// MARK: - Native Liquid Glass workout controls
-
-private extension View {
-    /// Platform-owned circular chrome for the live-workout bottom controls. iOS 26 uses the interactive
-    /// Liquid Glass button material; macOS and older iOS keep the same circular geometry with the
-    /// same native-system material fallback the Home header buttons already use.
-    @ViewBuilder
-    func nativeLiquidGlassWorkoutControl() -> some View {
-        self.nativeLiquidGlassButtonChrome(controlSize: .large) {
-            self
-                .buttonStyle(LiquidPressStyle())
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().strokeBorder(.white.opacity(0.16), lineWidth: 0.8))
         }
     }
 }
