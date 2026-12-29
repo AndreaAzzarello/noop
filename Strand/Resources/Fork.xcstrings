@@ -6258,7 +6258,8 @@
     "Outdoor" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "All'aperto" } } } },
     "Mindfulness" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Consapevolezza" } } } },
     "EFFORT BUILDING" : { "comment" : "Live workout, under the Effort figure.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "SFORZO IN ACCUMULO" } } } },
-    "e.g. 2.0-5.0 (your report's own range)" : { "comment" : "Placeholder of the reference range field.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "es. 2,0-5,0 (l'intervallo del tuo referto)" } } } }
+    "e.g. 2.0-5.0 (your report's own range)" : { "comment" : "Placeholder of the reference range field.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "es. 2,0-5,0 (l'intervallo del tuo referto)" } } } },
+    "last taken %@" : { "comment" : "Lab Book list; %@ is the date of the newest reading.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "ultima lettura %@" } } } }
   },
   "version" : "1.0"
 }

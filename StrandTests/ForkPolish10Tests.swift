@@ -44,6 +44,10 @@ final class ForkPolish10Tests: XCTestCase {
         XCTAssertEqual(LabBookFormat.value(3.1, key: "ldl"), "3.10", "the stored format stays POSIX")
     }
 
+    func testLastLabEntryIsAReading() throws {
+        XCTAssertEqual(try forkIt("last taken %@"), "ultima lettura %@")
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {

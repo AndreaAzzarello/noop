@@ -870,3 +870,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 4 | `Strand/Screens/LiveWorkoutView.swift` | "Sforzo in accumulo" under the live Effort figure |
 | 5 | `Strand/Screens/MarkerEditorView.swift` | the reference range placeholder read from `Fork`, with a decimal comma in Italian |
 | 6 | `Strand/Screens/LabBookView.swift`, `Strand/Screens/MarkerEditorView.swift` | marker values (list, history, chart, trend sentence) and the unit conversion factor use the language decimal separator |
+| 7 | `Strand/Screens/LabBookView.swift` | "ultima lettura", not "ultima assunzione", under each marker |

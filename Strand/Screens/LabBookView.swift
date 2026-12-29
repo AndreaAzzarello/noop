@@ -449,7 +449,7 @@ struct LabBookView: View {
 
     private func lastTakenCaption(_ row: LabMarkerRow?) -> String {
         guard let row else { return String(localized: "no readings yet") }
-        return String(localized: "last taken \(LabBookFormat.day(row.takenAt))")
+        return String(localized: "last taken \(LabBookFormat.day(row.takenAt))", table: "Fork") // fork: a reading, not an intake
     }
 
     private var detailBinding: Binding<MarkerKeyID?> {
