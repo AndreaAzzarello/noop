@@ -56,6 +56,15 @@ final class ForkPolish10Tests: XCTestCase {
         XCTAssertTrue(try forkIt("Counter ticks per step. Leave at 1.0 unless your steps run high. On a WHOOP 5/MG they can run very high (10× or more), so this goes up to 30. Walk a known 1,000 steps and divide NOOP's count by the real count to get your value.").contains("1,0"))
     }
 
+    func testAdvancedSettingsAreItalian() throws {
+        for key in ["Recovery, HRV tuning, Test Centre, experimental probes, and backup. Tucked away to keep the everyday screen tidy.",
+                    "Tune how NOOP captures and windows your heart-rate-variability reading.",
+                    "Saved to %@. Your database is %@, over the %@ NOOP restores without asking — the backup is complete and valid, and restoring it will ask you to confirm once.",
+                    "%@ is larger than the %@ NOOP restores without asking. That limit guards against a malicious archive expanding to fill this %@ — a backup you exported yourself is not that. Restoring it needs the space the database will take. You'll be asked to choose the file again."] {
+            XCTAssertNotEqual(try forkIt(key), "<missing>", key)
+        }
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {

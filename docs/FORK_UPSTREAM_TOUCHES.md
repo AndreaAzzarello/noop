@@ -872,3 +872,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 6 | `Strand/Screens/LabBookView.swift`, `Strand/Screens/MarkerEditorView.swift` | marker values (list, history, chart, trend sentence) and the unit conversion factor use the language decimal separator |
 | 7 | `Strand/Screens/LabBookView.swift` | "ultima lettura", not "ultima assunzione", under each marker |
 | 8 | `Strand/Screens/SettingsView.swift` | Weight, step calibration and its sheet use the language decimal separator; the step help text says "1,0" |
+| 9 | `Strand/Screens/SettingsView.swift` | Advanced subtitle, HRV card text and the two oversize backup messages read from `Fork` |
