@@ -65,6 +65,12 @@ final class ForkPolish10Tests: XCTestCase {
         }
     }
 
+    func testTrendChartOptionsAreItalian() throws {
+        XCTAssertEqual(try ["Line", "Bars", "Trend chart style"].map(forkIt),
+                       ["Linea", "Barre", "Stile dei grafici degli andamenti"])
+        XCTAssertEqual(TrendChartStyle.allCases.map(\.rawValue), ["line", "bar"], "stored values")
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {
