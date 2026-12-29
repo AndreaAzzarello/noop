@@ -2172,7 +2172,7 @@ struct LiquidTodayView: View {
         guard let s else { return Self.noValueDash }
         // Route through the shared formatter instead of hardcoding *21: a default (0–100) user was shown the
         // WHOOP-scaled number here while the hero + Workouts table showed 0–100, two numbers for one workout.
-        return UnitFormatter.effortDisplay(s, scale: effortScale)
+        return ForkText.localizedDecimal(UnitFormatter.effortDisplay(s, scale: effortScale)) // fork
     }
 
     /// The Weight tile's display string + an honest caption ("from profile" only on the fallback).
@@ -2190,7 +2190,7 @@ struct LiquidTodayView: View {
         let secs = w.durationS ?? Double(max(w.endTs - w.startTs, 0))
         parts.append("\(Int(secs / 60)) min")
         if let dm = w.distanceM, dm > 0 {
-            parts.append(UnitFormatter.distanceFromMeters(dm, system: distanceUnitSystem))
+            parts.append(ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(dm, system: distanceUnitSystem))) // fork
         }
         if let k = w.energyKcal { parts.append("\(Int(k.rounded())) kcal") }
         return parts.joined(separator: " · ")

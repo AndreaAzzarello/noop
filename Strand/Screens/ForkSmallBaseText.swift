@@ -6,7 +6,7 @@ import StrandAnalytics
 enum ForkSmallBaseText {
     static func values(_ s: WeeklyMetricSummary, effortScale: EffortScale) -> (previous: String, current: String) {
         func text(_ v: Double) -> String {
-            s.metric == .effort ? UnitFormatter.effortDisplay(v, scale: effortScale) : "\(Int(v.rounded()))"
+            s.metric == .effort ? ForkText.localizedDecimal(UnitFormatter.effortDisplay(v, scale: effortScale)) : "\(Int(v.rounded()))"
         }
         return (text(s.weekOverWeek.previous.mean), text(s.weekOverWeek.current.mean))
     }

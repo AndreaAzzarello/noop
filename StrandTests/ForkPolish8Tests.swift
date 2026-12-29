@@ -33,6 +33,15 @@ final class ForkPolish8Tests: XCTestCase {
         XCTAssertEqual(formatter.string(from: Date(timeIntervalSince1970: 1_798_416_000)), "lunedì 28 dic 2026")
     }
 
+    func testDecimalsAndDetailWordsInItalian() throws {
+        XCTAssertEqual(ForkText.localizedDecimal("18.7", locale: Locale(identifier: "it_IT")), "18,7")
+        XCTAssertEqual(ForkText.localizedDecimal("18.7", locale: Locale(identifier: "en_US")), "18.7")
+        let bundle = try italian()
+        for key in ["strap", "phone", "of 21", "Needs strap HR"] {
+            XCTAssertNotEqual(bundle.localizedString(forKey: key, value: "<missing>", table: "Fork"), "<missing>", key)
+        }
+    }
+
     func testSportSearchFindsEitherName() throws {
         let bundle = try italian()
         let row = WorkoutRow(startTs: 0, endTs: 60, sport: "Walking", source: "manual", durationS: 60,

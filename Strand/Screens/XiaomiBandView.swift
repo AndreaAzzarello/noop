@@ -173,7 +173,7 @@ struct XiaomiBandView: View {
             .header("Activity & Energy", "Movement"),
             .chart("Steps", "steps", cyanGradient, 0...12000, { intString($0) }),
             .chart("Distance", "distance_m", cyanGradient, 0...10000, {
-                UnitFormatter.distanceFromMeters($0, system: distanceUnitSystem)
+                ForkText.localizedDecimal(UnitFormatter.distanceFromMeters($0, system: distanceUnitSystem)) // fork
             }),
             .chart("Active energy", "energy_kcal", amberGradient, 0...1000, { "\(intString($0)) kcal" }),
             .chart("Intensity minutes", "intensity_min", amberGradient, 0...120, { "\(Int($0.rounded())) min" }),

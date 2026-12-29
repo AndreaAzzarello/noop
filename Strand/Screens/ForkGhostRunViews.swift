@@ -90,7 +90,7 @@ private struct ForkGhostRunList: View {
         return HStack {
             Text(runDate(row.startTs))
             Spacer(minLength: NoopMetrics.space2)
-            Text([row.distanceM.map { UnitFormatter.distanceFromMeters($0, system: distanceSystem) },
+            Text([row.distanceM.map { ForkText.localizedDecimal(UnitFormatter.distanceFromMeters($0, system: distanceSystem)) },
                   ActiveWorkoutClock.clock(seconds)].compactMap { $0 }.joined(separator: " · "))
                 .foregroundStyle(StrandPalette.textSecondary)
         }

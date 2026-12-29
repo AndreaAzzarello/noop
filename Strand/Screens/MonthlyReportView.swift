@@ -315,7 +315,7 @@ struct MonthlyReportView: View {
         case .restingHr:       return fmt(.restingHr, v.value)
         case .steps:           return fmt(.steps, v.value)
         case .longestWorkout:  return duration(minutes: v.value / 60)
-        case .longestDistance: return UnitFormatter.distanceFromMeters(v.value, system: distanceSystem)
+        case .longestDistance: return ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(v.value, system: distanceSystem)) // fork
         case .chargeStreak, .workoutStreak:
             return String(format: String(localized: "Days in a row: %lld", table: "Fork"), Int(v.value))
         }

@@ -832,12 +832,12 @@ struct WorkoutsView: View {
                         // interpolates it straight to one decimal — no re-scaling in the format closure.
                         CountUpText(
                             value: displayValue,
-                            format: { String(format: "%.1f", $0) },
+                            format: { ForkText.oneDecimal($0) }, // fork
                             font: StrandFont.rounded(46),
                             color: StrandPalette.textPrimary
                         )
                         .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                        Text(effortScale == .whoop ? "of 21" : "of 100")
+                        Text(effortScale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100")) // fork
                             .font(StrandFont.caption)
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
@@ -845,7 +845,7 @@ struct WorkoutsView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "Typical effort \(UnitFormatter.effortDisplay(avgStrain, scale: effortScale))"))
+                .accessibilityLabel(String(localized: "Typical effort \(ForkText.localizedDecimal(UnitFormatter.effortDisplay(avgStrain, scale: effortScale)))")) // fork
             } else {
                 // No strain data in the window — an empty vessel (posed, no fill) with a centred "No data",
                 // the honest liquid analogue of the old empty ring.
@@ -1062,7 +1062,7 @@ struct WorkoutsView: View {
                      caption: "kcal",
                      accent: StrandPalette.metricAmber)
             StatTile(label: "Total Distance",
-                     value: distancesM.isEmpty ? "–" : UnitFormatter.distanceFromKilometers(totalKmRaw, system: distanceUnitSystem),
+                     value: distancesM.isEmpty ? "–" : ForkText.localizedDecimal(UnitFormatter.distanceFromKilometers(totalKmRaw, system: distanceUnitSystem)), // fork
                      caption: String(localized: "covered"),
                      accent: StrandPalette.metricCyan)
             StatTile(label: "Most Active",
@@ -1506,7 +1506,7 @@ struct WorkoutsView: View {
                  color: row.energyKcal != nil ? StrandPalette.metricAmber : nil)
             cell(distanceLabel(row.distanceM), width: ColWidth.dist)
             // #796 - per-session Effort, on the user's scale, tinted the Effort colour when present.
-            cell(Self.effortCellLabel(strain: row.strain, scale: effortScale), width: ColWidth.effort,
+            cell(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale)), width: ColWidth.effort, // fork
                  color: row.strain != nil ? StrandPalette.effortColor : nil)
 
             Spacer(minLength: 0)
@@ -1579,7 +1579,7 @@ struct WorkoutsView: View {
                             .foregroundStyle(StrandPalette.textPrimary)
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(Self.effortCellLabel(strain: row.strain, scale: effortScale))
+                        Text(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale))) // fork
                             .font(StrandFont.number(15))
                             .foregroundStyle(row.strain != nil ? StrandPalette.effortColor : StrandPalette.textTertiary)
                     }
@@ -1655,7 +1655,7 @@ struct WorkoutsView: View {
     /// A full-sentence a11y label for a compact row.
     private func compactRowAccessibilityLabel(_ row: WorkoutRow, selectable: Bool, isSelected: Bool) -> String {
         let effort = row.strain != nil
-            ? String(localized: "Effort \(Self.effortCellLabel(strain: row.strain, scale: effortScale))")
+            ? String(localized: "Effort \(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale)))") // fork
             : String(localized: "no Effort recorded")
         let base = String(localized: "\(SportDisplayName.localized(row.sport)), \(compactRowSubtitle(row)), \(effort)") // fork
         guard selectionMode else { return base }
@@ -1894,10 +1894,10 @@ struct WorkoutsView: View {
 
     private func distanceLabel(_ m: Double?) -> String {
         guard let m, m > 0 else { return "–" }
-        return UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)
+        return ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)) // fork
     }
 
-    private func oneDecimal(_ v: Double) -> String { String(format: "%.1f", v) }
+    private func oneDecimal(_ v: Double) -> String { ForkText.oneDecimal(v) } // fork
 
     private func grouped(_ v: Double) -> String {
         Self.intFmt.string(from: NSNumber(value: Int(v.rounded()))) ?? "\(Int(v.rounded()))"
