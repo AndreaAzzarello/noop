@@ -86,7 +86,7 @@ struct ManualWorkoutSheet: View {
         _end = State(initialValue: e.map { Date(timeIntervalSince1970: TimeInterval($0.endTs)) }
                      ?? defaultEnd)
         _avgHrText = State(initialValue: e?.avgHr.map(String.init) ?? "")
-        _kcalText = State(initialValue: e?.energyKcal.map { String(Int($0.rounded())) } ?? "")
+        _kcalText = State(initialValue: Self.kcalEntryString(e?.energyKcal)) // fork
         // Pre-fill the distance in the user's unit so an untouched edit round-trips the stored metres
         // (buildManualRow then re-stores exactly what's shown). @AppStorage isn't usable pre-init, so read
         // the same key directly.
@@ -95,8 +95,21 @@ struct ManualWorkoutSheet: View {
         let sys = UnitPrefs.resolveDistance(
             system: bodySystem,
             override: UserDefaults.standard.string(forKey: UnitPrefs.distanceSystemKey) ?? "")
-        _distanceText = State(initialValue: e?.distanceM.map { Self.distanceEntryString($0, system: sys) } ?? "")
+        _distanceText = State(initialValue: Self.distancePrefill(e?.distanceM, system: sys)) // fork
     }
+
+    // fork: the pre-filled texts, also the test for "left untouched" (the stored value is then saved as is).
+    private static func kcalEntryString(_ kcal: Double?) -> String {
+        kcal.map { String(Int($0.rounded())) } ?? ""
+    }
+    private static func distancePrefill(_ meters: Double?, system: UnitSystem) -> String {
+        meters.map { ForkText.localizedDecimal(distanceEntryString($0, system: system)) } ?? ""
+    }
+    /// fork: typed text to value, with a comma or a point.
+    static func number(_ text: String) -> Double? {
+        LiftFormat.number(text).flatMap { $0.isFinite ? $0 : nil }
+    }
+    static func wholeNumber(_ text: String) -> Int? { number(text).flatMap { Int(exactly: $0) } }
 
     /// The stored metres shown as a clean editable number in `system`'s unit (km/mi) — trailing zeros and a
     /// dangling decimal trimmed so the field reads "5.2", not "5.20". Two decimals (~10 m) is plenty for a
@@ -427,21 +440,24 @@ struct ManualWorkoutSheet: View {
     }
 
     /// Parsed avg-HR — nil for blank, an out-of-band sentinel handled by buildManualRow otherwise.
-    private var avgHr: Int? { Int(avgHrText.trimmingCharacters(in: .whitespaces)) }
-    private var kcal: Double? { Double(kcalText.trimmingCharacters(in: .whitespaces)) }
+    private var avgHr: Int? { Self.wholeNumber(avgHrText) } // fork
+    private var kcal: Double? { // fork
+        kcalText == Self.kcalEntryString(editing?.energyKcal) ? editing?.energyKcal : Self.number(kcalText)
+    }
 
     /// Parsed distance in stored METRES — nil for blank (no distance), or when the typed value can't be a
     /// non-negative number. The user enters km/mi; convert to metres for the row. (#1195)
     private var distanceMeters: Double? {
-        let t = distanceText.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty, let v = Double(t), v >= 0 else { return nil }
+        // fork: untouched keeps the recorded metres, not the two-decimal pre-fill.
+        if distanceText == Self.distancePrefill(editing?.distanceM, system: distanceUnitSystem) { return editing?.distanceM }
+        guard let v = Self.number(distanceText), v >= 0 else { return nil }
         let km = distanceUnitSystem == .imperial ? v / UnitFormatter.milesPerKilometer : v
         return km * 1000.0
     }
 
     /// The validated row, or nil when the inputs can't make an honest one (drives the disabled Save +
     /// the inline note). Built through the same WorkoutSource.buildManualRow the engine trusts.
-    private var builtRow: WorkoutRow? {
+    var builtRow: WorkoutRow? { // fork: internal for the round-trip test
         // A typed-but-unparseable number is invalid (e.g. "abc" in Avg HR) — guard before building.
         if !avgHrText.trimmingCharacters(in: .whitespaces).isEmpty && avgHr == nil { return nil }
         if !kcalText.trimmingCharacters(in: .whitespaces).isEmpty && kcal == nil { return nil }

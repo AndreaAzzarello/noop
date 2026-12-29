@@ -50,6 +50,25 @@ final class ForkPolish8Tests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testManualWorkoutNumbersAcceptCommaAndPoint() {
+        XCTAssertEqual(ManualWorkoutSheet.number("5,2"), 5.2)
+        XCTAssertEqual(ManualWorkoutSheet.number("5.2"), 5.2)
+        for bad in ["", "abc", "nan", "5,2,1"] { XCTAssertNil(ManualWorkoutSheet.number(bad), bad) }
+        XCTAssertEqual(ManualWorkoutSheet.wholeNumber("148,0"), 148)
+        XCTAssertEqual(ManualWorkoutSheet.wholeNumber("148.0"), 148)
+        XCTAssertNil(ManualWorkoutSheet.wholeNumber("148,5"))
+    }
+
+    @MainActor
+    func testSavingAnUntouchedEditKeepsTheStoredValues() throws {
+        let row = WorkoutRow(startTs: 1_798_000_000, endTs: 1_798_003_600, sport: "Running", source: "manual",
+                             durationS: 3_411, energyKcal: 540.6, avgHr: 148, maxHr: 172, strain: 12.4,
+                             distanceM: 5_234.7, zonesJSON: nil, notes: nil, steps: nil)
+        let saved = try XCTUnwrap(ManualWorkoutSheet(editing: row) { _, _ in }.builtRow)
+        XCTAssertEqual(saved, row)
+    }
+
     func testSportSearchFindsEitherName() throws {
         let bundle = try italian()
         let row = WorkoutRow(startTs: 0, endTs: 60, sport: "Walking", source: "manual", durationS: 60,

@@ -323,8 +323,10 @@ enum WorkoutSource: Equatable {
     /// from `old`. `steps` (#1058) has no sheet field at all, so it is carried like the others (#1444).
     static func preservingCaptured(_ row: WorkoutRow, from old: WorkoutRow?) -> WorkoutRow {
         guard let old else { return row }
+        // fork: untouched times keep the recorded duration, which can be shorter than the span.
+        let sameSpan = row.startTs == old.startTs && row.endTs == old.endTs
         return WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport,
-                          source: row.source, durationS: row.durationS,
+                          source: row.source, durationS: sameSpan ? old.durationS : row.durationS,
                           energyKcal: row.energyKcal, avgHr: row.avgHr,
                           maxHr: old.maxHr, strain: old.strain, distanceM: row.distanceM,
                           zonesJSON: old.zonesJSON, notes: old.notes, steps: old.steps)
