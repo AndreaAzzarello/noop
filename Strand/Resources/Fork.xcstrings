@@ -6256,7 +6256,8 @@
     "Search workouts" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Cerca allenamenti" } } } },
     "Indoor" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Al chiuso" } } } },
     "Outdoor" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "All'aperto" } } } },
-    "Mindfulness" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Consapevolezza" } } } }
+    "Mindfulness" : { "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Consapevolezza" } } } },
+    "EFFORT BUILDING" : { "comment" : "Live workout, under the Effort figure.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "SFORZO IN ACCUMULO" } } } }
   },
   "version" : "1.0"
 }

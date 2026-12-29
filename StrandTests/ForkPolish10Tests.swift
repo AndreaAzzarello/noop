@@ -30,6 +30,10 @@ final class ForkPolish10Tests: XCTestCase {
         XCTAssertFalse(try forkIt("Used only if you start a Running workout.").contains("Running"))
     }
 
+    func testEffortAccumulates() throws {
+        XCTAssertEqual(try forkIt("EFFORT BUILDING"), "SFORZO IN ACCUMULO")
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {
