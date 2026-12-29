@@ -1,4 +1,5 @@
 import XCTest
+import StrandAnalytics
 import WhoopStore
 @testable import Strand
 
@@ -39,6 +40,13 @@ final class ForkPolish8Tests: XCTestCase {
         let bundle = try italian()
         for key in ["strap", "phone", "of 21", "Needs strap HR"] {
             XCTAssertNotEqual(bundle.localizedString(forKey: key, value: "<missing>", table: "Fork"), "<missing>", key)
+        }
+    }
+
+    func testHrvCaveatIsItalianForEverySource() throws {
+        let bundle = try italian()
+        for source in [SpotHrvReading.Source.opticalPPG, .chestStrap, .unknown] {
+            XCTAssertTrue(ForkText.hrvCaveat(source, bundle: bundle).hasPrefix("Questa è una lettura"), "\(source)")
         }
     }
 

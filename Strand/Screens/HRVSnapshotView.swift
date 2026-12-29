@@ -354,7 +354,7 @@ struct HRVSnapshotView: View {
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(SpotHrvReading.caveatFor(source))
+                Text(ForkText.hrvCaveat(source)) // fork
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)

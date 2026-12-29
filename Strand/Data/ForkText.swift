@@ -15,6 +15,12 @@ enum ForkText {
         return shown == starter ? question : shown
     }
 
+    /// The HRV spot reading caveat in the app language; the package's English sentence is the key.
+    static func hrvCaveat(_ source: SpotHrvReading.Source, bundle: Bundle = .main) -> String {
+        let english = SpotHrvReading.caveatFor(source)
+        return bundle.localizedString(forKey: english, value: english, table: "Fork")
+    }
+
     /// The sign of a change, or nothing when the number on screen is zero ("0%", never "−0%"). `shown` is the
     /// formatted magnitude; only the part before the first space is read, so a unit like "/100" doesn't count.
     static func sign(_ delta: Double, shown: String) -> String {
