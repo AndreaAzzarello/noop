@@ -309,7 +309,9 @@ struct HRVSnapshotView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
-                    HStack(spacing: NoopMetrics.gap) {
+                    // fork: two columns, so no label or unit breaks inside a quarter of a phone card.
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: NoopMetrics.gap), count: 2),
+                              spacing: NoopMetrics.gap) {
                         metricTile("RMSSD", Self.format(result.rmssd, "%.0f"), "ms", StrandPalette.metricPurple)
                         metricTile("SDNN", Self.format(result.sdnn, "%.0f"), "ms", StrandPalette.restBright)
                         metricTile(String(localized: "Mean HR"), Self.format(Self.meanHR(meanNN: result.meanNN), "%.0f"), "bpm", StrandPalette.metricRose)
@@ -323,6 +325,7 @@ struct HRVSnapshotView: View {
     private func metricTile(_ label: String, _ value: String, _ unit: String, _ accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label.uppercased()).strandOverline()
+                .lineLimit(1).minimumScaleFactor(0.7) // fork
             Spacer(minLength: 6)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
@@ -331,6 +334,7 @@ struct HRVSnapshotView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(unit)
+                    .lineLimit(1).fixedSize() // fork
                     .font(StrandFont.caption)
                     .foregroundStyle(StrandPalette.textTertiary)
             }

@@ -835,3 +835,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 2 | `WorkoutDetailView`, `WorkoutsView`, `FullDayChartView`, `XiaomiBandView`, `VitalSignsSummary`, `LabBookView`, `AppleHealthView`, `HydrationView` | visible dates use the app-language locale instead of a fixed English one |
 | 3 | `WorkoutDetailView`, `WorkoutsView`, `WorkoutExtraTiles`, `TodayWorkoutSummaryCard`, `LiveWorkoutView`, `LiveView`, `TodayView`, `LiquidTodayView`, `TrendsView`, `WeeklyDigestView`, `IntelligenceView`, `HostedTrendCard`, `MonthlyReportView`, `XiaomiBandView` | Effort and distance drawn with the language's decimal separator (`UnitFormatter` unchanged); "strap", "phone", "of 21", "Needs strap HR" read from the `Fork` table |
 | 4 | `HRVSnapshotView` | the spot reading caveat is translated at the display site (the package keeps its English) |
+| 5 | `HRVSnapshotView` | the four reading tiles sit in two columns, and units and labels never wrap |
