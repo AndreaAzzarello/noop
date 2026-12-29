@@ -61,6 +61,10 @@ final class ForkPolish9Tests: XCTestCase {
         try assertWidgetKeysAreItalian("NOOPWidget.swift")
     }
 
+    func testLiveActivityStringsAreItalian() throws {
+        try assertWidgetKeysAreItalian("NOOPLiveActivity.swift")
+    }
+
     func testCaffeineLabelSaysItWasTaken() throws {
         XCTAssertEqual(try forkIt("Had it"), "Assunta")
     }

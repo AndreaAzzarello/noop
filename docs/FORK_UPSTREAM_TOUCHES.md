@@ -854,3 +854,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWid
 | 5 | `Strand/Screens/LabBookView.swift`, `Strand/Screens/MarkerEditorView.swift`, `Packages/StrandImport/.../LabMarkerCsvImport.swift` | catalog marker names shown in the app language (stored keys unchanged); search matches either name; names wrap; correlation sentence without gender; CSV accepts the Italian names |
 | 6 | `Strand/Screens/CaffeineLogCard.swift` | "Assunta" instead of "Fatto"; label and pills re-flow instead of squeezing |
 | 7 | `StrandiOSWidgets/NOOPWidget.swift` | every visible and spoken string, and the gallery description, read from `ForkWidgets` (keeps #1715's rule); large-widget captions never wrap |
+| 8 | `StrandiOSWidgets/NOOPLiveActivity.swift` | "Carica" and "Sforzo" on the Lock Screen and in the Dynamic Island; the live HR column scales before truncating |
