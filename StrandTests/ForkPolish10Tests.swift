@@ -10,6 +10,26 @@ final class ForkPolish10Tests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    private func italian() throws -> Bundle {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "it", ofType: "lproj"))
+        return try XCTUnwrap(Bundle(path: path))
+    }
+
+    /// The fork entry for `key` in Italian.
+    private func forkIt(_ key: String) throws -> String {
+        try italian().localizedString(forKey: key, value: "<missing>", table: "Fork")
+    }
+
+    func testWorkoutPickerIsItalian() throws {
+        XCTAssertEqual(try ["Choose a workout", "Search workouts", "Outdoor", "Indoor", "Strength", "Cardio",
+                            "Mindfulness"].map(forkIt),
+                       ["Scegli un allenamento", "Cerca allenamenti", "All'aperto", "Al chiuso", "Forza", "Cardio",
+                        "Consapevolezza"])
+        XCTAssertNotEqual(try forkIt("Pick an activity to begin recording heart rate, effort, peak, and average."),
+                          "<missing>")
+        XCTAssertFalse(try forkIt("Used only if you start a Running workout.").contains("Running"))
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {

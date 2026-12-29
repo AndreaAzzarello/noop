@@ -19,9 +19,9 @@ struct StartWorkoutSheet: View {
     init(title: String? = nil, subtitle: String? = nil, actionVerb: String? = nil,
          onStart: @escaping (_ sport: String) -> Void) {
         self.onStart = onStart
-        self.heading = title ?? String(localized: "Choose a workout")
+        self.heading = title ?? String(localized: "Choose a workout", table: "Fork") // fork
         self.explainer = subtitle
-            ?? String(localized: "Pick an activity to begin recording heart rate, effort, peak, and average.")
+            ?? String(localized: "Pick an activity to begin recording heart rate, effort, peak, and average.", table: "Fork") // fork
         self.actionVerb = actionVerb ?? String(localized: "Start")
         self.isLiveStart = title == nil // fork
     }
@@ -177,7 +177,7 @@ struct WorkoutSearchField: View {
 
     var body: some View {
         NoopLiquidGlassSearchField(text: $query,
-                                   prompt: String(localized: "Search workouts"),
+                                   prompt: String(localized: "Search workouts", table: "Fork"), // fork
                                    isFocused: isFocused)
     }
 }
@@ -288,15 +288,15 @@ enum WorkoutActivityMeta {
         if let type = KnownWorkoutType.exact(matching: sport.name) {
             switch type {
             case _ where type.isStrength:
-                items.append(Item(symbol: nil, text: "Strength"))
+                items.append(Item(symbol: nil, text: String(localized: "Strength", table: "Fork"))) // fork
             case .treadmillRun, .treadmillWalk, .indoorCycle, .poolSwim, .rowMachine, .elliptical:
-                items.append(Item(symbol: nil, text: "Indoor"))
+                items.append(Item(symbol: nil, text: String(localized: "Indoor", table: "Fork"))) // fork
             case .running, .walking, .hiking, .cycling, .openWaterSwim, .rowing, .skiing, .snowboarding:
-                items.append(Item(symbol: nil, text: "Outdoor"))
+                items.append(Item(symbol: nil, text: String(localized: "Outdoor", table: "Fork"))) // fork
             case .yoga, .pilates, .stretching:
-                items.append(Item(symbol: nil, text: "Mindfulness"))
+                items.append(Item(symbol: nil, text: String(localized: "Mindfulness", table: "Fork"))) // fork
             case .hiit:
-                items.append(Item(symbol: nil, text: "Cardio"))
+                items.append(Item(symbol: nil, text: String(localized: "Cardio", table: "Fork"))) // fork
             default:
                 break
             }
