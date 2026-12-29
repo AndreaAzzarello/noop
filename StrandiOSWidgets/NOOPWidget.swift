@@ -82,7 +82,7 @@ struct NOOPWidgetView: View {
 
     private var inlineText: String {
         var parts: [String] = []
-        if let r = snap.recovery { parts.append("Charge \(r)%") }
+        if let r = snap.recovery { parts.append(FL.s("Charge \(r)") + "%") } // fork
         if let b = snap.bpm { parts.append("\(b) bpm") }
         return parts.isEmpty ? "NOOP" : parts.joined(separator: " · ")
     }
@@ -113,11 +113,11 @@ struct NOOPWidgetView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             HStack(alignment: .top, spacing: 0) {
-                accessoryScore("Charge", symbol: "figure.mind.and.body",
+                accessoryScore(FL.s("Charge"), symbol: "figure.mind.and.body", // fork
                                text: snap.recovery.map { "\($0)%" }, tint: chargeColor)
-                accessoryScore("Effort", symbol: "figure.strengthtraining.traditional",
+                accessoryScore(FL.s("Effort"), symbol: "figure.strengthtraining.traditional", // fork
                                text: effortText, tint: effortColor)
-                accessoryScore("Rest", symbol: "moon.fill",
+                accessoryScore(FL.s("Rest"), symbol: "moon.fill", // fork
                                text: snap.rest.map { "\($0)%" }, tint: restColor)
             }
         }
@@ -154,12 +154,9 @@ struct NOOPWidgetView: View {
         // metric. Collapse the cell to one element that still speaks "Charge, 68 percent".
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
-        // Plain literal, not String(localized:). This extension's sources are StrandiOSWidgets +
-        // StrandiOSShared only — Strand/Resources/Localizable.xcstrings is NOT in the target, and
-        // String(localized:) resolves against Bundle.main, which for an app extension is the extension's
-        // own bundle. It would compile, look localized, and render English in every locale. Every other
-        // string in this file is a bare literal for the same reason: the widget is not localized yet.
-        .accessibilityValue(Text(text ?? "No data"))
+        // fork: strings here go through `FL` (the ForkWidgets table, which IS in this target), never a bare
+        // String(localized:): Strand/Resources/Localizable.xcstrings is not, so that would render English (#1715).
+        .accessibilityValue(Text(text ?? FL.s("no data")))
     }
 
     private func scoreStyle(hasValue: Bool, tint: Color) -> AnyShapeStyle {
@@ -209,18 +206,18 @@ struct NOOPWidgetView: View {
             scoreRings(diameter: 88, lineWidth: 8, labelFont: .caption)
             Divider()
             HStack(alignment: .top, spacing: 0) {
-                statCell("HRV", value: snap.hrv.map { "\($0)" }, unit: "ms",
-                         name: "Heart rate variability",
-                         spoken: snap.hrv.map { "\($0) milliseconds" })
-                statCell("Rest HR", value: snap.restingHr.map { "\($0)" }, unit: "bpm",
-                         name: "Resting heart rate",
-                         spoken: snap.restingHr.map { "\($0) beats per minute" })
-                statCell("HR", value: snap.bpm.map { "\($0)" }, unit: "bpm",
-                         name: "Heart rate",
-                         spoken: snap.bpm.map { "\($0) beats per minute" })
-                statCell("Battery", value: snap.batteryPct.map { "\($0)%" },
-                         name: "Strap battery",
-                         spoken: snap.batteryPct.map { "\($0) percent" })
+                statCell(FL.s("HRV"), value: snap.hrv.map { "\($0)" }, unit: "ms", // fork: all four
+                         name: FL.s("Heart rate variability"),
+                         spoken: snap.hrv.map { FL.s("\($0) milliseconds") })
+                statCell(FL.s("Rest HR"), value: snap.restingHr.map { "\($0)" }, unit: "bpm",
+                         name: FL.s("Resting heart rate"),
+                         spoken: snap.restingHr.map { FL.s("\($0) beats per minute") })
+                statCell(FL.s("HR"), value: snap.bpm.map { "\($0)" }, unit: "bpm",
+                         name: FL.s("Heart rate"),
+                         spoken: snap.bpm.map { FL.s("\($0) beats per minute") })
+                statCell(FL.s("Battery"), value: snap.batteryPct.map { "\($0)%" },
+                         name: FL.s("Strap battery"),
+                         spoken: snap.batteryPct.map { FL.s("\($0) percent") })
             }
             Spacer(minLength: 0)
         }
@@ -238,7 +235,7 @@ struct NOOPWidgetView: View {
             Circle()
                 .fill(snap.bonded ? StrandPalette.statusPositive : StrandPalette.statusCritical)
                 .frame(width: 8, height: 8)
-                .accessibilityLabel(snap.bonded ? Text("Connected") : Text("Disconnected"))
+                .accessibilityLabel(Text(snap.bonded ? FL.s("Strap connected") : FL.s("Strap disconnected"))) // fork
         }
     }
 
@@ -249,7 +246,7 @@ struct NOOPWidgetView: View {
             WidgetScoreRing(
                 text: snap.recovery.map(String.init),
                 fraction: snap.recovery.map { Double($0) / 100 },
-                label: "Charge",
+                label: FL.s("Charge"), // fork
                 color: chargeColor,
                 diameter: diameter,
                 lineWidth: lineWidth,
@@ -260,7 +257,7 @@ struct NOOPWidgetView: View {
                 text: effortText,
                 // Fill is always the stored 0–100 axis so WHOOP 0–21 and native 0–100 agree on arc length.
                 fraction: snap.effort.map { Double($0) / 100 },
-                label: "Effort",
+                label: FL.s("Effort"), // fork
                 color: effortColor,
                 diameter: diameter,
                 lineWidth: lineWidth,
@@ -270,7 +267,7 @@ struct NOOPWidgetView: View {
             WidgetScoreRing(
                 text: snap.rest.map(String.init),
                 fraction: snap.rest.map { Double($0) / 100 },
-                label: "Rest",
+                label: FL.s("Rest"), // fork
                 color: restColor,
                 diameter: diameter,
                 lineWidth: lineWidth,
@@ -296,15 +293,15 @@ struct NOOPWidgetView: View {
     private func vitalsFooter(compact: Bool) -> some View {
         HStack {
             vital(symbol: "heart.fill", text: snap.bpm.map(String.init),
-                  name: "Heart rate", spoken: snap.bpm.map { "\($0) beats per minute" })
+                  name: FL.s("Heart rate"), spoken: snap.bpm.map { FL.s("\($0) beats per minute") }) // fork
             Spacer()
             if !compact, let hrv = snap.hrv {
                 vital(symbol: "waveform.path.ecg", text: "\(hrv)",
-                      name: "Heart rate variability", spoken: "\(hrv) milliseconds")
+                      name: FL.s("Heart rate variability"), spoken: FL.s("\(hrv) milliseconds")) // fork
                 Spacer()
             }
             vital(symbol: "battery.50", text: snap.batteryPct.map { "\($0)%" },
-                  name: "Strap battery", spoken: snap.batteryPct.map { "\($0) percent" })
+                  name: FL.s("Strap battery"), spoken: snap.batteryPct.map { FL.s("\($0) percent") }) // fork
         }
         .font(.caption2)
         .foregroundStyle(StrandPalette.textSecondary)
@@ -316,10 +313,6 @@ struct NOOPWidgetView: View {
     /// unit, which the footer shows for none of them. Without this a reader hears "58", "64", "84 percent"
     /// — three anonymous numbers. Same reasoning as `accessoryScore`, which #1715 fixed for the lock
     /// screen; this footer predates it.
-    ///
-    /// Plain literals rather than `String(localized:)`, for the reason spelled out on `accessoryScore`:
-    /// this extension does not carry the app's string catalog, so `String(localized:)` would look
-    /// localized and render English anyway.
     private func vital(symbol: String, text: String?, name: String, spoken: String?) -> some View {
         Label(text ?? "–", systemImage: symbol)
             // Collapse first, like `accessoryScore` and `WidgetScoreRing` already do. A `Label` under
@@ -328,7 +321,7 @@ struct NOOPWidgetView: View {
             // something this file decides. Every other labelled graphic here ignores its children.
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(name))
-            .accessibilityValue(Text(spoken ?? "No data"))
+            .accessibilityValue(Text(spoken ?? FL.s("no data"))) // fork
     }
 
     /// One labelled stat in the large grid — value over a caption, equal-width so the columns align.
@@ -351,11 +344,12 @@ struct NOOPWidgetView: View {
                 }
             }
             Text(label).font(.caption2).foregroundStyle(StrandPalette.textTertiary)
+                .lineLimit(1).minimumScaleFactor(0.7) // fork: the Italian captions are longer
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(name ?? label))
-        .accessibilityValue(Text(spoken ?? value ?? "No data"))
+        .accessibilityValue(Text(spoken ?? value ?? FL.s("no data"))) // fork
     }
 }
 
@@ -412,7 +406,7 @@ private struct WidgetScoreRing: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(text.map { "\($0) out of \(accessibilityOutOf)" } ?? "unavailable"))
+        .accessibilityValue(Text(text.map { FL.s("\($0) out of \(accessibilityOutOf)") } ?? FL.s("no data"))) // fork
     }
 }
 
@@ -431,7 +425,8 @@ struct NOOPWidget: Widget {
             }
         }
         .configurationDisplayName("NOOP")
-        .description("Charge, Effort and Rest as score rings, plus live HR and strap battery at a glance.")
+        .description(LocalizedStringResource("Charge, Effort and Rest as score rings, plus live HR and strap battery at a glance.",
+                                             table: "ForkWidgets")) // fork
         .supportedFamilies([
             .systemSmall, .systemMedium, .systemLarge,
             .accessoryCircular, .accessoryInline, .accessoryRectangular

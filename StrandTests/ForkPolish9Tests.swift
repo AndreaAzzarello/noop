@@ -35,6 +35,32 @@ final class ForkPolish9Tests: XCTestCase {
         }
     }
 
+    /// StrandTests cannot compile the widget extension, so this reads its sources: a key with no Italian
+    /// value would silently render English on the widget (#1715).
+    private func assertWidgetKeysAreItalian(_ file: String, at path: StaticString = #filePath) throws {
+        let root = URL(fileURLWithPath: "\(path)").deletingLastPathComponent().deletingLastPathComponent()
+        let widgets = root.appendingPathComponent("StrandiOSWidgets")
+        let source = try String(contentsOf: widgets.appendingPathComponent(file), encoding: .utf8)
+        let data = try Data(contentsOf: widgets.appendingPathComponent("ForkWidgets.xcstrings"))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let strings = try XCTUnwrap(json["strings"] as? [String: [String: Any]])
+        // Interpolations and format specifiers both become "%", so the two spellings of a key compare equal.
+        func flat(_ key: String) -> String {
+            key.replacingOccurrences(of: #"\\\([^)]*\)|%lld|%@"#, with: "%", options: .regularExpression)
+        }
+        let italian = Set(strings.filter { ($0.value["localizations"] as? [String: Any])?["it"] != nil }.keys.map(flat))
+        let call = try NSRegularExpression(
+            pattern: #"(?:FL\.s|LocalizedStringResource)\("((?:\\\([^)]*\)|[^"\\])*)""#)
+        let keys = call.matches(in: source, range: NSRange(source.startIndex..., in: source))
+            .map { String(source[Range($0.range(at: 1), in: source)!]) }
+        XCTAssertFalse(keys.isEmpty, file)
+        for key in keys { XCTAssertTrue(italian.contains(flat(key)), "\(file): \(key)") }
+    }
+
+    func testNoopWidgetStringsAreItalian() throws {
+        try assertWidgetKeysAreItalian("NOOPWidget.swift")
+    }
+
     func testCaffeineLabelSaysItWasTaken() throws {
         XCTAssertEqual(try forkIt("Had it"), "Assunta")
     }
