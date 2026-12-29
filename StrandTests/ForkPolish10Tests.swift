@@ -1,0 +1,23 @@
+import XCTest
+@testable import Strand
+
+/// fork: the widget and residues round. Italian is read from the `it` bundle, because the suite runs with
+/// `-testLanguage en`.
+final class ForkPolish10Tests: XCTestCase {
+
+    private func source(_ path: String, file: StaticString = #filePath) throws -> String {
+        let root = URL(fileURLWithPath: "\(file)").deletingLastPathComponent().deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
+    /// repository has loaded would overwrite every score with nil.
+    func testWidgetPublishWaitsForTheRepository() throws {
+        let publish = try source("StrandiOS/Widgets/WidgetPublish.swift")
+        let guardAt = try XCTUnwrap(publish.range(of: "guard model.repo.loaded else { return }"))
+        let readAt = try XCTUnwrap(publish.range(of: "Repository.widgetAnchor("))
+        XCTAssertLessThan(guardAt.lowerBound, readAt.lowerBound)
+        // The resumed re-score can run in the background before the first load: it must load, then publish.
+        XCTAssertTrue(try source("Strand/App/AppModel.swift").contains("if !repo.loaded { await repo.refresh() }"))
+    }
+}

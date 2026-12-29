@@ -760,6 +760,7 @@ final class AppModel: ObservableObject {
         // The deferred pass is the one that finally produces today's score, and it runs with no UI
         // attached — so publish the snapshot here too, for the same reason the post-offload path does.
         ForkEnergyCounters.shared.note(.widgetPublishResume) // fork-perf: TEMP
+        if !repo.loaded { await repo.refresh() } // fork: a skipped pass leaves a cold launch unloaded, and publish waits for it
         await WidgetSnapshot.publish(from: self)
         // Apple Health too. The post-offload write-back ran BEFORE this pass (the offload deferred its
         // re-score here), so it published the store as it stood then: last night's sleep and vitals were

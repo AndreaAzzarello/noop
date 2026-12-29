@@ -857,3 +857,11 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWid
 | 8 | `StrandiOSWidgets/NOOPLiveActivity.swift` | "Carica" and "Sforzo" on the Lock Screen and in the Dynamic Island; the live HR column scales before truncating |
 | 9 | `Strand/Screens/TrendsView.swift` | the Charge card footer says "Minima", as the workout chart does |
 | 10 | `Strand/Screens/WorkoutsView.swift`, `Strand/Screens/WorkoutStartControl.swift` | the start and add workout buttons stack when they don't fit side by side, and wrap instead of truncating |
+
+## Session 23: widget and residues
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish10Tests.swift`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `StrandiOS/Widgets/WidgetPublish.swift`, `Strand/App/AppModel.swift` | no widget publish before the repository has loaded (it blanked every score); the resumed re-score loads first |
