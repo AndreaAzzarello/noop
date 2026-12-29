@@ -34,6 +34,11 @@ final class ForkPolish10Tests: XCTestCase {
         XCTAssertEqual(try forkIt("EFFORT BUILDING"), "SFORZO IN ACCUMULO")
     }
 
+    func testReferenceRangePlaceholderIsItalian() throws {
+        XCTAssertEqual(try forkIt("e.g. 2.0-5.0 (your report's own range)"),
+                       "es. 2,0-5,0 (l'intervallo del tuo referto)")
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {

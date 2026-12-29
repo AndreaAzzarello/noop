@@ -868,3 +868,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 2 | `Strand/Screens/WorkoutSelectionScreen.swift` | picker title, subtitle, search prompt and category labels read from `Fork`; the ghost run note no longer says "Running" in Italian (catalog only) |
 | 3 | `Strand/Screens/LiveWorkoutView.swift` | the live bar has one background (no glass circles), 48pt controls, and the timer takes the free width |
 | 4 | `Strand/Screens/LiveWorkoutView.swift` | "Sforzo in accumulo" under the live Effort figure |
+| 5 | `Strand/Screens/MarkerEditorView.swift` | the reference range placeholder read from `Fork`, with a decimal comma in Italian |
