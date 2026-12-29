@@ -1,6 +1,14 @@
 import Foundation
 import StrandAnalytics
 
+/// fork: a Lab Book value for the screen. `value` itself stays POSIX: its strings are shared with Android and
+/// the Coach context.
+extension LabBookFormat {
+    static func shown(_ v: Double, key: String, locale: Locale = AppLanguage.activeLocale) -> String {
+        ForkText.localizedDecimal(value(v, key: key), locale: locale)
+    }
+}
+
 /// fork: whole localized sentences from the `Fork` table, for text upstream glues together in English word order.
 /// `bundle` is a parameter so tests can read the Italian entries.
 enum ForkText {

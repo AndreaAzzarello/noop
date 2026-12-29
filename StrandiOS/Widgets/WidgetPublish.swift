@@ -47,6 +47,8 @@ extension WidgetSnapshot {
         let forkCPU = ForkEnergyCounters.cpuNowMillis() // fork-perf: TEMP
         defer { ForkEnergyCounters.shared.noteCPU(.cpuWidgetMs, since: forkCPU) } // fork-perf: TEMP
         await refreshWidgetPresence()
+        // fork: before the first load `days` is empty and every score would be published as nil.
+        guard model.repo.loaded else { return }
         let days = model.repo.days
         let now = Date()
         // The recovery-derived anchor: today's row when it's scored, else the freshest STRICTLY-PRIOR

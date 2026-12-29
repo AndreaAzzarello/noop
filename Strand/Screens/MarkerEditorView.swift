@@ -238,7 +238,7 @@ struct MarkerEditorView: View {
                             .accessibilityLabel("Optional note")
                     }
                     field(String(localized: "Reference range from my report (optional)")) {
-                        TextField("e.g. 2.0-5.0 (your report's own range)", text: $referenceText)
+                        TextField(String(localized: "e.g. 2.0-5.0 (your report's own range)", table: "Fork"), text: $referenceText) // fork
                             .textFieldStyle(.plain)
                             .font(StrandFont.body)
                             .foregroundStyle(StrandPalette.textPrimary)
@@ -393,7 +393,7 @@ struct MarkerEditorView: View {
               let factor = MarkerUnits.factorToCanonical(markerKey: markerKey, from: activeUnit) else {
             return ""
         }
-        return String(localized: "× \(MarkerUnits.factorLabel(factor)) on save.")
+        return String(localized: "× \(ForkText.localizedDecimal(MarkerUnits.factorLabel(factor))) on save.") // fork
     }
 
     // MARK: - Build the draft rows
