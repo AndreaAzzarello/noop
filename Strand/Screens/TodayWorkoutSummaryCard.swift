@@ -252,7 +252,7 @@ private struct TodayWorkoutSummaryContent: View {
             HStack(alignment: .bottom, spacing: NoopMetrics.space4) {
                 if let avg { averageBlock(avg) }
                 if let effort {
-                    secondaryStat("Effort", value: effort.value,
+                    secondaryStat("Effort", value: ForkText.localizedDecimal(effort.value),
                                   caption: effort.scale == .whoop ? String(localized: "of 21", table: "Fork")
                                                                   : String(localized: "of 100"))
                 }
@@ -518,7 +518,7 @@ private struct TodayWorkoutSummaryContent: View {
                                     : String(localized: "\(mins)m"))
         }
         if let m = row.distanceM, m > 0 {
-            parts.append(UnitFormatter.distanceFromMeters(m, system: system))
+            parts.append(ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(m, system: system)))
         }
         if includeAvg, let avg = row.avgHr { parts.append(String(localized: "\(avg) bpm")) }
         return parts.joined(separator: " · ")

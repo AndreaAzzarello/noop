@@ -531,7 +531,7 @@ struct TrendsView: View {
                         // Charge/Rest vessels regardless of the displayed Effort unit.
                         pipScoreRow(label: "Effort", value: display, range: 0...maxV,
                                     tint: StrandPalette.effortColor, frac: v / 100,
-                                    format: { oneDecimal ? String(format: "%.1f", $0) : "\(Int($0.rounded()))" })
+                                    format: { oneDecimal ? ForkText.oneDecimal($0) : "\(Int($0.rounded()))" }) // fork
                     }
                     if let v = restAvg {
                         pipScoreRow(label: "Rest", value: v, range: 0...100,
@@ -732,7 +732,7 @@ struct TrendsView: View {
                     tint: StrandPalette.effortColor,
                     higherIsBetter: nil,
                     range: valueRange(strainPts, fallback: 0...100),
-                    fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) }
+                    fmt: { ForkText.localizedDecimal(UnitFormatter.effortDisplay($0, scale: effortScale)) } // fork
                 )
             }
         }

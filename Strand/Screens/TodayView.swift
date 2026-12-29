@@ -155,7 +155,7 @@ private struct ActiveWorkoutIndicatorCard: View {
     }
 
     private var sportLabel: some View {
-        Text(model.sport)
+        Text(SportDisplayName.localized(model.sport)) // fork
             .font(StrandFont.headline)
             .foregroundStyle(StrandPalette.textPrimary)
             .lineLimit(1)
@@ -3803,7 +3803,7 @@ struct TodayView: View {
         // whole active morning behind the hero ring, which resolves through the same `effortStrain`.
         guard let strain = effortStrain(displayDay), let date = hrPoints.last?.date else { return nil }
         return .init(date: date,
-                     label: String(localized: "\(UnitFormatter.effortDisplay(strain, scale: effortScale)) Effort"),
+                     label: String(localized: "\(ForkText.localizedDecimal(UnitFormatter.effortDisplay(strain, scale: effortScale))) Effort"), // fork
                      color: StrandPalette.effortTint(fraction: strain / StrainScorer.maxStrain), alignment: .trailing)
     }
 
@@ -3964,7 +3964,7 @@ struct TodayView: View {
             let effort = effortStrain(d)
             StatTile(
                 label: "Effort",
-                value: effort.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—",
+                value: effort.map { ForkText.localizedDecimal(UnitFormatter.effortDisplay($0, scale: effortScale)) } ?? "—", // fork
                 caption: effort != nil ? String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")
                                        : (buildingHint(.effort) ?? String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")),
                 accent: effort.map { StrandPalette.effortTint(fraction: $0 / StrainScorer.maxStrain) } ?? StrandPalette.textPrimary,
@@ -4195,7 +4195,7 @@ struct TodayView: View {
                             workoutDetail = WorkoutDetailTarget(row: w)
                         } label: {
                             StatTile(
-                                label: "\(WorkoutSource.displaySport(w.sport))",
+                                label: "\(SportDisplayName.localized(w.sport))", // fork
                                 value: workoutDuration(w),
                                 caption: workoutCaption(w),
                                 accent: StrandPalette.effortTint(fraction: (w.strain ?? 0) / StrainScorer.maxStrain),

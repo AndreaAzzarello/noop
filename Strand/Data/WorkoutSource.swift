@@ -323,8 +323,10 @@ enum WorkoutSource: Equatable {
     /// from `old`. `steps` (#1058) has no sheet field at all, so it is carried like the others (#1444).
     static func preservingCaptured(_ row: WorkoutRow, from old: WorkoutRow?) -> WorkoutRow {
         guard let old else { return row }
+        // fork: untouched times keep the recorded duration, which can be shorter than the span.
+        let sameSpan = row.startTs == old.startTs && row.endTs == old.endTs
         return WorkoutRow(startTs: row.startTs, endTs: row.endTs, sport: row.sport,
-                          source: row.source, durationS: row.durationS,
+                          source: row.source, durationS: sameSpan ? old.durationS : row.durationS,
                           energyKcal: row.energyKcal, avgHr: row.avgHr,
                           maxHr: old.maxHr, strain: old.strain, distanceM: row.distanceM,
                           zonesJSON: old.zonesJSON, notes: old.notes, steps: old.steps)
@@ -463,12 +465,11 @@ struct WorkoutFilter: Equatable {
     /// Does one row pass every active facet? Sport matches on the DISPLAYED name (so "detected" folds to
     /// "Activity", camelCase splits) exactly as the picker lists it; source matches on `classify`; search
     /// is a case-insensitive substring of the displayed sport.
-    func matches(_ row: WorkoutRow) -> Bool {
+    func matches(_ row: WorkoutRow, bundle: Bundle = .main) -> Bool {
         if let sport, WorkoutSource.displaySport(row.sport) != sport { return false }
         if let sourceClass, WorkoutSource.classify(row.source) != sourceClass { return false }
         let q = search.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty,
-           WorkoutSource.displaySport(row.sport).range(of: q, options: .caseInsensitive) == nil {
+        if !q.isEmpty, !SportDisplayName.matches(row.sport, query: q, bundle: bundle) { // fork: either name
             return false
         }
         return true
@@ -477,7 +478,7 @@ struct WorkoutFilter: Equatable {
     /// Apply the filter to a windowed list, preserving order. A no-op when nothing is active.
     func apply(_ rows: [WorkoutRow]) -> [WorkoutRow] {
         guard isActive else { return rows }
-        return rows.filter(matches)
+        return rows.filter { matches($0) } // fork
     }
 }
 

@@ -278,7 +278,7 @@ struct IntelligenceView: View {
                 HStack(spacing: 0) {
                     stat(String(localized: "Charge"), d.recovery.map { "\(Int($0.rounded()))%" } ?? "—",
                          d.recovery.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textSecondary)
-                    stat(String(localized: "Effort"), d.strain.map { UnitFormatter.effortDisplay($0, scale: effortScale) } ?? "—",
+                    stat(String(localized: "Effort"), d.strain.map { ForkText.localizedDecimal(UnitFormatter.effortDisplay($0, scale: effortScale)) } ?? "—", // fork
                          d.strain.map { StrandPalette.strainColor($0) } ?? StrandPalette.textSecondary)
                     stat(String(localized: "Rest"), d.sleepMin.map { "\(Int($0 / 60))h \(Int($0.truncatingRemainder(dividingBy: 60)))m" } ?? "—", StrandPalette.restColor)
                     stat(String(localized: "HRV"), d.hrv.map { "\(Int($0.rounded()))" } ?? "—", StrandPalette.metricPurple)

@@ -54,11 +54,17 @@ struct CaffeineLogCard: View {
                         TextField("Amount in mg (optional)", text: $mgDraft)
                             .textFieldStyle(.roundedBorder)
                         #if os(iOS)
-                            .keyboardType(.numberPad)
+                            .keyboardType(.decimalPad) // fork: the number pad has no separator key
                         #endif
                         Text("mg")
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
+                    }
+
+                    if mgInvalid { // fork: say why the pills did not log
+                        Text("Enter a number, or leave the amount blank.", tableName: "Fork")
+                            .font(StrandFont.footnote)
+                            .foregroundStyle(StrandPalette.statusWarning)
                     }
 
                     // Log "now" or a quick number of hours ago — mirrors the journal's day-pill row.
@@ -308,9 +314,18 @@ struct CaffeineLogCard: View {
 
     // MARK: - Controls
 
+    // fork: a comma or a point; nil for blank or anything that is not an amount.
+    static func milligrams(_ text: String) -> Double? {
+        LiftFormat.number(text).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+    }
+    private var mgInvalid: Bool {
+        !mgDraft.trimmingCharacters(in: .whitespaces).isEmpty && Self.milligrams(mgDraft) == nil
+    }
+
     private func logPill(_ label: LocalizedStringKey, hoursAgo: Int) -> some View {
         pillButton(label, selected: false) {
-            let mg = Double(mgDraft.trimmingCharacters(in: .whitespaces))   // nil if blank/invalid
+            guard !mgInvalid else { return } // fork: keep the typed text, never drop it
+            let mg = Self.milligrams(mgDraft)   // nil if blank
             let at = Calendar.current.date(byAdding: .hour, value: -hoursAgo, to: tick) ?? tick
             store.log(at: at, mg: mg)
             mgDraft = ""

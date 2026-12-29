@@ -39,10 +39,16 @@ enum SportDisplayName {
     /// The label to show for a stored sport: the main catalogue first (existing translations such as
     /// "Running"), then the fork table, then the English name itself. "detected" reads as "Activity" and
     /// camelCase names are split into words, exactly as the rest of the app displays them.
-    static func localized(_ sport: String) -> String {
+    static func localized(_ sport: String, bundle: Bundle = .main) -> String {
         let key = WorkoutSource.displaySport(sport)
-        let main = String(localized: String.LocalizationValue(key))
+        let main = String(localized: String.LocalizationValue(key), bundle: bundle)
         if main != key { return main }
-        return String(localized: String.LocalizationValue(key), table: "Fork")
+        return String(localized: String.LocalizationValue(key), table: "Fork", bundle: bundle)
+    }
+
+    /// True when `query` is part of the stored (English) name or of the one on screen.
+    static func matches(_ sport: String, query: String, bundle: Bundle = .main) -> Bool {
+        WorkoutSource.displaySport(sport).range(of: query, options: .caseInsensitive) != nil
+            || localized(sport, bundle: bundle).range(of: query, options: .caseInsensitive) != nil
     }
 }

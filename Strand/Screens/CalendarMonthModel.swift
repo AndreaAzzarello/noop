@@ -234,7 +234,7 @@ enum CalendarMonthBuilder {
         let metrics: [CalendarMetric] = metric == .all ? [.charge, .effort, .rest] : [metric]
         var values: [String] = []
         for m in metrics {
-            if let text = valuePhrase(m, cell: cell, effortScale: effortScale, bundle: bundle) { values.append(text) }
+            if let text = valuePhrase(m, cell: cell, effortScale: effortScale, bundle: bundle, locale: locale) { values.append(text) }
         }
         if values.isEmpty {
             values.append(String(localized: "No data", table: "Fork", bundle: bundle,
@@ -245,7 +245,7 @@ enum CalendarMonthBuilder {
 
     /// One metric's spoken value for a cell, or nil when the day has none.
     static func valuePhrase(_ metric: CalendarMetric, cell: CalendarCell, effortScale: EffortScale,
-                            bundle: Bundle = .main) -> String? {
+                            bundle: Bundle = .main, locale: Locale = AppLanguage.activeLocale) -> String? {
         switch metric {
         case .all:
             return nil
@@ -265,7 +265,7 @@ enum CalendarMonthBuilder {
                               comment: "Calendar: today's Effort is still accumulating, so no ring is shown.")
             }
             guard let v = cell.values.effort else { return nil }
-            let value = UnitFormatter.effortDisplay(v, scale: effortScale)
+            let value = ForkText.localizedDecimal(UnitFormatter.effortDisplay(v, scale: effortScale), locale: locale)
             let max = UnitFormatter.effortScaleMax(effortScale)
             return String(localized: "Effort \(value) of \(max)", table: "Fork", bundle: bundle,
                           comment: "Calendar VoiceOver: the day's Effort on the user's scale, then the scale maximum.")
@@ -291,7 +291,7 @@ enum CalendarMonthBuilder {
         switch metric {
         case .effort:
             let max = UnitFormatter.effortScaleMax(effortScale)
-            return "\(UnitFormatter.effortDisplay(value, scale: effortScale)) \(String(localized: "of \(max)", bundle: bundle))"
+            return "\(ForkText.localizedDecimal(UnitFormatter.effortDisplay(value, scale: effortScale), locale: locale)) \(String(localized: "of \(max)", bundle: bundle))" // fork
         default:
             return (value / 100).formatted(.percent.precision(.fractionLength(0)).locale(locale))
         }

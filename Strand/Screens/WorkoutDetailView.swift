@@ -77,7 +77,7 @@ struct WorkoutDetailView: View {
     @State private var estimatedDistance: WorkoutWindowMetrics.DistanceEstimate?
 
     var body: some View {
-        ScreenScaffold(title: "\(WorkoutSource.displaySport(row.sport))",
+        ScreenScaffold(title: "\(SportDisplayName.localized(row.sport))", // fork
                        subtitle: "\(dateLabel(row.startTs))",
                        // Eager column: a handful of fixed cards whose heights change after `load()` (HR curve,
                        // zones, recovery, the count-up Effort). A LazyVStack keeps its first height estimate for
@@ -269,7 +269,7 @@ struct WorkoutDetailView: View {
                                 in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(WorkoutSource.displaySport(row.sport))
+                    Text(SportDisplayName.localized(row.sport)) // fork
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
@@ -307,7 +307,7 @@ struct WorkoutDetailView: View {
                      // A manual session with no estimate says why instead of a bare dash: its calories come
                      // from strap heart rate over the window (the rescore), which this session does not have yet.
                      caption: row.energyKcal != nil ? "kcal"
-                         : (WorkoutSource.classify(row.source) == .manual ? String(localized: "Needs strap HR") : nil),
+                         : (WorkoutSource.classify(row.source) == .manual ? needsStrapHR : nil), // fork
                      accent: row.energyKcal != nil ? StrandPalette.metricAmber : StrandPalette.textTertiary)
             if row.distanceM != nil {
                 StatTile(label: "Distance",
@@ -322,7 +322,7 @@ struct WorkoutDetailView: View {
                          value: steps.map { grouped(Double($0.count)) } ?? "–",
                          caption: steps.map {
                              WorkoutWindowMetrics.stepsCaption(
-                                 source: $0.fromStrap ? String(localized: "strap") : String(localized: "phone"),
+                                 source: $0.fromStrap ? String(localized: "strap", table: "Fork") : String(localized: "phone", table: "Fork"), // fork
                                  estimate: estimatedDistance, system: distanceUnitSystem,
                                  locale: AppLanguage.activeLocale)
                          },
@@ -426,7 +426,7 @@ struct WorkoutDetailView: View {
 
     private var routeAccessibilityLabel: String {
         let dist = distanceLabel(row.distanceM)
-        return String(localized: "Map of your \(WorkoutSource.displaySport(row.sport)) route, \(dist).")
+        return String(localized: "Map of your \(SportDisplayName.localized(row.sport)) route, \(dist).") // fork
     }
 
     /// #1205: the route card's overline and description must be honest about where the route came
@@ -477,7 +477,7 @@ struct WorkoutDetailView: View {
                         valueRange: lo...hi,
                         valueFormat: { String(localized: "\(Int($0.rounded())) bpm") },
                         dateFormat: { Self.tooltipTime.string(from: $0) },
-                        accessibilityLabel: String(localized: "Heart rate during \(WorkoutSource.displaySport(row.sport))"),
+                        accessibilityLabel: String(localized: "Heart rate during \(SportDisplayName.localized(row.sport))"), // fork
                         workoutTimeAxis: Date(timeIntervalSince1970: TimeInterval(row.startTs))...Date(timeIntervalSince1970: TimeInterval(row.endTs))
                     )
                 } footer: {
@@ -602,18 +602,18 @@ struct WorkoutDetailView: View {
                         VStack(spacing: 0) {
                             // The session's Effort contribution ticks up to its value — the NOOP signature.
                             CountUpText(value: displayValue,
-                                        format: { String(format: "%.1f", $0) },
+                                        format: { ForkText.oneDecimal($0) }, // fork
                                         font: StrandFont.rounded(28),
                                         color: StrandPalette.textPrimary)
                                 .shadow(color: .black.opacity(0.5), radius: 5, y: 1)
-                            Text(effortScale == .whoop ? "of 21" : "of 100")
+                            Text(effortScale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100")) // fork
                                 .font(StrandFont.caption)
                                 .foregroundStyle(StrandPalette.textSecondary)
                         }
                         .allowsHitTesting(false)
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(String(localized: "Effort \(UnitFormatter.effortDisplay(strain, scale: effortScale)) \(effortScale == .whoop ? "of 21" : "of 100")"))
+                    .accessibilityLabel(effortSpoken(strain)) // fork
                     Spacer(minLength: 0)
                     Text("This session's contribution to the day's Effort, as captured during the workout.")
                         .font(StrandFont.subhead)
@@ -650,12 +650,13 @@ struct WorkoutDetailView: View {
 
     // MARK: - Formatting (kept local, matching WorkoutsView's rhythm)
 
-    private static let dateFmt: DateFormatter = {
+    private static let dateFmt = dateFormatter(locale: AppLanguage.activeLocale) // fork
+    static func dateFormatter(locale: Locale) -> DateFormatter { // fork: testable locale
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
+        f.locale = locale
         f.dateFormat = "EEEE d MMM yyyy"
         return f
-    }()
+    }
     /// #1821: routed through AppClock so the Clock format setting reaches this label. Was a `static
     /// let`, which would have frozen the reader's choice at first use until the app relaunched.
     private static var timeFmt: DateFormatter { AppClock.hourMinuteFormatter() }
@@ -679,9 +680,19 @@ struct WorkoutDetailView: View {
         if h > 0 { return String(localized: "\(h)h \(m)m") }
         return String(localized: "\(m)m")
     }
+    // fork: built outside the tile call, so its `table:` is not read as the tile label's.
+    private var needsStrapHR: String { String(localized: "Needs strap HR", table: "Fork") }
+
+    private func effortSpoken(_ strain: Double) -> String { // fork
+        [String(localized: "Effort"),
+         ForkText.localizedDecimal(UnitFormatter.effortDisplay(strain, scale: effortScale)),
+         effortScale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100")]
+            .joined(separator: " ")
+    }
+
     private func distanceLabel(_ m: Double?) -> String {
         guard let m, m > 0 else { return "–" }
-        return UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)
+        return ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)) // fork
     }
     private func grouped(_ v: Double) -> String {
         Self.intFmt.string(from: NSNumber(value: Int(v.rounded()))) ?? "\(Int(v.rounded()))"

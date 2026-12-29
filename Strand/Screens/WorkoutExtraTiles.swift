@@ -15,7 +15,7 @@ struct WorkoutEffortTile: View {
     var body: some View {
         if let effort = WorkoutWindowMetrics.effort(strain: strain, scale: scale) {
             StatTile(label: "Effort",
-                     value: effort.value,
+                     value: ForkText.localizedDecimal(effort.value),
                      caption: effort.scale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100"),
                      accent: StrandPalette.effortColor)
         }

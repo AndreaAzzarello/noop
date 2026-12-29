@@ -1193,7 +1193,7 @@ struct InsightsView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(accent)
                         .frame(width: 20)
-                    Text(cost.sport)
+                    Text(SportDisplayName.localized(cost.sport)) // fork
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)

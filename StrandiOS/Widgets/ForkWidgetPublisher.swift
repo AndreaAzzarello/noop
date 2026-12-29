@@ -172,8 +172,7 @@ enum ForkWidgetPublisher {
             let seconds = w.durationS ?? Double(w.endTs - w.startTs)
             out.workout = ForkWorkout(
                 day: day, sport: w.sport,
-                sportName: Bundle.main.localizedString(forKey: WorkoutSource.displaySport(w.sport),
-                                                       value: WorkoutSource.displaySport(w.sport), table: nil),
+                sportName: SportDisplayName.localized(w.sport),
                 startTs: Int64(w.startTs), durationMin: max(1, Int((seconds / 60).rounded())),
                 effortText: effortText,
                 effortWhoop: scale == .whoop,

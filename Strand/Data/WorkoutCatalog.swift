@@ -159,10 +159,10 @@ enum WorkoutCatalog {
     }
 
     /// Catalogue filtered by a search query (empty → the whole list). Names only, case-insensitive.
-    static func matching(_ query: String) -> [Sport] {
+    static func matching(_ query: String, bundle: Bundle = .main) -> [Sport] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return all }
-        return all.filter { $0.name.range(of: q, options: .caseInsensitive) != nil }
+        return all.filter { SportDisplayName.matches($0.name, query: q, bundle: bundle) } // fork: either name
     }
 
     /// Sports where a step count is meaningful , feet on the ground , so the workout summary can show

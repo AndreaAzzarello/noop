@@ -99,7 +99,7 @@ struct HostedTrendCard: View {
             // Trends tab does it (#268).
             chart(title: "Effort", unit: "/ \(UnitFormatter.effortScaleMax(effortScale))",
                   colour: StrandPalette.effortColor, fallback: 0...100, value: { $0.strain },
-                  fmt: { UnitFormatter.effortDisplay($0, scale: effortScale) })
+                  fmt: { ForkText.localizedDecimal(UnitFormatter.effortDisplay($0, scale: effortScale)) }) // fork
         default:
             EmptyView()
         }

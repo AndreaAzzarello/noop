@@ -142,7 +142,7 @@ final class CalendarMonthModelTests: XCTestCase {
         XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(), month: nov, metric: .rest, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .hundred, bundle: b),
                        "martedì 3 novembre, Riposo 81 per cento")
         XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(), month: nov, metric: .effort, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .whoop, bundle: b),
-                       "martedì 3 novembre, Sforzo 10.0 su 21")
+                       "martedì 3 novembre, Sforzo 10,0 su 21")
         XCTAssertEqual(CalendarMonthBuilder.accessibilityLabel(cell: sampleCell(today: true), month: nov, metric: .effort, calendar: cal(firstWeekday: 2), locale: loc, effortScale: .hundred, bundle: b),
                        "martedì 3 novembre, Sforzo in corso")
     }

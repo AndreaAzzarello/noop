@@ -77,7 +77,7 @@ struct NOOPWidgetView: View {
 
     /// Effort centre/accessory text: pre-formatted #313 display when present, else whole-number 0–100.
     private var effortText: String? {
-        snap.effortDisplay ?? snap.effort.map(String.init)
+        (snap.effortDisplay ?? snap.effort.map(String.init)).map { ForkDecimal.localize($0) } // fork
     }
 
     private var inlineText: String {

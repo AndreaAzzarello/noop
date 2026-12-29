@@ -824,3 +824,19 @@ Upstream hooks are marked `// fork`. The Android twins are intentionally unchang
 |---|---|---|
 | 1 | `Strand/BLE/LiveState.swift`, `Strand/BLE/BLEManager.swift`, `Strand/BLE/FrameRouter.swift` | live WHOOP R-R from one transport at a time (0x2A37, then type 40, then type 43); test in `StrandTests/ForkRRSourceTests.swift` |
 | 2 | `Strand/Screens/AutomationsView.swift` | 13 untranslated strings read from the `Fork` table; test in `StrandTests/ForkPolish7Tests.swift` |
+
+## Session 21: UI residues
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish8Tests.swift`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `WorkoutCatalog`, `WorkoutSource`, `LiquidTodayView`, `InsightsView`, `ManualWorkoutSheet`, `MonthlyReportView`, `TodayView`, `WorkoutDetailView`, `WorkoutSelectionScreen`, `WorkoutsView` | sport names drawn in the app language (stored values unchanged); search matches either name |
+| 2 | `WorkoutDetailView`, `WorkoutsView`, `FullDayChartView`, `XiaomiBandView`, `VitalSignsSummary`, `LabBookView`, `AppleHealthView`, `HydrationView` | visible dates use the app-language locale instead of a fixed English one |
+| 3 | `WorkoutDetailView`, `WorkoutsView`, `WorkoutExtraTiles`, `TodayWorkoutSummaryCard`, `LiveWorkoutView`, `LiveView`, `TodayView`, `LiquidTodayView`, `TrendsView`, `WeeklyDigestView`, `IntelligenceView`, `HostedTrendCard`, `MonthlyReportView`, `XiaomiBandView` | Effort and distance drawn with the language's decimal separator (`UnitFormatter` unchanged); "strap", "phone", "of 21", "Needs strap HR" read from the `Fork` table |
+| 4 | `HRVSnapshotView` | the spot reading caveat is translated at the display site (the package keeps its English) |
+| 5 | `HRVSnapshotView` | the four reading tiles sit in two columns, and units and labels never wrap |
+| 6 | `ManualWorkoutSheet`, `WorkoutSource` | numbers accept a comma or a point (`LiftFormat.number`); saving an untouched edit keeps the stored kcal, distance and duration |
+| 7 | `MarkerEditorView`, `CaffeineLogCard` | lab values and caffeine amounts accept a comma; a caffeine amount that is not a number is said so and not logged |
+| 8 | `WeeklyDigestView` | the sleep steadiness line has a localized decimal and its wording is read from the `Fork` table |
+| 9 | `StrandiOSWidgets/NOOPWidget.swift` | the 0–21 Effort is drawn with the device's decimal separator (`ForkDecimal`) |

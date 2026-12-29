@@ -105,7 +105,7 @@ struct ForkRouteCard: View {
     private func distanceLabel(_ d: ForkRouteData) -> String {
         let m = (row.distanceM ?? 0) > 0 ? row.distanceM! : d.trackDistanceM
         guard m > 0 else { return "–" }
-        return UnitFormatter.distanceFromMeters(m, system: unitSystem)
+        return ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(m, system: unitSystem))
     }
 
     private func elevationLabel(_ meters: Double) -> String {
@@ -117,7 +117,7 @@ struct ForkRouteCard: View {
 
     private var accessibilityLabel: String {
         let dist = data.map { distanceLabel($0) } ?? "–"
-        return String(localized: "Map of your \(WorkoutSource.displaySport(row.sport)) route, \(dist).")
+        return String(localized: "Map of your \(SportDisplayName.localized(row.sport)) route, \(dist).")
     }
 
     private func originLabel(_ o: ForkRouteAnalysis.Origin) -> String {

@@ -218,7 +218,7 @@ struct LiveWorkoutView: View {
         // was removed from the glanceable layout. Reuse the same localized "of %@" caption as Today /
         // Week-in-review, and format the spoken value like the on-screen CountUpText.
         let valueText = effortScale == .whoop
-            ? String(format: "%.1f", displayEffort)
+            ? ForkText.oneDecimal(displayEffort) // fork
             : "\(Int(displayEffort.rounded()))"
         let scaleCaption = String(localized: "of \(UnitFormatter.effortScaleMax(effortScale))")
         let effortAccessibilityLabel = "\(String(localized: "Effort")) \(valueText) \(scaleCaption)"
@@ -226,7 +226,7 @@ struct LiveWorkoutView: View {
             CountUpText(value: displayEffort,
                         format: { value in
                             effortScale == .whoop
-                                ? String(format: "%.1f", value)
+                                ? ForkText.oneDecimal(value) // fork
                                 : "\(Int(value.rounded()))"
                         },
                         font: StrandFont.rounded(56, weight: .semibold),
@@ -300,7 +300,7 @@ struct LiveWorkoutView: View {
                 stat(String(localized: "PEAK"), (w?.peakHr ?? 0) > 0 ? "\(w!.peakHr)" : "—",
                      tint: (w?.peakHr ?? 0) > 0 ? StrandPalette.metricRose : StrandPalette.textPrimary)
                 statDivider
-                stat(String(localized: "EFFORT"), UnitFormatter.effortDisplay(w?.liveStrain ?? 0, scale: effortScale),
+                stat(String(localized: "EFFORT"), ForkText.localizedDecimal(UnitFormatter.effortDisplay(w?.liveStrain ?? 0, scale: effortScale)), // fork
                      tint: StrandPalette.strainColor(w?.liveStrain ?? 0))
             }
         }
@@ -580,7 +580,7 @@ private struct DistancePaceRowIfPresent: View {
                     // "Distance"/"Pace" are already localized (reused from the detail view); uppercased for
                     // the caps stat grid, exactly as the detail route stats do.
                     stat(String(localized: "Distance").uppercased(),
-                         UnitFormatter.distanceFromMeters(recorder.distanceM, system: distanceUnitSystem))
+                         ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(recorder.distanceM, system: distanceUnitSystem))) // fork
                     statDivider
                     stat(String(localized: "Pace").uppercased(),
                          UnitFormatter.paceFromSecPerKm(recorder.paceSecPerKm, system: distanceUnitSystem))

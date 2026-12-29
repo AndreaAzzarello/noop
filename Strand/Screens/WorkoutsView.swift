@@ -547,14 +547,14 @@ struct WorkoutsView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 filterMenu(
-                    title: sportFilter ?? String(localized: "All sports"),
+                    title: sportFilter.map { SportDisplayName.localized($0) } ?? String(localized: "All sports"), // fork
                     active: sportFilter != nil,
                     a11y: String(localized: "Filter by sport")
                 ) {
                     Button(String(localized: "All sports")) { sportFilter = nil }
                     Divider()
                     ForEach(availableSports, id: \.self) { s in
-                        Button(s) { sportFilter = s }
+                        Button(SportDisplayName.localized(s)) { sportFilter = s } // fork
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -733,7 +733,12 @@ struct WorkoutsView: View {
     private var availableSports: [String] {
         var counts: [String: Int] = [:]
         for r in allRows { counts[WorkoutSource.displaySport(r.sport), default: 0] += 1 }
-        return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
+        // fork: ties are alphabetical by the name on screen.
+        let shown = Dictionary(uniqueKeysWithValues: counts.keys.map { ($0, SportDisplayName.localized($0)) })
+        return counts.sorted { a, b in
+            a.value != b.value ? a.value > b.value
+                : shown[a.key, default: a.key].localizedCaseInsensitiveCompare(shown[b.key, default: b.key]) == .orderedAscending
+        }.map(\.key)
     }
 
     /// The range actually shown: the SELECTED range when it holds ≥1 session, else
@@ -827,12 +832,12 @@ struct WorkoutsView: View {
                         // interpolates it straight to one decimal — no re-scaling in the format closure.
                         CountUpText(
                             value: displayValue,
-                            format: { String(format: "%.1f", $0) },
+                            format: { ForkText.oneDecimal($0) }, // fork
                             font: StrandFont.rounded(46),
                             color: StrandPalette.textPrimary
                         )
                         .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                        Text(effortScale == .whoop ? "of 21" : "of 100")
+                        Text(effortScale == .whoop ? String(localized: "of 21", table: "Fork") : String(localized: "of 100")) // fork
                             .font(StrandFont.caption)
                             .foregroundStyle(StrandPalette.textSecondary)
                     }
@@ -840,7 +845,7 @@ struct WorkoutsView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(String(localized: "Typical effort \(UnitFormatter.effortDisplay(avgStrain, scale: effortScale))"))
+                .accessibilityLabel(String(localized: "Typical effort \(ForkText.localizedDecimal(UnitFormatter.effortDisplay(avgStrain, scale: effortScale)))")) // fork
             } else {
                 // No strain data in the window — an empty vessel (posed, no fill) with a centred "No data",
                 // the honest liquid analogue of the old empty ring.
@@ -876,7 +881,7 @@ struct WorkoutsView: View {
                          tint: StrandPalette.effortBright)
             }
             Text(modal.count > 0
-                 ? "Mostly \(WorkoutSource.displaySport(modal.sport)) (\(effectiveRange.caption))."
+                 ? "Mostly \(SportDisplayName.localized(modal.sport)) (\(effectiveRange.caption))." // fork
                  : "Logged sessions across \(effectiveRange.caption).")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
@@ -1057,11 +1062,11 @@ struct WorkoutsView: View {
                      caption: "kcal",
                      accent: StrandPalette.metricAmber)
             StatTile(label: "Total Distance",
-                     value: distancesM.isEmpty ? "–" : UnitFormatter.distanceFromKilometers(totalKmRaw, system: distanceUnitSystem),
+                     value: distancesM.isEmpty ? "–" : ForkText.localizedDecimal(UnitFormatter.distanceFromKilometers(totalKmRaw, system: distanceUnitSystem)), // fork
                      caption: String(localized: "covered"),
                      accent: StrandPalette.metricCyan)
             StatTile(label: "Most Active",
-                     value: modal.sport,
+                     value: SportDisplayName.localized(modal.sport), // fork
                      caption: modal.count > 0
                          ? (modal.count == 1 ? String(localized: "1 session") : String(localized: "\(modal.count) sessions"))
                          : nil,
@@ -1098,7 +1103,7 @@ struct WorkoutsView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(StrandPalette.effortColor)
                         .frame(width: 22, alignment: .center)
-                    Text(WorkoutSource.displaySport(g.sport))
+                    Text(SportDisplayName.localized(g.sport)) // fork
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
@@ -1487,7 +1492,7 @@ struct WorkoutsView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(StrandPalette.textSecondary)
                     .frame(width: 16)
-                Text(WorkoutSource.displaySport(row.sport))
+                Text(SportDisplayName.localized(row.sport)) // fork
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textPrimary)
                     .lineLimit(1)
@@ -1501,7 +1506,7 @@ struct WorkoutsView: View {
                  color: row.energyKcal != nil ? StrandPalette.metricAmber : nil)
             cell(distanceLabel(row.distanceM), width: ColWidth.dist)
             // #796 - per-session Effort, on the user's scale, tinted the Effort colour when present.
-            cell(Self.effortCellLabel(strain: row.strain, scale: effortScale), width: ColWidth.effort,
+            cell(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale)), width: ColWidth.effort, // fork
                  color: row.strain != nil ? StrandPalette.effortColor : nil)
 
             Spacer(minLength: 0)
@@ -1569,12 +1574,12 @@ struct WorkoutsView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
-                        Text(WorkoutSource.displaySport(row.sport))
+                        Text(SportDisplayName.localized(row.sport)) // fork
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textPrimary)
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(Self.effortCellLabel(strain: row.strain, scale: effortScale))
+                        Text(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale))) // fork
                             .font(StrandFont.number(15))
                             .foregroundStyle(row.strain != nil ? StrandPalette.effortColor : StrandPalette.textTertiary)
                     }
@@ -1650,9 +1655,9 @@ struct WorkoutsView: View {
     /// A full-sentence a11y label for a compact row.
     private func compactRowAccessibilityLabel(_ row: WorkoutRow, selectable: Bool, isSelected: Bool) -> String {
         let effort = row.strain != nil
-            ? String(localized: "Effort \(Self.effortCellLabel(strain: row.strain, scale: effortScale))")
+            ? String(localized: "Effort \(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale)))") // fork
             : String(localized: "no Effort recorded")
-        let base = String(localized: "\(WorkoutSource.displaySport(row.sport)), \(compactRowSubtitle(row)), \(effort)")
+        let base = [SportDisplayName.localized(row.sport), compactRowSubtitle(row), effort].joined(separator: ", ") // fork
         guard selectionMode else { return base }
         if !selectable { return String(localized: "\(base). Imported, can't be merged.") }
         return isSelected ? String(localized: "\(base). Selected.") : String(localized: "\(base). Not selected.")
@@ -1685,7 +1690,7 @@ struct WorkoutsView: View {
         case .detected:
             Menu("Re-label as") {
                 ForEach(Self.relabelSports, id: \.self) { sport in
-                    Button(sport) { relabel(row, to: sport) }
+                    Button(SportDisplayName.localized(sport)) { relabel(row, to: sport) } // fork
                 }
             }
             Button("Edit details…") { editWorkout(row) }
@@ -1848,7 +1853,7 @@ struct WorkoutsView: View {
 
     private static let dateFmt: DateFormatter = {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
+        f.locale = AppLanguage.activeLocale // fork
         f.dateFormat = "d MMM yyyy"
         return f
     }()
@@ -1889,10 +1894,10 @@ struct WorkoutsView: View {
 
     private func distanceLabel(_ m: Double?) -> String {
         guard let m, m > 0 else { return "–" }
-        return UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)
+        return ForkText.localizedDecimal(UnitFormatter.distanceFromMeters(m, system: distanceUnitSystem)) // fork
     }
 
-    private func oneDecimal(_ v: Double) -> String { String(format: "%.1f", v) }
+    private func oneDecimal(_ v: Double) -> String { ForkText.oneDecimal(v) } // fork
 
     private func grouped(_ v: Double) -> String {
         Self.intFmt.string(from: NSNumber(value: Int(v.rounded()))) ?? "\(Int(v.rounded()))"

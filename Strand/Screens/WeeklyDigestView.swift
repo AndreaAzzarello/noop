@@ -483,7 +483,7 @@ struct WeeklyDigestContent: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().overlay(StrandPalette.hairline)
             if let sd = digest.sleepConsistencySD {
-                Text("Sleep steadiness: Rest varied ±\(fmt1(sd)) pts night to night.")
+                Text("Sleep steadiness: Rest varied ±\(ForkText.oneDecimal(sd)) pts night to night.", tableName: "Fork") // fork
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
             }
@@ -509,7 +509,7 @@ struct WeeklyDigestContent: View {
         // denominator ("4.6 / 21", "21.6 / 100") so VoiceOver never speaks a different number than the
         // visible gauge. Mirrors Android meanText(s, effortScale) byte-for-byte.
         if s.metric == .effort {
-            return "\(UnitFormatter.effortDisplay(s.thisWeek.mean, scale: effortScale)) / \(UnitFormatter.effortScaleMax(effortScale))"
+            return "\(ForkText.localizedDecimal(UnitFormatter.effortDisplay(s.thisWeek.mean, scale: effortScale))) / \(UnitFormatter.effortScaleMax(effortScale))" // fork
         }
         let v = Int(s.thisWeek.mean.rounded())
         return s.metric.unit.isEmpty ? "\(v)" : "\(v) \(s.metric.unit)"
@@ -571,8 +571,6 @@ struct WeeklyDigestContent: View {
         default: return String(localized: "\(base).")
         }
     }
-
-    private func fmt1(_ x: Double) -> String { String(format: "%.1f", x) }
 }
 
 // MARK: - Rough-comparison chip contract (#463, testable mirror of Android)
@@ -631,7 +629,7 @@ private struct DigestScoreCard: View {
     private var numberText: String {
         guard summary.thisWeek.n > 0 else { return "—" }
         return isEffort
-            ? UnitFormatter.effortDisplay(summary.thisWeek.mean, scale: effortScale)
+            ? ForkText.localizedDecimal(UnitFormatter.effortDisplay(summary.thisWeek.mean, scale: effortScale)) // fork
             : "\(Int(summary.thisWeek.mean.rounded()))"
     }
     /// "of 100" for the genuine 0–100 scores; the Effort card follows the scale toggle ("of 100"/"of 21").
