@@ -639,7 +639,8 @@ struct WorkoutsView: View {
     /// Opens the add sheet (editing == nil). Present on the populated screen and the empty state so a
     /// user with no imports can still log a session.
     private var addWorkoutButton: some View {
-        NoopButton("Add workout", systemImage: "plus", kind: .secondary, fullWidth: true) {
+        NoopButton("Add workout", systemImage: "plus", kind: .secondary, fullWidth: true,
+                   wraps: true) { // fork: never truncate
             sheet = WorkoutSheetTarget(editing: nil)
         }
         .accessibilityLabel("Add a workout")
@@ -649,13 +650,18 @@ struct WorkoutsView: View {
     /// #459 / PERF: the live-workout button is `WorkoutStartControl`, a leaf that owns `AppModel` itself
     /// so this screen doesn't have to — see the comment on `profile`/`intelligence` above.
     private var workoutActionRow: some View {
-        HStack(spacing: NoopMetrics.rowSpacing) {
-            WorkoutStartControl()
-                .frame(maxWidth: .infinity)
-            addWorkoutButton
-                .frame(maxWidth: .infinity)
+        ViewThatFits(in: .horizontal) { // fork: stack when the Italian labels don't fit side by side
+            HStack(spacing: NoopMetrics.rowSpacing) { workoutActions }
+            VStack(spacing: NoopMetrics.rowSpacing) { workoutActions }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var workoutActions: some View { // fork: shared by both layouts above
+        WorkoutStartControl()
+            .frame(maxWidth: .infinity)
+        addWorkoutButton
+            .frame(maxWidth: .infinity)
     }
 
     /// The latest session start (anchors every window — windows are relative to the

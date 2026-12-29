@@ -856,3 +856,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWid
 | 7 | `StrandiOSWidgets/NOOPWidget.swift` | every visible and spoken string, and the gallery description, read from `ForkWidgets` (keeps #1715's rule); large-widget captions never wrap |
 | 8 | `StrandiOSWidgets/NOOPLiveActivity.swift` | "Carica" and "Sforzo" on the Lock Screen and in the Dynamic Island; the live HR column scales before truncating |
 | 9 | `Strand/Screens/TrendsView.swift` | the Charge card footer says "Minima", as the workout chart does |
+| 10 | `Strand/Screens/WorkoutsView.swift`, `Strand/Screens/WorkoutStartControl.swift` | the start and add workout buttons stack when they don't fit side by side, and wrap instead of truncating |

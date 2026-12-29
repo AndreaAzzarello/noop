@@ -23,7 +23,8 @@ struct WorkoutStartControl: View {
         NoopButton(model.activeWorkout == nil ? "Start workout" : "View active workout",
                    systemImage: model.activeWorkout == nil ? "figure.run" : "timer",
                    kind: .primary,
-                   fullWidth: true) {
+                   fullWidth: true,
+                   wraps: true) { // fork: never truncate
             // No active session → pick a named sport first (#519), then the sheet's onStart begins it
             // and opens the in-exercise view. Already active → jump straight back into the live view.
             if model.activeWorkout == nil { showStartSport = true }
