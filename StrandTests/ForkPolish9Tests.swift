@@ -26,4 +26,12 @@ final class ForkPolish9Tests: XCTestCase {
     func testChartFooterLowIsTheMinimum() throws {
         XCTAssertEqual(try forkIt("chart.footer.low"), "Minima")
     }
+
+    func testLabBookImportStringsAreItalian() throws {
+        XCTAssertEqual(try forkIt("Choose CSV…"), "Scegli CSV…")
+        for key in ["Choose a markers CSV file to import", "That file is too large for a markers CSV import.",
+                    "No usable rows found. Check the file has date, marker and value columns.", "Choose a signal"] {
+            XCTAssertNotEqual(try forkIt(key), "<missing>", key)
+        }
+    }
 }

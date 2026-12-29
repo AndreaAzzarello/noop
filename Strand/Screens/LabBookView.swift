@@ -188,11 +188,12 @@ struct LabBookView: View {
                     Button {
                         presentCsvImporter()
                     } label: {
-                        Label(csvImporting ? "Importing…" : "Choose CSV…", systemImage: "tray.and.arrow.down")
+                        Label(csvImporting ? String(localized: "Importing…") : String(localized: "Choose CSV…", table: "Fork"), // fork
+                              systemImage: "tray.and.arrow.down")
                     }
                     .buttonStyle(.noopPrimary)
                     .disabled(csvImporting)
-                    .accessibilityLabel("Choose a markers CSV file to import")
+                    .accessibilityLabel(Text("Choose a markers CSV file to import", tableName: "Fork")) // fork
                     if csvImporting { ProgressView().controlSize(.small) }
                 }
                 if let s = csvSummary {
@@ -238,13 +239,13 @@ struct LabBookView: View {
                                      : LabMarkerCsvImport.parse(data: data)
                 let sourceId = isWhoop ? WhoopBiomarkerExportParser.sourceId : LabMarkerCsvImport.sourceId
                 guard !result.fileTooLarge else {
-                    csvSummary = String(localized: "That file is too large for a markers CSV import.")
+                    csvSummary = String(localized: "That file is too large for a markers CSV import.", table: "Fork") // fork
                     csvFailed = true
                     csvImporting = false
                     return
                 }
                 guard result.importedReadings > 0 else {
-                    csvSummary = String(localized: "No usable rows found. Check the file has date, marker and value columns.")
+                    csvSummary = String(localized: "No usable rows found. Check the file has date, marker and value columns.", table: "Fork") // fork
                     csvFailed = true
                     logImport("Lab Book CSV: no usable rows (\(result.skippedRows) skipped)")
                     csvImporting = false
@@ -759,7 +760,7 @@ private struct MarkerDetailView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus.circle.fill")
-                Text(signal?.title ?? "Choose a signal")
+                Text(signal?.title ?? String(localized: "Choose a signal", table: "Fork")) // fork
                     .font(StrandFont.subhead)
             }
             .foregroundStyle(StrandPalette.accent)

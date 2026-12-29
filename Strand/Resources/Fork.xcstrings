@@ -1,6 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Choose CSV…" : {"comment":"Lab Book: import button.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Scegli CSV…"}}}},
+    "Choose a markers CSV file to import" : {"comment":"Lab Book: VoiceOver label of the import button.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Scegli un file CSV di marcatori da importare"}}}},
+    "That file is too large for a markers CSV import." : {"comment":"Lab Book import error.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Il file è troppo grande per un'importazione CSV di marcatori."}}}},
+    "No usable rows found. Check the file has date, marker and value columns." : {"comment":"Lab Book import error.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Nessuna riga utilizzabile. Controlla che il file abbia le colonne data (date), marcatore (marker) e valore (value)."}}}},
+    "Choose a signal" : {"comment":"Lab Book: signal picker placeholder.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Scegli un segnale"}}}},
     "chart.footer.low" : {"comment":"Chart footer: the lowest reading of the series.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Low"}},"it":{"stringUnit":{"state":"translated","value":"Minima"}}}},
     "Effort this week" : {"comment":"Workouts hero headline, 7 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questa settimana"}}}},
     "Effort this month" : {"comment":"Workouts hero headline, 30 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questo mese"}}}},
