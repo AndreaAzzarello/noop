@@ -48,6 +48,14 @@ final class ForkPolish10Tests: XCTestCase {
         XCTAssertEqual(try forkIt("last taken %@"), "ultima lettura %@")
     }
 
+    func testSettingsDecimalsFollowTheLanguage() throws {
+        XCTAssertEqual(ForkText.oneDecimal(1, locale: Locale(identifier: "it_IT")), "1,0")
+        let settings = try source("Strand/Screens/SettingsView.swift")
+        XCTAssertFalse(settings.contains("String(format: \"%.1f\""), "a \".\" whatever the language")
+        XCTAssertFalse(settings.contains("String(format: format, value.wrappedValue)"), "Weight")
+        XCTAssertTrue(try forkIt("Counter ticks per step. Leave at 1.0 unless your steps run high. On a WHOOP 5/MG they can run very high (10× or more), so this goes up to 30. Walk a known 1,000 steps and divide NOOP's count by the real count to get your value.").contains("1,0"))
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {

@@ -527,7 +527,7 @@ struct SettingsView: View {
                 // variable increment (fine near 1.0, coarse up top) so high values stay reachable.
                 FormRow(label: "Step calibration") {
                     HStack(spacing: 10) {
-                        Text(String(format: "%.1f", profile.stepTicksPerStep))
+                        Text(ForkText.oneDecimal(profile.stepTicksPerStep)) // fork
                             .font(StrandFont.bodyNumber)
                             .foregroundStyle(StrandPalette.textPrimary)
                             .frame(minWidth: 44, alignment: .trailing)
@@ -537,10 +537,10 @@ struct SettingsView: View {
                             profile.stepTicksPerStep = ProfileStore.steppedStepScale(profile.stepTicksPerStep, up: false)
                         }
                             .labelsHidden()
-                            .accessibilityLabel("Step calibration, \(String(format: "%.1f", profile.stepTicksPerStep)) counter ticks per step")
+                            .accessibilityLabel("Step calibration, \(ForkText.oneDecimal(profile.stepTicksPerStep)) counter ticks per step") // fork
                     }
                 }
-                Text("Counter ticks per step. Leave at 1.0 unless your steps run high. On a WHOOP 5/MG they can run very high (10× or more), so this goes up to 30. Walk a known 1,000 steps and divide NOOP's count by the real count to get your value.")
+                Text("Counter ticks per step. Leave at 1.0 unless your steps run high. On a WHOOP 5/MG they can run very high (10× or more), so this goes up to 30. Walk a known 1,000 steps and divide NOOP's count by the real count to get your value.", tableName: "Fork") // fork
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -765,7 +765,7 @@ struct SettingsView: View {
                               format: String, accessibility: String) -> some View {
         HStack(spacing: NoopMetrics.space2) {
             HStack(alignment: .firstTextBaseline, spacing: NoopMetrics.space1) {
-                Text(String(format: format, value.wrappedValue))
+                Text(String(format: format, locale: AppLanguage.activeLocale, value.wrappedValue)) // fork
                     .font(StrandFont.bodyNumber)
                     .foregroundStyle(StrandPalette.textPrimary)
                     .frame(width: NoopMetrics.formValueColumnWidth, alignment: .center)
@@ -3238,7 +3238,7 @@ struct StepsCalibrationSheet: View {
                     let coeff = profile.stepsManualCoefficient > 0
                         ? profile.stepsManualCoefficient : profile.stepsCalibrationCoefficient
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(String(format: "%.1f", coeff))
+                        Text(ForkText.oneDecimal(coeff)) // fork
                             .font(StrandFont.number(30))
                             .foregroundStyle(StrandPalette.accent)
                         Text("steps per motion unit")
@@ -3358,7 +3358,7 @@ struct StepsCalibrationSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(draftManual > 0 ? String(format: "%.1f", draftManual) : String(localized: "Auto"))
+                    Text(draftManual > 0 ? ForkText.oneDecimal(draftManual) : String(localized: "Auto")) // fork
                         .font(StrandFont.number(24))
                         .foregroundStyle(draftManual > 0 ? StrandPalette.accent : StrandPalette.textSecondary)
                     Text(draftManual > 0 ? "steps / motion unit" : "fit from your phone")
@@ -3379,7 +3379,7 @@ struct StepsCalibrationSheet: View {
                 }
                 .tint(StrandPalette.accent)
                 .accessibilityValue(draftManual > 0
-                                    ? "\(String(format: "%.1f", draftManual)) steps per motion unit"
+                                    ? "\(ForkText.oneDecimal(draftManual)) steps per motion unit" // fork
                                     : "Automatic")
 
                 // Live preview: a typical recent day re-estimated at the draft coefficient.
