@@ -393,7 +393,7 @@ struct MarkerEditorView: View {
               let factor = MarkerUnits.factorToCanonical(markerKey: markerKey, from: activeUnit) else {
             return ""
         }
-        return String(localized: "× \(MarkerUnits.factorLabel(factor)) on save.")
+        return String(localized: "× \(ForkText.localizedDecimal(MarkerUnits.factorLabel(factor))) on save.") // fork
     }
 
     // MARK: - Build the draft rows

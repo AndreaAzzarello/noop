@@ -443,7 +443,7 @@ struct LabBookView: View {
 
     private func latestLabel(_ row: LabMarkerRow?, key: String) -> String {
         guard let row else { return "—" }
-        if let v = row.value { return "\(LabBookFormat.value(v, key: key)) \(row.unit)" }
+        if let v = row.value { return "\(LabBookFormat.shown(v, key: key)) \(row.unit)" } // fork
         return row.valueText ?? "—"
     }
 
@@ -661,7 +661,7 @@ private struct MarkerDetailView: View {
                     if nums.count > 1 {
                         Sparkline(values: nums,
                                   gradient: Gradient(colors: [StrandPalette.metricCyan.opacity(0.5), StrandPalette.metricCyan]),
-                                  valueFormat: { "\(LabBookFormat.value($0, key: markerKey)) \(unit)" })
+                                  valueFormat: { "\(LabBookFormat.shown($0, key: markerKey)) \(unit)" }) // fork
                             .frame(height: 64)
                     }
                     Text(trendSentence)
@@ -689,10 +689,10 @@ private struct MarkerDetailView: View {
             return readings.last?.valueText.map { String(localized: "Latest entry: \($0).") } ?? String(localized: "No numeric readings yet.")
         }
         guard nums.count >= 2 else {
-            return String(localized: "One reading so far: \(LabBookFormat.value(last, key: markerKey)) \(unit). Log a few more to see a trend.")
+            return String(localized: "One reading so far: \(LabBookFormat.shown(last, key: markerKey)) \(unit). Log a few more to see a trend.") // fork
         }
         let shown = nums.suffix(3).compactMap { $0.value }
-        let arrowed = shown.map { LabBookFormat.value($0, key: markerKey) }.joined(separator: " → ")
+        let arrowed = shown.map { LabBookFormat.shown($0, key: markerKey) }.joined(separator: " → ") // fork
         let first = shown.first ?? last
         if last > first {
             return String(localized: "Your last \(shown.count) readings: \(arrowed) \(unit), trending up.")
@@ -888,7 +888,7 @@ private struct MarkerDetailView: View {
     }
 
     private func valueLabel(_ row: LabMarkerRow) -> String {
-        if let v = row.value { return "\(LabBookFormat.value(v, key: markerKey)) \(row.unit)" }
+        if let v = row.value { return "\(LabBookFormat.shown(v, key: markerKey)) \(row.unit)" } // fork
         return row.valueText ?? "—"
     }
 

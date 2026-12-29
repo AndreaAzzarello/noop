@@ -39,6 +39,11 @@ final class ForkPolish10Tests: XCTestCase {
                        "es. 2,0-5,0 (l'intervallo del tuo referto)")
     }
 
+    func testLabValuesFollowTheDecimalSeparator() {
+        XCTAssertEqual(LabBookFormat.shown(3.1, key: "ldl", locale: Locale(identifier: "it_IT")), "3,10")
+        XCTAssertEqual(LabBookFormat.value(3.1, key: "ldl"), "3.10", "the stored format stays POSIX")
+    }
+
     /// The publisher is iOS-only and StrandTests runs on macOS, so this pins the source: a publish before the
     /// repository has loaded would overwrite every score with nil.
     func testWidgetPublishWaitsForTheRepository() throws {
