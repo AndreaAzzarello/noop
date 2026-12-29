@@ -1285,7 +1285,7 @@ struct SettingsView: View {
                     .labelsHidden()
                     .pickerStyle(.menu)
                     .tint(StrandPalette.accent)
-                    .accessibilityLabel("Trend chart style")
+                    .accessibilityLabel(Text("Trend chart style", tableName: "Fork")) // fork
                 }
                 #if os(iOS)
                 rowDivider   // #79: separator before App icon (inside #if so macOS keeps a single divider)

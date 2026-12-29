@@ -873,3 +873,11 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 7 | `Strand/Screens/LabBookView.swift` | "ultima lettura", not "ultima assunzione", under each marker |
 | 8 | `Strand/Screens/SettingsView.swift` | Weight, step calibration and its sheet use the language decimal separator; the step help text says "1,0" |
 | 9 | `Strand/Screens/SettingsView.swift` | Advanced subtitle, HRV card text and the two oversize backup messages read from `Fork` |
+
+## Session 24: settings labels
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in `StrandTests/ForkPolish10Tests.swift`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Data/Units.swift`, `Strand/Screens/SettingsView.swift` | trend chart options and their VoiceOver label read from `Fork` (stored values unchanged) |
