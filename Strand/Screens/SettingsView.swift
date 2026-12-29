@@ -210,6 +210,11 @@ struct SettingsView: View {
     @State private var showOpticalPhasePicker = false
     @State private var opticalPhaseStatus = ""
 
+    /// fork: outside the call that draws "Advanced", so the title keeps resolving against the main catalog.
+    private var advancedSubtitle: LocalizedStringKey {
+        LocalizedStringKey(String(localized: "Recovery, HRV tuning, Test Centre, experimental probes, and backup. Tucked away to keep the everyday screen tidy.", table: "Fork"))
+    }
+
     /// Confirm gate for the "Recalibrate Charge baseline" action (it re-learns the HRV anchor from tonight).
     @State private var showRecalibrateConfirm = false
 
@@ -301,7 +306,7 @@ struct SettingsView: View {
                 // Backup & restore) stays one tap away. Modelled on the Test Centre "Advanced" group.
                 SettingsDisclosureGroup(
                     title: "Advanced",
-                    subtitle: LocalizedStringKey(String(localized: "Recovery, HRV tuning, Test Centre, experimental probes, and backup. Tucked away to keep the everyday screen tidy.", table: "Fork")), // fork
+                    subtitle: advancedSubtitle, // fork
                     isExpanded: $advancedOpen
                 ) {
                     recoveryCard
