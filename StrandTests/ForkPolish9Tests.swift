@@ -35,6 +35,10 @@ final class ForkPolish9Tests: XCTestCase {
         }
     }
 
+    func testCaffeineLabelSaysItWasTaken() throws {
+        XCTAssertEqual(try forkIt("Had it"), "Assunta")
+    }
+
     /// The name on screen and the CSV alias table must not drift apart.
     func testEveryItalianMarkerNameImportsOntoItsMarker() throws {
         for def in MarkerCatalog.builtIn {

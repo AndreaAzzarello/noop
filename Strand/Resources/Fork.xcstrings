@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Had it" : {"comment":"Caffeine log: label before the pills saying when the caffeine was taken.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Assunta"}}}},
     "Total cholesterol" : {"comment":"Lab Book marker name.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Colesterolo totale"}}}},
     "LDL cholesterol" : {"comment":"Lab Book marker name.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Colesterolo LDL"}}}},
     "HDL cholesterol" : {"comment":"Lab Book marker name.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Colesterolo HDL"}}}},

@@ -68,13 +68,21 @@ struct CaffeineLogCard: View {
                     }
 
                     // Log "now" or a quick number of hours ago — mirrors the journal's day-pill row.
-                    HStack {
-                        Text("Had it")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textSecondary)
-                        Spacer()
-                        ForEach(quickHoursAgo, id: \.self) { h in
-                            logPill(h == 0 ? "Now" : "\(h)h ago", hoursAgo: h)
+                    // fork: one row when it fits, else the label above the pills, else two rows of pills.
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            hadItLabel
+                            Spacer()
+                            logPills(quickHoursAgo)
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            hadItLabel
+                            HStack { logPills(quickHoursAgo) }
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            hadItLabel
+                            HStack { logPills(Array(quickHoursAgo.prefix(2))) }
+                            HStack { logPills(Array(quickHoursAgo.dropFirst(2))) }
                         }
                     }
 
@@ -322,6 +330,18 @@ struct CaffeineLogCard: View {
         !mgDraft.trimmingCharacters(in: .whitespaces).isEmpty && Self.milligrams(mgDraft) == nil
     }
 
+    private var hadItLabel: some View { // fork: "Assunta", not the "Fatto" of a task
+        Text("Had it", tableName: "Fork")
+            .font(StrandFont.footnote)
+            .foregroundStyle(StrandPalette.textSecondary)
+    }
+
+    private func logPills(_ hours: [Int]) -> some View {
+        ForEach(hours, id: \.self) { h in
+            logPill(h == 0 ? "Now" : "\(h)h ago", hoursAgo: h)
+        }
+    }
+
     private func logPill(_ label: LocalizedStringKey, hoursAgo: Int) -> some View {
         pillButton(label, selected: false) {
             guard !mgInvalid else { return } // fork: keep the typed text, never drop it
@@ -337,6 +357,7 @@ struct CaffeineLogCard: View {
         Button(action: action) {
             Text(label)
                 .font(StrandFont.footnote)
+                .lineLimit(1) // fork: so ViewThatFits sees the pill's real width
                 .foregroundStyle(selected ? StrandPalette.surfaceBase : StrandPalette.textSecondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
