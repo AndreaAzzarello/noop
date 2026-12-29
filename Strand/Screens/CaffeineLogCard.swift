@@ -54,7 +54,7 @@ struct CaffeineLogCard: View {
                         TextField("Amount in mg (optional)", text: $mgDraft)
                             .textFieldStyle(.roundedBorder)
                         #if os(iOS)
-                            .keyboardType(.numberPad)
+                            .keyboardType(.decimalPad) // fork: the number pad has no separator key
                         #endif
                         Text("mg")
                             .font(StrandFont.footnote)
