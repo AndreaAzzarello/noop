@@ -5,6 +5,19 @@ import StrandAnalytics
 /// `bundle` is a parameter so tests can read the Italian entries.
 enum ForkText {
 
+    /// Workouts hero headline: one whole sentence per range, so the Italian demonstrative agrees with its noun.
+    /// `days` is the range's window length, nil for the whole log.
+    static func effortHeadline(days: Int?, bundle: Bundle = .main) -> String {
+        func t(_ key: String.LocalizationValue) -> String { String(localized: key, table: "Fork", bundle: bundle) }
+        switch days {
+        case 7: return t("Effort this week")
+        case 30: return t("Effort this month")
+        case 90: return t("Effort this quarter")
+        case 365: return t("Effort this year")
+        default: return t("Effort across your log")
+        }
+    }
+
     /// A catalog question in the app language, for DISPLAY only: the stored string is the join key and never changes.
     /// Anything outside the catalog (custom items, other import wordings) stays as written.
     static func journalQuestion(_ question: String, bundle: Bundle = .main) -> String {

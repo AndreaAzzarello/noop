@@ -1,6 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Effort this week" : {"comment":"Workouts hero headline, 7 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questa settimana"}}}},
+    "Effort this month" : {"comment":"Workouts hero headline, 30 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questo mese"}}}},
+    "Effort this quarter" : {"comment":"Workouts hero headline, 90 days.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo questo trimestre"}}}},
+    "Effort this year" : {"comment":"Workouts hero headline, one year.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo quest'anno"}}}},
+    "Effort across your log" : {"comment":"Workouts hero headline, every session.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Sforzo complessivo"}}}},
     "Sleep steadiness: Rest varied ±%@ pts night to night." : {"comment":"Weekly digest footer.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Regolarità del sonno: il punteggio Riposo è variato di ±%@ punti da una notte all'altra."}}}},
     "Enter a number, or leave the amount blank." : {"comment":"Caffeine log: the typed amount is not a number.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Inserisci un numero oppure lascia vuota la quantità."}}}},
     "This is a spot reading over a short, still capture, not your overnight HRV baseline. Take it seated, still, and at a consistent time of day for comparable numbers, and only a reading with enough clean beats is shown." : {"comment":"HRV spot reading caveat; the key is the package's English text.","extractionState":"manual","localizations":{"it":{"stringUnit":{"state":"translated","value":"Questa è una lettura puntuale su una breve registrazione da fermo, non la tua HRV notturna di riferimento. Per numeri confrontabili falla da seduto, immobile e sempre alla stessa ora. Viene mostrata solo una lettura con abbastanza battiti puliti."}}}},

@@ -840,3 +840,11 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 7 | `MarkerEditorView`, `CaffeineLogCard` | lab values and caffeine amounts accept a comma; a caffeine amount that is not a number is said so and not logged |
 | 8 | `WeeklyDigestView` | the sleep steadiness line has a localized decimal and its wording is read from the `Fork` table |
 | 9 | `StrandiOSWidgets/NOOPWidget.swift` | the 0–21 Effort is drawn with the device's decimal separator (`ForkDecimal`) |
+
+## Session 22: UI residues 2
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWidgets.xcstrings`; tests in `StrandTests/ForkPolish9Tests.swift`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Screens/WorkoutsView.swift` | the Effort headline is one whole sentence per range (agreement in Italian); `heroWord` removed |

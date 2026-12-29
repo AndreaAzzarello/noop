@@ -870,7 +870,7 @@ struct WorkoutsView: View {
                                  groups: [SportGroup], totalTimeH: Double) -> some View {
         let modal = modalSport(from: groups)
         VStack(alignment: .leading, spacing: 12) {
-            Text("Effort this \(effectiveRange.heroWord)")
+            Text(ForkText.effortHeadline(days: effectiveRange.days)) // fork
                 .font(StrandFont.headline)
                 .foregroundStyle(StrandPalette.textPrimary)
             HStack(spacing: NoopMetrics.gap) {
@@ -1818,16 +1818,6 @@ struct WorkoutsView: View {
             case .quarter: return String(localized: "last 90 days")
             case .year:    return String(localized: "last year")
             case .all:     return String(localized: "all time")
-            }
-        }
-        /// A short noun for the effort hero's "Effort this …" headline.
-        var heroWord: String {
-            switch self {
-            case .week:    return String(localized: "week")
-            case .month:   return String(localized: "month")
-            case .quarter: return String(localized: "quarter")
-            case .year:    return String(localized: "year")
-            case .all:     return String(localized: "log")
             }
         }
         /// Trailing-window length in days, or nil for "all".
