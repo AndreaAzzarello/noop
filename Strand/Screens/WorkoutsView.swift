@@ -1577,19 +1577,15 @@ struct WorkoutsView: View {
                         Text(SportDisplayName.localized(row.sport)) // fork
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textPrimary)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true) // fork: the whole name, on as many lines as it takes
                         Spacer(minLength: 0)
                         Text(ForkText.localizedDecimal(Self.effortCellLabel(strain: row.strain, scale: effortScale))) // fork
                             .font(StrandFont.number(15))
                             .foregroundStyle(row.strain != nil ? StrandPalette.effortColor : StrandPalette.textTertiary)
                     }
-                    Text(compactRowSubtitle(row))
-                        .font(StrandFont.footnote)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    compactRowDetails(row) // fork: never truncated
+                    sourceBadge(row.source) // fork: under the text, which gets the width
                 }
-                sourceBadge(row.source)
                 // Reserve the ••• column width inside the label; the interactive Menu is overlaid on top
                 // (below) so it captures its own taps instead of being swallowed by the row button (#318).
                 if !selectionMode {
@@ -1597,6 +1593,7 @@ struct WorkoutsView: View {
                 }
             }
             .padding(.horizontal, NoopMetrics.cardPadding)
+            .padding(.vertical, 8) // fork: the row now grows past its minimum
             .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
@@ -1644,12 +1641,41 @@ struct WorkoutsView: View {
 
     /// The compact row's second line: "d MMM · HH:mm–HH:mm · 45m · 388 kcal · 118 bpm", nil fields omitted.
     private func compactRowSubtitle(_ row: WorkoutRow) -> String {
-        var parts: [String] = [dateLabel(row.startTs), timeRangeLabel(row.startTs, row.endTs)]
+        ([dateLabel(row.startTs), timeRangeLabel(row.startTs, row.endTs)] + compactRowMetrics(row))
+            .joined(separator: " · ")
+    }
+
+    /// fork: the same facts on screen. Date and time share a line when they fit and never split inside;
+    /// the metrics wrap between facts, not between a number and its unit.
+    @ViewBuilder
+    private func compactRowDetails(_ row: WorkoutRow) -> some View {
+        let date = dateLabel(row.startTs)
+        let time = timeRangeLabel(row.startTs, row.endTs)
+        let metrics = compactRowMetrics(row).map { $0.replacingOccurrences(of: " ", with: "\u{00a0}") }
+        VStack(alignment: .leading, spacing: 2) {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: "\(date) · \(time)").lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(date)
+                    Text(time)
+                }
+            }
+            if !metrics.isEmpty {
+                Text(metrics.joined(separator: " · "))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(StrandFont.footnote)
+        .foregroundStyle(StrandPalette.textTertiary)
+    }
+
+    private func compactRowMetrics(_ row: WorkoutRow) -> [String] {
+        var parts: [String] = []
         if let d = durationLabelOrNil(row.durationS) { parts.append(d) }
         if let k = row.energyKcal, k > 0 { parts.append(String(localized: "\(grouped(k)) kcal")) }
         if let d = row.distanceM, d > 0 { parts.append(distanceLabel(row.distanceM)) }
         if let hr = row.avgHr { parts.append(String(localized: "\(hr) bpm")) }
-        return parts.joined(separator: " · ")
+        return parts
     }
 
     /// A full-sentence a11y label for a compact row.

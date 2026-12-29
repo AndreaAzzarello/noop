@@ -848,3 +848,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWid
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | `Strand/Screens/WorkoutsView.swift` | the Effort headline is one whole sentence per range (agreement in Italian); `heroWord` removed |
+| 2 | `Strand/Screens/WorkoutsView.swift` | iPhone session rows wrap instead of truncating: name, date and time, metrics, source badge under the text |
