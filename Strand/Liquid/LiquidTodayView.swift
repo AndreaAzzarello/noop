@@ -1609,7 +1609,7 @@ struct LiquidTodayView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(WorkoutSource.displaySport(w.sport)).font(StrandFont.number(15))
+                        Text(SportDisplayName.localized(w.sport)).font(StrandFont.number(15)) // fork
                             .foregroundStyle(StrandPalette.textPrimary)
                         Text(workoutSub(w)).font(StrandFont.caption).foregroundStyle(StrandPalette.textTertiary)
                     }

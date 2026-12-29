@@ -306,7 +306,7 @@ struct MonthlyReportView: View {
         }
         let date = prettyDay(v.day)
         guard let sport = v.sport else { return date }
-        return "\(WorkoutSource.displaySport(sport)) · \(date)"
+        return "\(SportDisplayName.localized(sport)) · \(date)" // fork
     }
 
     private func recordValue(_ k: RecordKind, _ v: RecordValue) -> String {

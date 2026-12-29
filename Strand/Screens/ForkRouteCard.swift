@@ -117,7 +117,7 @@ struct ForkRouteCard: View {
 
     private var accessibilityLabel: String {
         let dist = data.map { distanceLabel($0) } ?? "–"
-        return String(localized: "Map of your \(WorkoutSource.displaySport(row.sport)) route, \(dist).")
+        return String(localized: "Map of your \(SportDisplayName.localized(row.sport)) route, \(dist).")
     }
 
     private func originLabel(_ o: ForkRouteAnalysis.Origin) -> String {

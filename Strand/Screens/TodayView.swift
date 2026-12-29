@@ -155,7 +155,7 @@ private struct ActiveWorkoutIndicatorCard: View {
     }
 
     private var sportLabel: some View {
-        Text(model.sport)
+        Text(SportDisplayName.localized(model.sport)) // fork
             .font(StrandFont.headline)
             .foregroundStyle(StrandPalette.textPrimary)
             .lineLimit(1)
@@ -4195,7 +4195,7 @@ struct TodayView: View {
                             workoutDetail = WorkoutDetailTarget(row: w)
                         } label: {
                             StatTile(
-                                label: "\(WorkoutSource.displaySport(w.sport))",
+                                label: "\(SportDisplayName.localized(w.sport))", // fork
                                 value: workoutDuration(w),
                                 caption: workoutCaption(w),
                                 accent: StrandPalette.effortTint(fraction: (w.strain ?? 0) / StrainScorer.maxStrain),

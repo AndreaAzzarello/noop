@@ -547,14 +547,14 @@ struct WorkoutsView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 filterMenu(
-                    title: sportFilter ?? String(localized: "All sports"),
+                    title: sportFilter.map { SportDisplayName.localized($0) } ?? String(localized: "All sports"), // fork
                     active: sportFilter != nil,
                     a11y: String(localized: "Filter by sport")
                 ) {
                     Button(String(localized: "All sports")) { sportFilter = nil }
                     Divider()
                     ForEach(availableSports, id: \.self) { s in
-                        Button(s) { sportFilter = s }
+                        Button(SportDisplayName.localized(s)) { sportFilter = s } // fork
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -733,7 +733,12 @@ struct WorkoutsView: View {
     private var availableSports: [String] {
         var counts: [String: Int] = [:]
         for r in allRows { counts[WorkoutSource.displaySport(r.sport), default: 0] += 1 }
-        return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
+        // fork: ties are alphabetical by the name on screen.
+        let shown = Dictionary(uniqueKeysWithValues: counts.keys.map { ($0, SportDisplayName.localized($0)) })
+        return counts.sorted { a, b in
+            a.value != b.value ? a.value > b.value
+                : shown[a.key, default: a.key].localizedCaseInsensitiveCompare(shown[b.key, default: b.key]) == .orderedAscending
+        }.map(\.key)
     }
 
     /// The range actually shown: the SELECTED range when it holds ≥1 session, else
@@ -876,7 +881,7 @@ struct WorkoutsView: View {
                          tint: StrandPalette.effortBright)
             }
             Text(modal.count > 0
-                 ? "Mostly \(WorkoutSource.displaySport(modal.sport)) (\(effectiveRange.caption))."
+                 ? "Mostly \(SportDisplayName.localized(modal.sport)) (\(effectiveRange.caption))." // fork
                  : "Logged sessions across \(effectiveRange.caption).")
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
@@ -1061,7 +1066,7 @@ struct WorkoutsView: View {
                      caption: String(localized: "covered"),
                      accent: StrandPalette.metricCyan)
             StatTile(label: "Most Active",
-                     value: modal.sport,
+                     value: SportDisplayName.localized(modal.sport), // fork
                      caption: modal.count > 0
                          ? (modal.count == 1 ? String(localized: "1 session") : String(localized: "\(modal.count) sessions"))
                          : nil,
@@ -1098,7 +1103,7 @@ struct WorkoutsView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(StrandPalette.effortColor)
                         .frame(width: 22, alignment: .center)
-                    Text(WorkoutSource.displaySport(g.sport))
+                    Text(SportDisplayName.localized(g.sport)) // fork
                         .font(StrandFont.headline)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
@@ -1487,7 +1492,7 @@ struct WorkoutsView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(StrandPalette.textSecondary)
                     .frame(width: 16)
-                Text(WorkoutSource.displaySport(row.sport))
+                Text(SportDisplayName.localized(row.sport)) // fork
                     .font(StrandFont.subhead)
                     .foregroundStyle(StrandPalette.textPrimary)
                     .lineLimit(1)
@@ -1569,7 +1574,7 @@ struct WorkoutsView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
-                        Text(WorkoutSource.displaySport(row.sport))
+                        Text(SportDisplayName.localized(row.sport)) // fork
                             .font(StrandFont.subhead)
                             .foregroundStyle(StrandPalette.textPrimary)
                             .lineLimit(1)
@@ -1652,7 +1657,7 @@ struct WorkoutsView: View {
         let effort = row.strain != nil
             ? String(localized: "Effort \(Self.effortCellLabel(strain: row.strain, scale: effortScale))")
             : String(localized: "no Effort recorded")
-        let base = String(localized: "\(WorkoutSource.displaySport(row.sport)), \(compactRowSubtitle(row)), \(effort)")
+        let base = String(localized: "\(SportDisplayName.localized(row.sport)), \(compactRowSubtitle(row)), \(effort)") // fork
         guard selectionMode else { return base }
         if !selectable { return String(localized: "\(base). Imported, can't be merged.") }
         return isSelected ? String(localized: "\(base). Selected.") : String(localized: "\(base). Not selected.")
@@ -1685,7 +1690,7 @@ struct WorkoutsView: View {
         case .detected:
             Menu("Re-label as") {
                 ForEach(Self.relabelSports, id: \.self) { sport in
-                    Button(sport) { relabel(row, to: sport) }
+                    Button(SportDisplayName.localized(sport)) { relabel(row, to: sport) } // fork
                 }
             }
             Button("Edit details…") { editWorkout(row) }

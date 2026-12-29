@@ -77,7 +77,7 @@ struct WorkoutDetailView: View {
     @State private var estimatedDistance: WorkoutWindowMetrics.DistanceEstimate?
 
     var body: some View {
-        ScreenScaffold(title: "\(WorkoutSource.displaySport(row.sport))",
+        ScreenScaffold(title: "\(SportDisplayName.localized(row.sport))", // fork
                        subtitle: "\(dateLabel(row.startTs))",
                        // Eager column: a handful of fixed cards whose heights change after `load()` (HR curve,
                        // zones, recovery, the count-up Effort). A LazyVStack keeps its first height estimate for
@@ -269,7 +269,7 @@ struct WorkoutDetailView: View {
                                 in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(WorkoutSource.displaySport(row.sport))
+                    Text(SportDisplayName.localized(row.sport)) // fork
                         .font(StrandFont.title2)
                         .foregroundStyle(StrandPalette.textPrimary)
                         .lineLimit(1)
@@ -426,7 +426,7 @@ struct WorkoutDetailView: View {
 
     private var routeAccessibilityLabel: String {
         let dist = distanceLabel(row.distanceM)
-        return String(localized: "Map of your \(WorkoutSource.displaySport(row.sport)) route, \(dist).")
+        return String(localized: "Map of your \(SportDisplayName.localized(row.sport)) route, \(dist).") // fork
     }
 
     /// #1205: the route card's overline and description must be honest about where the route came
@@ -477,7 +477,7 @@ struct WorkoutDetailView: View {
                         valueRange: lo...hi,
                         valueFormat: { String(localized: "\(Int($0.rounded())) bpm") },
                         dateFormat: { Self.tooltipTime.string(from: $0) },
-                        accessibilityLabel: String(localized: "Heart rate during \(WorkoutSource.displaySport(row.sport))"),
+                        accessibilityLabel: String(localized: "Heart rate during \(SportDisplayName.localized(row.sport))"), // fork
                         workoutTimeAxis: Date(timeIntervalSince1970: TimeInterval(row.startTs))...Date(timeIntervalSince1970: TimeInterval(row.endTs))
                     )
                 } footer: {

@@ -300,7 +300,7 @@ struct ManualWorkoutSheet: View {
             sportFocused = false
         } label: {
             HStack(spacing: 6) {
-                Text(name)
+                Text(SportDisplayName.localized(name)) // fork
                     .font(StrandFont.body)
                     .foregroundStyle(StrandPalette.textPrimary)
                 if isDistance {
@@ -314,7 +314,7 @@ struct ManualWorkoutSheet: View {
             .padding(.horizontal, 12).padding(.vertical, 8)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Pick \(name)")
+        .accessibilityLabel("Pick \(SportDisplayName.localized(name))") // fork
     }
 
     // MARK: - Sections
