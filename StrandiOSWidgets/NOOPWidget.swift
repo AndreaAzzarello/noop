@@ -226,6 +226,11 @@ struct NOOPWidgetView: View {
 
     // MARK: - Shared pieces
 
+    // fork: outside `Text(…)`, where the i18n gate would read the literals as app-catalog keys.
+    private var connectionLabel: String {
+        snap.bonded ? FL.s("Strap connected") : FL.s("Strap disconnected")
+    }
+
     private var headerRow: some View {
         HStack {
             Text("NOOP")
@@ -235,7 +240,7 @@ struct NOOPWidgetView: View {
             Circle()
                 .fill(snap.bonded ? StrandPalette.statusPositive : StrandPalette.statusCritical)
                 .frame(width: 8, height: 8)
-                .accessibilityLabel(Text(snap.bonded ? FL.s("Strap connected") : FL.s("Strap disconnected"))) // fork
+                .accessibilityLabel(Text(connectionLabel)) // fork
         }
     }
 
