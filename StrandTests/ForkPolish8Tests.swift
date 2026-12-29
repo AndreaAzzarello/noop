@@ -82,6 +82,10 @@ final class ForkPolish8Tests: XCTestCase {
         XCTAssertTrue(value.contains("±%@ punti"), value)
     }
 
+    func testWidgetEffortFollowsTheDecimalSeparator() {
+        XCTAssertEqual(ForkDecimal.localize("11.8", locale: Locale(identifier: "it_IT")), "11,8")
+    }
+
     func testSportSearchFindsEitherName() throws {
         let bundle = try italian()
         let row = WorkoutRow(startTs: 0, endTs: 60, sport: "Walking", source: "manual", durationS: 60,

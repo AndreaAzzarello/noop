@@ -839,3 +839,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 6 | `ManualWorkoutSheet`, `WorkoutSource` | numbers accept a comma or a point (`LiftFormat.number`); saving an untouched edit keeps the stored kcal, distance and duration |
 | 7 | `MarkerEditorView`, `CaffeineLogCard` | lab values and caffeine amounts accept a comma; a caffeine amount that is not a number is said so and not logged |
 | 8 | `WeeklyDigestView` | the sleep steadiness line has a localized decimal and its wording is read from the `Fork` table |
+| 9 | `StrandiOSWidgets/NOOPWidget.swift` | the 0–21 Effort is drawn with the device's decimal separator (`ForkDecimal`) |
