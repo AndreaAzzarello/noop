@@ -483,7 +483,7 @@ struct WeeklyDigestContent: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().overlay(StrandPalette.hairline)
             if let sd = digest.sleepConsistencySD {
-                Text("Sleep steadiness: Rest varied ±\(fmt1(sd)) pts night to night.")
+                Text("Sleep steadiness: Rest varied ±\(ForkText.oneDecimal(sd)) pts night to night.", tableName: "Fork") // fork
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
             }
@@ -571,8 +571,6 @@ struct WeeklyDigestContent: View {
         default: return String(localized: "\(base).")
         }
     }
-
-    private func fmt1(_ x: Double) -> String { String(format: "%.1f", x) }
 }
 
 // MARK: - Rough-comparison chip contract (#463, testable mirror of Android)

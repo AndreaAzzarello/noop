@@ -76,6 +76,12 @@ final class ForkPolish8Tests: XCTestCase {
         for bad in ["", "abc", "-1", "nan"] { XCTAssertNil(CaffeineLogCard.milligrams(bad), bad) }
     }
 
+    func testSleepSteadinessLineIsItalian() throws {
+        let value = try italian().localizedString(forKey: "Sleep steadiness: Rest varied ±%@ pts night to night.",
+                                                  value: "<missing>", table: "Fork")
+        XCTAssertTrue(value.contains("±%@ punti"), value)
+    }
+
     func testSportSearchFindsEitherName() throws {
         let bundle = try italian()
         let row = WorkoutRow(startTs: 0, endTs: 60, sport: "Walking", source: "manual", durationS: 60,
