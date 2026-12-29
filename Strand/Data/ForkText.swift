@@ -5,6 +5,17 @@ import StrandAnalytics
 /// `bundle` is a parameter so tests can read the Italian entries.
 enum ForkText {
 
+    /// A Lab Book catalog name in the app language, for DISPLAY only: the stored marker key never changes.
+    static func markerName(_ english: String, bundle: Bundle = .main) -> String {
+        bundle.localizedString(forKey: english, value: english, table: "Fork")
+    }
+
+    /// True when `query` is part of the marker's key, of its English name or of the one on screen.
+    static func markerMatches(key: String, english: String, query: String, bundle: Bundle = .main) -> Bool {
+        [key, english, markerName(english, bundle: bundle)]
+            .contains { $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     /// Workouts hero headline: one whole sentence per range, so the Italian demonstrative agrees with its noun.
     /// `days` is the range's window length, nil for the whole log.
     static func effortHeadline(days: Int?, bundle: Bundle = .main) -> String {

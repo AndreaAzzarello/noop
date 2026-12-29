@@ -851,3 +851,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWid
 | 2 | `Strand/Screens/WorkoutsView.swift` | iPhone session rows wrap instead of truncating: name, date and time, metrics, source badge under the text |
 | 3 | `Strand/Screens/WorkoutDetailView.swift` | the heart-rate chart footer says "Minima", not the level word "Bassa" |
 | 4 | `Strand/Screens/LabBookView.swift` | the CSV import button, its VoiceOver label and errors, and "Choose a signal" read from the `Fork` table |
+| 5 | `Strand/Screens/LabBookView.swift`, `Strand/Screens/MarkerEditorView.swift`, `Packages/StrandImport/.../LabMarkerCsvImport.swift` | catalog marker names shown in the app language (stored keys unchanged); search matches either name; names wrap; correlation sentence without gender; CSV accepts the Italian names |

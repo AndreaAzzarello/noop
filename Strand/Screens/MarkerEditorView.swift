@@ -108,10 +108,10 @@ struct MarkerEditorView: View {
     }
 
     private var filteredCatalog: [MarkerDefinition] {
-        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
+        let q = search.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return MarkerCatalog.builtIn }
         return MarkerCatalog.builtIn.filter {
-            $0.displayName.lowercased().contains(q) || $0.key.contains(q)
+            ForkText.markerMatches(key: $0.key, english: $0.displayName, query: q) // fork: either language
         }
     }
 
@@ -126,7 +126,7 @@ struct MarkerEditorView: View {
                 } label: {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(def.displayName)
+                            Text(ForkText.markerName(def.displayName)) // fork
                                 .font(StrandFont.subhead)
                                 .foregroundStyle(StrandPalette.textPrimary)
                             Text(def.category.displayName)
@@ -142,7 +142,7 @@ struct MarkerEditorView: View {
                     .contentShape(Rectangle())
                 }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(def.displayName), \(def.canonicalUnit)")
+                    .accessibilityLabel("\(ForkText.markerName(def.displayName)), \(def.canonicalUnit)") // fork
                     if idx < filteredCatalog.count - 1 {
                         Divider().overlay(StrandPalette.hairline)
                     }
@@ -165,7 +165,7 @@ struct MarkerEditorView: View {
     private func chosenMarkerRow(_ def: MarkerDefinition) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(def.displayName).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary)
+                Text(ForkText.markerName(def.displayName)).font(StrandFont.headline).foregroundStyle(StrandPalette.textPrimary) // fork
                 Text(def.category.displayName).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
             }
             Spacer()

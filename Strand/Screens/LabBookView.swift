@@ -378,7 +378,7 @@ struct LabBookView: View {
                         Text(displayName(for: key))
                             .font(StrandFont.headline)
                             .foregroundStyle(StrandPalette.textPrimary)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true) // fork: Italian names wrap, not truncate
                         Text(lastTakenCaption(latest))
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
@@ -428,7 +428,7 @@ struct LabBookView: View {
 
     /// Marker definition lookup → display name (catalog, else the key humanised).
     private func displayName(for key: String) -> String {
-        if let def = MarkerCatalog.definition(for: key) { return def.displayName }
+        if let def = MarkerCatalog.definition(for: key) { return ForkText.markerName(def.displayName) } // fork
         return LabBookView.humanise(key)
     }
 
@@ -499,7 +499,7 @@ extension LabMarkerCategory {
     var displayName: String {
         switch self {
         case .bloodPanel:      return String(localized: "Blood panel")
-        case .bloodPressure:   return String(localized: "Blood pressure")
+        case .bloodPressure:   return String(localized: "Blood pressure", table: "Fork") // fork: "arteriosa", as the markers
         case .bodyMeasurement: return String(localized: "Body")
         case .imaging:         return String(localized: "Imaging")
         case .appointmentNote: return String(localized: "Notes")
@@ -614,7 +614,8 @@ private struct MarkerDetailView: View {
     @State private var computing = false
 
     private var displayName: String {
-        MarkerCatalog.definition(for: markerKey)?.displayName ?? LabBookView.humanise(markerKey)
+        MarkerCatalog.definition(for: markerKey).map { ForkText.markerName($0.displayName) } // fork
+            ?? LabBookView.humanise(markerKey)
     }
     private var unit: String { readings.last?.unit ?? MarkerCatalog.definition(for: markerKey)?.canonicalUnit ?? "" }
     private var numericReadings: [LabMarkerRow] { readings.filter { $0.value != nil } }
@@ -992,9 +993,9 @@ enum LabBookSignals {
         guard abs(r) >= 0.3 else {
             return String(localized: "Over your readings, \(markerName) and \(signalName.lowercased()) move largely independently. No clear relationship.")
         }
-        return r < 0
-            ? String(localized: "When \(markerName) is higher, \(signalName.lowercased()) tends to be lower.")
-            : String(localized: "When \(markerName) is higher, \(signalName.lowercased()) tends to be higher.")
+        return r < 0 // fork: Fork table, an Italian wording that agrees with any marker name
+            ? String(localized: "When \(markerName) is higher, \(signalName.lowercased()) tends to be lower.", table: "Fork")
+            : String(localized: "When \(markerName) is higher, \(signalName.lowercased()) tends to be higher.", table: "Fork")
     }
 
     static func correlationColor(_ r: Double) -> Color {

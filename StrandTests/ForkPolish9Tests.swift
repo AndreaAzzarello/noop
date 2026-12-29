@@ -34,4 +34,26 @@ final class ForkPolish9Tests: XCTestCase {
             XCTAssertNotEqual(try forkIt(key), "<missing>", key)
         }
     }
+
+    /// The name on screen and the CSV alias table must not drift apart.
+    func testEveryItalianMarkerNameImportsOntoItsMarker() throws {
+        for def in MarkerCatalog.builtIn {
+            let name = try forkIt(def.displayName)
+            XCTAssertNotEqual(name, "<missing>", def.displayName)
+            let rows = LabMarkerCsvImport.parse(text: "date,marker,value\n2026-01-02,\(name),5").rows
+            XCTAssertEqual(rows.map(\.markerKey), [def.key], name)
+        }
+        let pair = LabMarkerCsvImport.parse(text: "date,marker,value\n2026-01-02,Pressione arteriosa,120/80").rows
+        XCTAssertEqual(pair.map(\.markerKey), ["bp_diastolic", "bp_systolic"])
+    }
+
+    func testMarkerSearchMatchesBothLanguages() throws {
+        let bundle = try italian()
+        for query in ["vita", "waist", "Circonferenza"] {
+            XCTAssertTrue(ForkText.markerMatches(key: "waist", english: "Waist circumference", query: query,
+                                                 bundle: bundle), query)
+        }
+        XCTAssertFalse(ForkText.markerMatches(key: "waist", english: "Waist circumference", query: "peso",
+                                              bundle: bundle))
+    }
 }
