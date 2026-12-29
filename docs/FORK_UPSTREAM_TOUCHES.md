@@ -837,3 +837,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 4 | `HRVSnapshotView` | the spot reading caveat is translated at the display site (the package keeps its English) |
 | 5 | `HRVSnapshotView` | the four reading tiles sit in two columns, and units and labels never wrap |
 | 6 | `ManualWorkoutSheet`, `WorkoutSource` | numbers accept a comma or a point (`LiftFormat.number`); saving an untouched edit keeps the stored kcal, distance and duration |
+| 7 | `MarkerEditorView`, `CaffeineLogCard` | lab values and caffeine amounts accept a comma; a caffeine amount that is not a number is said so and not logged |

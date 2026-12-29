@@ -69,6 +69,13 @@ final class ForkPolish8Tests: XCTestCase {
         XCTAssertEqual(saved, row)
     }
 
+    @MainActor
+    func testLabValuesAndCaffeineAcceptAComma() {
+        XCTAssertEqual(MarkerEditorView.parsed("3,1"), 3.1)
+        XCTAssertEqual(CaffeineLogCard.milligrams("80,5"), 80.5)
+        for bad in ["", "abc", "-1", "nan"] { XCTAssertNil(CaffeineLogCard.milligrams(bad), bad) }
+    }
+
     func testSportSearchFindsEitherName() throws {
         let bundle = try italian()
         let row = WorkoutRow(startTs: 0, endTs: 60, sport: "Walking", source: "manual", durationS: 60,

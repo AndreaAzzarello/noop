@@ -404,18 +404,18 @@ struct MarkerEditorView: View {
         if addingCustom {
             guard !customName.trimmingCharacters(in: .whitespaces).isEmpty,
                   !customUnit.trimmingCharacters(in: .whitespaces).isEmpty,
-                  let v = parsed(valueText) else { return [] }
+                  let v = Self.parsed(valueText) else { return [] } // fork
             return [row(key: markerKey, category: .other, value: v, unit: customUnit)]
         }
         guard selection != nil else { return [] }
         if isBloodPressure {
-            guard let sys = parsed(valueText), let dia = parsed(diastolicText) else { return [] }
+            guard let sys = Self.parsed(valueText), let dia = Self.parsed(diastolicText) else { return [] } // fork
             return [
                 row(key: LabBookProjection.bpSystolicKey, category: .bloodPressure, value: sys, unit: "mmHg"),
                 row(key: LabBookProjection.bpDiastolicKey, category: .bloodPressure, value: dia, unit: "mmHg"),
             ]
         }
-        guard let raw = parsed(valueText) else { return [] }
+        guard let raw = Self.parsed(valueText) else { return [] } // fork
         // Convert the entered value to the canonical stored unit if a switcher is in use.
         let canonical = MarkerUnits.canonicalUnit(for: markerKey, fallback: unit)
         let stored = MarkerUnits.toCanonical(markerKey: markerKey, value: raw, from: activeUnit)
@@ -442,8 +442,8 @@ struct MarkerEditorView: View {
         )
     }
 
-    private func parsed(_ s: String) -> Double? {
-        Double(s.trimmingCharacters(in: .whitespaces))
+    static func parsed(_ s: String) -> Double? { // fork: a comma or a point
+        LiftFormat.number(s)
     }
 
     private func save() {
