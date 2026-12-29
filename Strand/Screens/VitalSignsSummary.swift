@@ -493,7 +493,7 @@ enum BodyVitalSigns {
 
     static let dayFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
+        f.locale = AppLanguage.activeLocale // fork
         f.dateFormat = "d MMM"
         return f
     }()

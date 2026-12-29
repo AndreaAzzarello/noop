@@ -26,6 +26,13 @@ final class ForkPolish8Tests: XCTestCase {
         XCTAssertEqual(SportDisplayName.localized("Walking", bundle: bundle), "Camminata")
     }
 
+    @MainActor
+    func testWorkoutDateFollowsTheLanguage() {
+        let formatter = WorkoutDetailView.dateFormatter(locale: Locale(identifier: "it_IT"))
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        XCTAssertEqual(formatter.string(from: Date(timeIntervalSince1970: 1_798_416_000)), "lunedì 28 dic 2026")
+    }
+
     func testSportSearchFindsEitherName() throws {
         let bundle = try italian()
         let row = WorkoutRow(startTs: 0, endTs: 60, sport: "Walking", source: "manual", durationS: 60,

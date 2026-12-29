@@ -1853,7 +1853,7 @@ struct WorkoutsView: View {
 
     private static let dateFmt: DateFormatter = {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
+        f.locale = AppLanguage.activeLocale // fork
         f.dateFormat = "d MMM yyyy"
         return f
     }()

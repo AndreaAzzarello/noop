@@ -63,10 +63,10 @@ struct XiaomiBandView: View {
         return f
     }()
     private static let spanFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "d MMM yyyy"; return f
+        let f = DateFormatter(); f.locale = AppLanguage.activeLocale; f.dateFormat = "d MMM yyyy"; return f // fork
     }()
     private static let asOfFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "d MMM"; return f
+        let f = DateFormatter(); f.locale = AppLanguage.activeLocale; f.dateFormat = "d MMM"; return f // fork
     }()
     private static let groupedIntFmt: NumberFormatter = {
         let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 0; return f
@@ -330,7 +330,7 @@ struct XiaomiBandView: View {
     }
 
     private static let nightFormatter: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "d MMM"; return f
+        let f = DateFormatter(); f.locale = AppLanguage.activeLocale; f.dateFormat = "d MMM"; return f // fork
     }()
 
     // MARK: - Tiles

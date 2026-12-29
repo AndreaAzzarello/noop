@@ -376,13 +376,13 @@ struct HydrationView: View {
     }()
     private static let weekdayAbbrev: DateFormatter = {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
+        f.locale = AppLanguage.activeLocale // fork
         f.dateFormat = "EEE"
         return f
     }()
     private func weekdayInitial(_ dayKey: String) -> String {
         guard let date = Self.dayKeyParser.date(from: dayKey) else { return "·" }
-        return String(Self.weekdayAbbrev.string(from: date).prefix(1))
+        return String(Self.weekdayAbbrev.string(from: date).prefix(1)).uppercased() // fork
     }
 
     /// Log `ml` (additive day total + a per-entry row, #798) and refresh.

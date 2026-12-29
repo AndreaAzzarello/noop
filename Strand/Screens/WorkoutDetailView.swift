@@ -650,12 +650,13 @@ struct WorkoutDetailView: View {
 
     // MARK: - Formatting (kept local, matching WorkoutsView's rhythm)
 
-    private static let dateFmt: DateFormatter = {
+    private static let dateFmt = dateFormatter(locale: AppLanguage.activeLocale) // fork
+    static func dateFormatter(locale: Locale) -> DateFormatter { // fork: testable locale
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
+        f.locale = locale
         f.dateFormat = "EEEE d MMM yyyy"
         return f
-    }()
+    }
     /// #1821: routed through AppClock so the Clock format setting reaches this label. Was a `static
     /// let`, which would have frozen the reader's choice at first use until the app relaunched.
     private static var timeFmt: DateFormatter { AppClock.hourMinuteFormatter() }

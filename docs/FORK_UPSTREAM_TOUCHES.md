@@ -832,3 +832,4 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | Point | Upstream file | Reason |
 |---|---|---|
 | 1 | `WorkoutCatalog`, `WorkoutSource`, `LiquidTodayView`, `InsightsView`, `ManualWorkoutSheet`, `MonthlyReportView`, `TodayView`, `WorkoutDetailView`, `WorkoutSelectionScreen`, `WorkoutsView` | sport names drawn in the app language (stored values unchanged); search matches either name |
+| 2 | `WorkoutDetailView`, `WorkoutsView`, `FullDayChartView`, `XiaomiBandView`, `VitalSignsSummary`, `LabBookView`, `AppleHealthView`, `HydrationView` | visible dates use the app-language locale instead of a fixed English one |
