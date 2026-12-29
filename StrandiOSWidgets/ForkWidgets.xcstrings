@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Heart rate variability": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Heart rate variability" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Variabilità della frequenza cardiaca" } }
+      }
+    },
+    "Resting heart rate": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Resting heart rate" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Frequenza cardiaca a riposo" } }
+      }
+    },
+    "Heart rate": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Heart rate" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Frequenza cardiaca" } }
+      }
+    },
+    "Strap battery": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Strap battery" } },
+        "it": { "stringUnit": { "state": "translated", "value": "Batteria della fascia" } }
+      }
+    },
+    "Charge, Effort and Rest as score rings, plus live HR and strap battery at a glance.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Charge, Effort and Rest as score rings, plus live HR and strap battery at a glance." } },
+        "it": { "stringUnit": { "state": "translated", "value": "Carica, Sforzo e Riposo ad anelli, con FC in diretta e batteria della fascia a colpo d'occhio." } }
+      }
+    },
     "Charge": {
       "localizations": {
         "de": {

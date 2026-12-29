@@ -840,3 +840,20 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 7 | `MarkerEditorView`, `CaffeineLogCard` | lab values and caffeine amounts accept a comma; a caffeine amount that is not a number is said so and not logged |
 | 8 | `WeeklyDigestView` | the sleep steadiness line has a localized decimal and its wording is read from the `Fork` table |
 | 9 | `StrandiOSWidgets/NOOPWidget.swift` | the 0–21 Effort is drawn with the device's decimal separator (`ForkDecimal`) |
+
+## Session 22: UI residues 2
+
+Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings` / `ForkWidgets.xcstrings`; tests in `StrandTests/ForkPolish9Tests.swift`. The Android twins are intentionally unchanged.
+
+| Point | Upstream file | Reason |
+|---|---|---|
+| 1 | `Strand/Screens/WorkoutsView.swift` | the Effort headline is one whole sentence per range (agreement in Italian); `heroWord` removed |
+| 2 | `Strand/Screens/WorkoutsView.swift` | iPhone session rows wrap instead of truncating: name, date and time, metrics, source badge under the text |
+| 3 | `Strand/Screens/WorkoutDetailView.swift` | the heart-rate chart footer says "Minima", not the level word "Bassa" |
+| 4 | `Strand/Screens/LabBookView.swift` | the CSV import button, its VoiceOver label and errors, and "Choose a signal" read from the `Fork` table |
+| 5 | `Strand/Screens/LabBookView.swift`, `Strand/Screens/MarkerEditorView.swift`, `Packages/StrandImport/.../LabMarkerCsvImport.swift` | catalog marker names shown in the app language (stored keys unchanged); search matches either name; names wrap; correlation sentence without gender; CSV accepts the Italian names |
+| 6 | `Strand/Screens/CaffeineLogCard.swift` | "Assunta" instead of "Fatto"; label and pills re-flow instead of squeezing |
+| 7 | `StrandiOSWidgets/NOOPWidget.swift` | every visible and spoken string, and the gallery description, read from `ForkWidgets` (keeps #1715's rule); large-widget captions never wrap |
+| 8 | `StrandiOSWidgets/NOOPLiveActivity.swift` | "Carica" and "Sforzo" on the Lock Screen and in the Dynamic Island; the live HR column scales before truncating |
+| 9 | `Strand/Screens/TrendsView.swift` | the Charge card footer says "Minima", as the workout chart does |
+| 10 | `Strand/Screens/WorkoutsView.swift`, `Strand/Screens/WorkoutStartControl.swift` | the start and add workout buttons stack when they don't fit side by side, and wrap instead of truncating |

@@ -664,7 +664,8 @@ struct TrendsView: View {
                         ChartFooter([
                             ("Avg", avg.map { "\(Int($0.rounded()))" } ?? "—"),
                             ("Peak", pts.map(\.value).max().map { "\(Int($0.rounded()))" } ?? "—"),
-                            ("Low", pts.map(\.value).min().map { "\(Int($0.rounded()))" } ?? "—"),
+                            (LocalizedStringKey(String(localized: "chart.footer.low", table: "Fork")), // fork: "Minima"
+                             pts.map(\.value).min().map { "\(Int($0.rounded()))" } ?? "—"),
                             ("Days", "\(pts.count)"),
                         ])
                         changeChip(pts, higherIsBetter: true, fmt: { "\(Int($0.rounded()))" })
