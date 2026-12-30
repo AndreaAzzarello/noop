@@ -15,4 +15,10 @@ final class ForkEmptyGroupTaskTests: XCTestCase {
     func testRouteCardLoadsFromARealContainer() throws {
         try assertNoEmptyGroupLoader("Strand/Screens/ForkRouteCard.swift")
     }
+
+    func testGlucoseCardsLoadFromARealContainer() throws {
+        try assertNoEmptyGroupLoader("Strand/Screens/WorkoutGlucoseSection.swift")
+        try assertNoEmptyGroupLoader("Strand/Screens/GlucoseNightCard.swift")
+        try assertNoEmptyGroupLoader("Strand/Screens/GlucoseRecoveryTrendCard.swift")
+    }
 }

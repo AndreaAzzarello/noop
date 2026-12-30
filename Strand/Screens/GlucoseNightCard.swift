@@ -38,7 +38,8 @@ struct GlucoseNightCard: View {
     }
 
     var body: some View {
-        Group {
+        // Not a Group: empty, it has no child to carry the `.task`, so nothing would load.
+        VStack(spacing: 0) {
             if let analysis { card(analysis) }
         }
         .task(id: loadKey) { await load() }
