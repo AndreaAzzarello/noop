@@ -248,6 +248,8 @@ final class SmartWakeAlarmScheduler {
     }
 
     private func disableForRevokedAuthorization() async {
+        // fork: the list keeps asking for a sync while the permission is refused; there is nothing left to remove.
+        guard defaults.bool(forKey: enabledKey) else { return }
         log("authorization revoked; Smart Wake switched off and its alarms removed")
         defaults.set(Self.revokedAuthorizationMessage, forKey: lastErrorKey)
         defaults.set(false, forKey: enabledKey)
@@ -675,7 +677,8 @@ final class SmartWakeAlarmScheduler {
         let confirmID = UUID()
         let alarmConfiguration = Self.alarmConfiguration(
             schedule: .fixed(alertDate),
-            title: SmartWakeAlarmTitle.early(at: alertDate),
+            title: SmartWakeStrapAlarm.current?.earlyWakeOn ?? true   // fork
+                ? SmartWakeAlarmTitle.early(at: alertDate) : SmartWakeAlarmTitle.wake(at: alertDate, earlyWake: false),
             // At the maximum time today's occurrence has passed and the weekly fallback was never moved: restore, never skip.
             stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: skipsMaximum, alarmID: confirmID.uuidString)
         )
@@ -726,6 +729,7 @@ final class SmartWakeAlarmScheduler {
 
     private func strapState() -> (usable: Bool, why: String) {
         guard let strap = SmartWakeStrapAlarm.current else { return (false, "no strap alarm") }
+        guard strap.vibrates else { return (false, "strap vibration off") }   // fork
         if let why = strap.unusableReason() { return (false, why) }
         return (true, "")
     }
@@ -982,7 +986,8 @@ final class SmartWakeAlarmScheduler {
                 else { return false }
                 configuration = Self.alarmConfiguration(
                     schedule: .fixed(nextOccurrence),
-                    title: SmartWakeAlarmTitle.wake(hour: minutes / 60, minute: minutes % 60, label: schedule.label(onWeekday: weekday)),
+                    title: SmartWakeAlarmTitle.wake(hour: minutes / 60, minute: minutes % 60, label: schedule.label(onWeekday: weekday),
+                                                    earlyWake: schedule.windowDuration(onWeekday: weekday) > 0),
                     stopIntent: SmartWakeRearmIntent(weekday: weekday, skipCurrentOccurrence: false)
                 )
             } else {
@@ -992,7 +997,8 @@ final class SmartWakeAlarmScheduler {
                 )
                 configuration = Self.alarmConfiguration(
                     schedule: .relative(relative),
-                    title: SmartWakeAlarmTitle.wake(hour: minutes / 60, minute: minutes % 60, label: schedule.label(onWeekday: weekday)),
+                    title: SmartWakeAlarmTitle.wake(hour: minutes / 60, minute: minutes % 60, label: schedule.label(onWeekday: weekday),
+                                                    earlyWake: schedule.windowDuration(onWeekday: weekday) > 0),
                     stopIntent: nil
                 )
             }
@@ -1065,7 +1071,8 @@ final class SmartWakeAlarmScheduler {
             )
             let configuration = Self.alarmConfiguration(
                 schedule: .relative(relative),
-                title: SmartWakeAlarmTitle.wake(hour: minutes / 60, minute: minutes % 60, label: schedule.label(onWeekday: weekday)),
+                title: SmartWakeAlarmTitle.wake(hour: minutes / 60, minute: minutes % 60, label: schedule.label(onWeekday: weekday),
+                                                earlyWake: schedule.windowDuration(onWeekday: weekday) > 0),
                 stopIntent: nil
             )
             do {

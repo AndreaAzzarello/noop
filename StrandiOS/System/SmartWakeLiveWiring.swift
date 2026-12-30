@@ -74,19 +74,19 @@ enum SmartWakeLiveWiring {
     private(set) static var hasNoActiveAlarm = false
     private static var scheduleResolved = false
 
-    /// The single place a `SmartWakeSchedule` is built from the user's settings. With Smart Wake on, the alarm list is the
-    /// source (nil when it has no active alarm: nothing is armed and the detector stays idle); otherwise it is the
-    /// single schedule the Alarms screen holds, exactly as before the list existed.
+    /// The single place a `SmartWakeSchedule` is built from the user's settings. On iOS 26 or later the alarm list is the
+    /// source (nil when it has no active alarm: nothing is armed and the detector stays idle), and Smart Wake only
+    /// decides whether it has early windows; before that, the single schedule the Alarms screen holds.
     static func makeSchedule(from behavior: BehaviorStore) -> SmartWakeSchedule? {
-        guard behavior.smartWakeEnabled else { return legacySchedule(from: behavior) }
-        return schedule(from: SmartWakeAlarmStore.currentBook(for: behavior))
+        guard SmartWakeScheduleOwner.listActive else { return legacySchedule(from: behavior) }
+        return schedule(from: SmartWakeAlarmStore.currentBook(for: behavior), earlyWake: behavior.smartWakeEnabled)
     }
 
     /// The alarm list compiled into a schedule; nil without an active alarm.
-    static func schedule(from book: SmartWakeAlarmBook) -> SmartWakeSchedule? {
+    static func schedule(from book: SmartWakeAlarmBook, earlyWake: Bool) -> SmartWakeSchedule? {
         SmartWakeSchedule.compiled(days: book.effectiveDays().mapValues {
             SmartWakeDaySpec(minutes: $0.minutes, windowMinutes: $0.windowMinutes, label: $0.label, insistent: $0.insistent)
-        })
+        }, earlyWake: earlyWake)
     }
 
     private static func legacySchedule(from behavior: BehaviorStore) -> SmartWakeSchedule {
@@ -104,9 +104,9 @@ enum SmartWakeLiveWiring {
         let schedule = makeSchedule(from: behavior)
         cachedSchedule = schedule
         scheduleResolved = true
-        hasNoActiveAlarm = behavior.smartWakeEnabled && schedule == nil
-        // fork: G02b. The evening reminder reads each active day's maximum from here (nil with Smart Wake off).
-        WindDownNudge.setSmartWakeMaxima(behavior.smartWakeEnabled ? schedule.map { s in
+        hasNoActiveAlarm = SmartWakeScheduleOwner.listActive && schedule == nil
+        // fork: G02b. The evening reminder reads each active day's maximum from here (nil without the alarm list).
+        WindDownNudge.setSmartWakeMaxima(SmartWakeScheduleOwner.listActive ? schedule.map { s in
             Dictionary(uniqueKeysWithValues: (1...7).filter { s.isEnabled(onWeekday: $0) }.map { ($0, s.wakeMinutes(onWeekday: $0)) })
         } : nil)
         return schedule
@@ -146,7 +146,7 @@ enum SmartWakeLiveWiring {
         // next occurrence after it. The re-arm also runs with the firmware alarm off, so nothing stays armed.
         strapAlarm.onEarlyWakeConfirmed = { [weak model] maximumWakeTime in
             guard let model else { return }
-            if model.behavior.smartWakeEnabled, model.behavior.smartAlarmEnabled {
+            if SmartWakeScheduleOwner.listActive, model.behavior.smartAlarmEnabled {
                 SmartWakeFirmwareSkip.record(skipUntil: maximumWakeTime)
                 SmartWakeDiagnostics.record("firmware alarm: this morning's occurrence skipped, next one armed")
             }
@@ -190,7 +190,8 @@ enum SmartWakeLiveWiring {
         }
 
         model.live.onSmartWakeHeartRateSample = { [weak controller, weak model] bpm, timestamp in
-            guard let model, model.behavior.smartWakeEnabled else { return }
+            // Also with Smart Wake off: the insistent repeat and the wake confirmation start from the maximum time.
+            guard let model, SmartWakeScheduleOwner.listActive else { return }
             if !scheduleResolved { refreshSchedule(from: model.behavior) }
             guard let schedule = cachedSchedule else { return }   // fork: no active alarm, nothing to detect
             controller?.updateSchedule(schedule)

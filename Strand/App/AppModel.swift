@@ -1770,7 +1770,7 @@ final class AppModel: ObservableObject {
         #endif
         if SmartWakeFirmwareWake.holdsAlarm(arm: { ble.armStrapAlarm(at: $0) }) { return }   // a Smart Wake run owns the strap alarm
         let overrides = WindDownNudge.perDayWakeOverrides
-        guard behavior.smartAlarmEnabled, SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: behavior.smartWakeEnabled) else {   // fork: no active Smart Wake alarm, nothing to arm
+        guard behavior.smartAlarmEnabled, SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: SmartWakeScheduleOwner.listActive) else {   // fork: no active alarm in the list, nothing to arm
             ble.disableStrapAlarm()
             Self.cancelSmartAlarmBackupNotification()
             return
@@ -1778,7 +1778,7 @@ final class AppModel: ObservableObject {
         guard let next = Self.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
                                                  weekdays: behavior.smartAlarmWeekdays,
                                                  overrides: overrides,
-                                                 from: SmartWakeFirmwareSkip.armFrom(smartWakeEnabled: behavior.smartWakeEnabled)) else {
+                                                 from: SmartWakeFirmwareSkip.armFrom(smartWakeEnabled: SmartWakeScheduleOwner.listActive)) else {   // fork: a skipped morning stays skipped with Smart Wake off
             // No enabled weekday in the next week (only possible from a corrupted set) , disarm rather
             // than arm a misleading time the user never asked for.
             ble.disableStrapAlarm()

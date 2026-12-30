@@ -3,9 +3,9 @@ import SwiftUI
 import StrandDesign
 import UIKit
 
-// fork: the Alarms screen while Smart Wake is on. Two panels, "Alarms" (the list and the two switches that decide how
-// it wakes you) and "Evening" (the bedtime reminder), plus one Information sheet holding every explanation. With Smart
-// Wake off, `SmartAlarmView` shows the classic cards instead and this file is never reached.
+// fork: the Alarms screen on iOS 26 or later. Two panels, "Alarms" (the list and the two switches that decide how
+// it wakes you) and "Evening" (the bedtime reminder), plus one Information sheet holding every explanation. The Smart
+// Wake switch only adds the early wake. Elsewhere `SmartAlarmView` shows the classic cards.
 //
 // The one place a fact is stated is the one place it can be edited: the list owns times, days, windows and insistence
 // (`SmartWakeAlarmStore`); the strap switch is `behavior.smartAlarmEnabled`; "Next" comes from `SmartWakeAlarmStore.next`.
@@ -47,9 +47,10 @@ struct SmartWakeAlarmsScreen: View {
         }
         .liquidMediumHaptic(trigger: deleteTick)
         .sheet(item: $editing) { alarm in
-            SmartWakeAlarmEditor(original: alarm, isNew: isNew, onSave: { attemptSave($0) }, onDelete: { store.delete(id: $0) })
+            SmartWakeAlarmEditor(original: alarm, isNew: isNew, showsWindow: behavior.smartWakeEnabled,
+                                 onSave: { attemptSave($0) }, onDelete: { store.delete(id: $0) })
         }
-        .sheet(isPresented: $showInfo) { SmartWakeAlarmsInfoSheet() }
+        .sheet(isPresented: $showInfo) { SmartWakeAlarmsInfoSheet(smartWake: behavior.smartWakeEnabled) }
         .alert(Self.conflictTitle, isPresented: conflictBinding, presenting: pending) { item in
             Button(Self.switchOffTitle(SmartWakeAlarmListView.names(item.conflicts, in: store.book))) {
                 store.saveSwitchingOffConflicts(item.alarm)
@@ -107,7 +108,8 @@ struct SmartWakeAlarmsScreen: View {
                                               onEdit: { tapRow(alarm) },
                                               onToggle: { setEnabled(alarm, $0) },
                                               onDelete: { delete(alarm) },
-                                              onAccessibilityEdit: { openEditor(alarm) })
+                                              onAccessibilityEdit: { openEditor(alarm) },
+                                              showsWindow: behavior.smartWakeEnabled)
                                 .modifier(SmartWakeSwipeToDelete(rowID: alarm.id, openID: $swipeOpenID,
                                                                  lastDragActivity: $lastSwipeActivity,
                                                                  onDelete: { delete(alarm) }))
@@ -128,14 +130,14 @@ struct SmartWakeAlarmsScreen: View {
                 ForkCopy.text("Your strap vibrates in your lightest sleep before the set time; double tap to stop it, or the iPhone rings.")
                     .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                if behavior.smartWakeEnabled {
-                    Toggle(isOn: $confirmWake) { ForkCopy.text("Wake confirmation") }
-                        .tint(StrandPalette.accent)
-                        .onChangeCompat(of: confirmWake) { _ in model.applySmartWakeSchedule() }
-                    ForkCopy.text("After the double tap that stops an early or insistent wake-up, if you stay in bed the alarm rings again after 7 minutes")
-                        .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Toggle(isOn: $confirmWake) { ForkCopy.text("Wake confirmation") }
+                    .tint(StrandPalette.accent)
+                    .onChangeCompat(of: confirmWake) { _ in model.applySmartWakeSchedule() }
+                ForkCopy.text(behavior.smartWakeEnabled
+                    ? "After the double tap that stops an early or insistent wake-up, if you stay in bed the alarm rings again after 7 minutes"
+                    : "After the double tap that stops an insistent wake-up, if you stay in bed the alarm rings again after 7 minutes")
+                    .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 notices
 
@@ -219,7 +221,7 @@ struct SmartWakeAlarmsScreen: View {
                 if windDownOn {
                     HStack {
                         if readout.smartWake {   // fork: G02b. The wake is a Smart Wake maximum, edited in the list above
-                            ForkCopy.text("Smart Wake max").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
+                            ForkCopy.text(behavior.smartWakeEnabled ? "Smart Wake max" : "Alarm time").font(StrandFont.body).foregroundStyle(StrandPalette.textPrimary)
                             Spacer()
                             Text(verbatim: Self.timeLabel(readout.wakeMinute))
                                 .font(StrandFont.number(18)).foregroundStyle(StrandPalette.restBright)
@@ -240,30 +242,24 @@ struct SmartWakeAlarmsScreen: View {
 
     // MARK: Actions
 
-    /// The Smart Wake switch. Turning it ON from the classic card swaps this screen in, so the card's own handler may
-    /// not run: `healScheduling` finishes the job on appear. Turning it OFF here removes the system alarms.
+    /// The Smart Wake switch: only the early wake. The alarms stay as they are; a sync updates the windows.
     private var smartWakeBinding: Binding<Bool> {
         Binding(get: { behavior.smartWakeEnabled }, set: { setSmartWake($0) })
     }
 
     private func setSmartWake(_ on: Bool) {
         behavior.smartWakeEnabled = on
-        guard !on else { return }
         smartWakeFailure = nil
-        if #available(iOS 26.0, *) { Task { await SmartWakeAlarmScheduler.shared.disable() } }
+        model.applySmartWakeSchedule()
+        if on { healScheduling() }
     }
 
-    /// Smart Wake is on but nothing is scheduled with the system: run the same enable path the classic card runs.
-    /// Serialized inside the scheduler, so running it next to the card's own handler cannot double-schedule.
+    /// Nothing is scheduled with the system yet: run the enable path, which asks for the Alarms permission the first
+    /// time there is an alarm to ring. Serialized inside the scheduler, so it cannot double-schedule with a sync.
     private func healScheduling() {
-        guard behavior.smartWakeEnabled else { return }
-        guard #available(iOS 26.0, *) else {
-            behavior.smartWakeEnabled = false
-            return
-        }
-        if SmartWakeAlarmScheduler.shared.isDenied {
-            smartWakeFailure = SmartWakeAlarmScheduler.shared.lastErrorDescription ?? ""
-            behavior.smartWakeEnabled = false
+        guard #available(iOS 26.0, *) else { return }
+        if SmartWakeAlarmScheduler.shared.isDenied {   // the notice says so; only the early wake goes off
+            if behavior.smartWakeEnabled { model.switchOffSmartWake() }
             return
         }
         guard !SmartWakeAlarmScheduler.shared.isConfigured else { return }
@@ -275,7 +271,7 @@ struct SmartWakeAlarmsScreen: View {
         Task {
             let outcome = await SmartWakeAlarmScheduler.shared.enable(schedule: schedule)
             smartWakeFailure = outcome == .enabled ? nil : (SmartWakeAlarmScheduler.shared.lastErrorDescription ?? "")
-            if outcome == .notAuthorized { behavior.smartWakeEnabled = false }
+            if outcome == .notAuthorized { model.switchOffSmartWake() }
             if outcome == .enabled { model.applySmartWakeSchedule() }
         }
     }
@@ -374,6 +370,7 @@ struct SmartWakeAlarmsScreen: View {
 
 /// Everything the screen no longer repeats inline, in one sheet.
 struct SmartWakeAlarmsInfoSheet: View {
+    let smartWake: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -383,9 +380,13 @@ struct SmartWakeAlarmsInfoSheet: View {
                     block("Silent vibration",
                           "The strap alarm is a silent buzz from the strap's own firmware, not a sound. It is armed on the strap, so it can buzz even if the phone is asleep or NOOP is closed.")
                     block("iPhone alarm",
-                          "Smart Wake also schedules a system alarm (iOS 26 or later) that can ring through Silent mode and Focus. Its maximum-time alarm stays scheduled even when heart-rate data is missing. Keep your Clock alarm as a backup until you have tested Smart Wake on this iPhone.")
-                    block("Earlier wake",
-                          "NOOP estimates light sleep from WHOOP heart rate and beat intervals and wakes you earlier inside the window. It is an estimate, not a measured sleep stage.")
+                          smartWake
+                          ? "Smart Wake also schedules a system alarm (iOS 26 or later) that can ring through Silent mode and Focus. Its maximum-time alarm stays scheduled even when heart-rate data is missing. Keep your Clock alarm as a backup until you have tested Smart Wake on this iPhone."
+                          : "NOOP also schedules a system alarm for each alarm time, which can ring through Silent mode and Focus. Keep your Clock alarm as a backup until you have tested it on this iPhone.")
+                    if smartWake {
+                        block("Earlier wake",
+                              "NOOP estimates light sleep from WHOOP heart rate and beat intervals and wakes you earlier inside the window. It is an estimate, not a measured sleep stage.")
+                    }
                     block("Live Activities",
                           "The ringing iPhone alarm is shown through a Live Activity. With Live Activities off for NOOP, the iPhone alarm stays silent.")
                     block("WHOOP 5.0 and MG",

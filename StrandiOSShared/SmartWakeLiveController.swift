@@ -190,7 +190,10 @@ extension SmartWakeSchedule {
     /// only the weekdays that differ carry an override, and a label or insistence is recorded only where set. When all
     /// seven weekdays ring, `weekdays` is the empty set, the form the single-schedule code always used for "every
     /// day", so a configuration that has not changed compiles to a schedule with an unchanged projection.
-    static func compiled(days: [Int: SmartWakeDaySpec], baselineLookback: TimeInterval = 60 * 60) -> SmartWakeSchedule? {
+    /// With `earlyWake` false (Smart Wake off) every window is zero: the detector never wakes early and still reports the
+    /// maximum time, which the insistent strap alarm and the wake confirmation start from.
+    static func compiled(days: [Int: SmartWakeDaySpec], earlyWake: Bool = true,
+                         baselineLookback: TimeInterval = 60 * 60) -> SmartWakeSchedule? {
         let valid = days.filter { (1...7).contains($0.key) }
         guard !valid.isEmpty else { return nil }
         func mostFrequent(_ values: [Int]) -> Int {
@@ -198,14 +201,14 @@ extension SmartWakeSchedule {
             return counts.max { ($0.value, -$0.key) < ($1.value, -$1.key) }!.key
         }
         let base = mostFrequent(valid.values.map(\.minutes))
-        let baseWindow = mostFrequent(valid.values.map(\.windowMinutes))
+        let baseWindow = earlyWake ? mostFrequent(valid.values.map(\.windowMinutes)) : 0
         var overrides: [Int: Int] = [:]
         var windowOverrides: [Int: TimeInterval] = [:]
         var labels: [Int: String] = [:]
         var insistent: Set<Int> = []
         for (day, spec) in valid {
             if spec.minutes != base { overrides[day] = spec.minutes }
-            if spec.windowMinutes != baseWindow { windowOverrides[day] = TimeInterval(spec.windowMinutes * 60) }
+            if earlyWake, spec.windowMinutes != baseWindow { windowOverrides[day] = TimeInterval(spec.windowMinutes * 60) }
             if !spec.label.isEmpty { labels[day] = spec.label }
             if spec.insistent { insistent.insert(day) }
         }

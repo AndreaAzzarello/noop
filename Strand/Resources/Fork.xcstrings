@@ -693,18 +693,11 @@
         }
       }
     },
-    "Each day can have only one Smart Wake alarm." : {
-      "comment" : "Overlap alert explanation.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ogni giorno può avere una sola sveglia Smart Wake."
-          }
-        }
-      }
-    },
+    "Each day can have only one alarm." : {"comment":"Overlap alert explanation.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Each day can have only one alarm."}},"it":{"stringUnit":{"state":"translated","value":"Ogni giorno può avere una sola sveglia."}}}},
+    "Alarm time" : {"comment":"Wake time of an alarm while Smart Wake is off.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Alarm time"}},"it":{"stringUnit":{"state":"translated","value":"Orario sveglia"}}}},
+    "Alarm · %@" : {"comment":"Title of the iPhone alarm while it rings, with Smart Wake off; %@ is the time it rings.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"Alarm · %@"}},"it":{"stringUnit":{"state":"translated","value":"Sveglia · %@"}}}},
+    "After the double tap that stops an insistent wake-up, if you stay in bed the alarm rings again after 7 minutes" : {"comment":"Secondary line under the Wake confirmation toggle while Smart Wake is off.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"After the double tap that stops an insistent wake-up, if you stay in bed the alarm rings again after 7 minutes"}},"it":{"stringUnit":{"state":"translated","value":"Dopo il doppio tap che ferma un risveglio insistente, se resti a letto la sveglia suona di nuovo dopo 7 minuti"}}}},
+    "NOOP also schedules a system alarm for each alarm time, which can ring through Silent mode and Focus. Keep your Clock alarm as a backup until you have tested it on this iPhone." : {"comment":"Information sheet: AlarmKit, while Smart Wake is off.","extractionState":"manual","localizations":{"en":{"stringUnit":{"state":"translated","value":"NOOP also schedules a system alarm for each alarm time, which can ring through Silent mode and Focus. Keep your Clock alarm as a backup until you have tested it on this iPhone."}},"it":{"stringUnit":{"state":"translated","value":"NOOP programma anche una sveglia di sistema per ogni orario, che può suonare anche in modalità Silenzioso e con i Focus. Tieni la sveglia dell'app Orologio come riserva finché non l'hai provata su questo iPhone."}}}},
     "Each pass rewrites only the vitals, nights, heart-rate hours and workouts that changed, and everything again once a day or after an update. Turn it off to rewrite all of it on every pass." : {
       "extractionState" : "manual",
       "localizations" : {

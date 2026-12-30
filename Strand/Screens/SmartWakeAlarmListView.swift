@@ -44,21 +44,22 @@ enum SmartWakeAlarmText {
         alarm.label.isEmpty ? time(minutes: alarm.wakeMinutes) : alarm.label
     }
 
-    static func summary(of alarm: SmartWakeAlarm) -> String {
+    /// `showsWindow` is false with Smart Wake off: the stored window is kept but does nothing, so it is not stated.
+    static func summary(of alarm: SmartWakeAlarm, showsWindow: Bool = true) -> String {
         var parts: [String] = []
         if !alarm.label.isEmpty { parts.append(alarm.label) }
         parts.append(days(alarm.weekdays))
-        parts.append(String(localized: "\(alarm.windowMinutes) min early", table: "Fork"))
+        if showsWindow { parts.append(String(localized: "\(alarm.windowMinutes) min early", table: "Fork")) }
         if alarm.insistent { parts.append(String(localized: "insistent", table: "Fork")) }
         return parts.joined(separator: " · ")
     }
 
     /// What VoiceOver reads for a row: "Work, 7:00 AM, Mon Tue, 30 min early, on".
-    static func spoken(_ alarm: SmartWakeAlarm) -> String {
+    static func spoken(_ alarm: SmartWakeAlarm, showsWindow: Bool = true) -> String {
         let state = alarm.isEnabled ? String(localized: "on", table: "Fork") : String(localized: "off", table: "Fork")
         let label = alarm.label.isEmpty ? "" : alarm.label + ", "
         return label + time(minutes: alarm.wakeMinutes) + ", " + days(alarm.weekdays, full: true) + ", "
-            + String(localized: "\(alarm.windowMinutes) min early", table: "Fork") + ", " + state
+            + (showsWindow ? String(localized: "\(alarm.windowMinutes) min early", table: "Fork") + ", " : "") + state
     }
 }
 
@@ -182,7 +183,7 @@ struct SmartWakeAlarmListView: View {
             let name = names([conflict], in: book)
             return String(localized: "\(name) already rings on \(SmartWakeAlarmText.days(conflict.days, full: true)).", table: "Fork")
         }
-        return (lines + [String(localized: "Each day can have only one Smart Wake alarm.", table: "Fork")]).joined(separator: "\n")
+        return (lines + [String(localized: "Each day can have only one alarm.", table: "Fork")]).joined(separator: "\n")
     }
 }
 
@@ -193,13 +194,17 @@ struct SmartWakeAlarmEditor: View {
     /// Returns true when the change was saved (false: refused, the list shows why).
     let onSave: (SmartWakeAlarm) -> Bool
     let onDelete: (UUID) -> Void
+    /// False with Smart Wake off: no early window to pick or describe; the stored one is kept.
+    let showsWindow: Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: SmartWakeAlarm
 
-    init(original: SmartWakeAlarm, isNew: Bool, onSave: @escaping (SmartWakeAlarm) -> Bool, onDelete: @escaping (UUID) -> Void) {
+    init(original: SmartWakeAlarm, isNew: Bool, showsWindow: Bool = true,
+         onSave: @escaping (SmartWakeAlarm) -> Bool, onDelete: @escaping (UUID) -> Void) {
         self.original = original
         self.isNew = isNew
+        self.showsWindow = showsWindow
         self.onSave = onSave
         self.onDelete = onDelete
         _draft = State(initialValue: original)
@@ -210,12 +215,12 @@ struct SmartWakeAlarmEditor: View {
             Form {
                 Section {
                     DatePicker(selection: timeBinding, displayedComponents: .hourAndMinute) {
-                        Text("Latest wake time", tableName: "Fork")
+                        Text(showsWindow ? "Latest wake time" : "Alarm time", tableName: "Fork")
                     }
                     .datePickerStyle(.wheel)
                     .labelsHidden()
                     .frame(maxWidth: .infinity)
-                    if draft.dayOverrides.isEmpty {
+                    if showsWindow, draft.dayOverrides.isEmpty {
                         Text(windowText)
                             .font(StrandFont.footnote)
                             .foregroundStyle(StrandPalette.textTertiary)
@@ -236,9 +241,11 @@ struct SmartWakeAlarmEditor: View {
                     }
                     TextField(text: $draft.label) { Text("Label", tableName: "Fork") }
                         .font(StrandFont.body)
-                    Picker(selection: $draft.windowMinutes) {
-                        ForEach(SmartWakeAlarm.windowChoices, id: \.self) { Text("\($0) min").tag($0) }
-                    } label: { Text("Early window", tableName: "Fork") }
+                    if showsWindow {
+                        Picker(selection: $draft.windowMinutes) {
+                            ForEach(SmartWakeAlarm.windowChoices, id: \.self) { Text("\($0) min").tag($0) }
+                        } label: { Text("Early window", tableName: "Fork") }
+                    }
                     Toggle(isOn: $draft.insistent) { Text("Insistent strap alarm", tableName: "Fork") }
                         .tint(StrandPalette.accent)
                     Text("If you don't double-tap the strap, it vibrates again every \(Self.insistentRepeatMinutes) minutes, up to \(Self.insistentRepeatCount) times. A double tap stops it and the iPhone alarm.", tableName: "Fork")

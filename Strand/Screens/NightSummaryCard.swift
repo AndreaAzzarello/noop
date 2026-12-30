@@ -533,10 +533,10 @@ struct NightSummaryCard: View {
 @MainActor
 enum NightAlarmResolver {
     static func resolve(behavior: BehaviorStore, now: Date) -> (smartWake: NightSummary.NextAlarm?, strapAlarm: Date?) {
-        let from = NightSkipPeek.searchStart(now: now, smartWakeEnabled: behavior.smartWakeEnabled)
+        let from = NightSkipPeek.searchStart(now: now, smartWakeEnabled: SmartWakeScheduleOwner.listActive)
         var smartWake: NightSummary.NextAlarm?
         #if os(iOS)
-        if behavior.smartWakeEnabled {
+        if SmartWakeScheduleOwner.listActive {
             if let schedule = SmartWakeLiveWiring.makeSchedule(from: behavior),
                let latest = schedule.nextMaximumWakeTime(after: from, calendar: .current) {
                 let window = schedule.windowDuration(for: latest, calendar: .current)   // fork: that alarm's own window

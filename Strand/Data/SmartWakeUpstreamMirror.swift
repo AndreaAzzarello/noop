@@ -133,21 +133,29 @@ enum SmartWakeUpstreamMirror {
 
 /// Which alarm owns the strap's firmware alarm.
 enum SmartWakeScheduleOwner {
-    /// Whether `applySmartAlarm()` may arm the strap. False only in one case: Smart Wake is on, the list exists and has
-    /// no active alarm, so there is no wake time to arm for. Everything else (Smart Wake off, no list yet, at least one
-    /// active alarm) leaves the existing behavior exactly as it was.
-    static func allowsStrapAlarm(smartWakeEnabled: Bool, book: SmartWakeAlarmBook?) -> Bool {
-        guard smartWakeEnabled, let book else { return true }
+    /// True where the alarm list is the source of every alarm, with Smart Wake on or off: iOS 26 or later (AlarmKit).
+    /// Elsewhere the single WHOOP alarm settings stay in charge. Smart Wake itself only adds the early wake.
+    static var listActive: Bool {
+        #if os(iOS) && canImport(AlarmKit)
+        if #available(iOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+
+    /// Whether `applySmartAlarm()` may arm the strap. False only in one case: the list is in charge (`listActive`),
+    /// it exists and has no active alarm, so there is no wake time to arm for. Everything else leaves the existing
+    /// behavior exactly as it was.
+    static func allowsStrapAlarm(listInCharge: Bool, book: SmartWakeAlarmBook?) -> Bool {
+        guard listInCharge, let book else { return true }
         return book.hasActiveAlarm
     }
 
-    /// The same rule reading the stored list. With Smart Wake off it answers before reading anything, and it never
-    /// writes (`peek` leaves an unreadable blob where it is). Smart Wake cannot be switched on outside iOS, so there the
-    /// first guard always answers true.
-    static func allowsStrapAlarm(smartWakeEnabled: Bool, defaults: UserDefaults = .standard) -> Bool {
-        guard smartWakeEnabled else { return true }
+    /// The same rule reading the stored list. Without the list in charge it answers before reading anything, and it
+    /// never writes (`peek` leaves an unreadable blob where it is).
+    static func allowsStrapAlarm(listInCharge: Bool, defaults: UserDefaults = .standard) -> Bool {
+        guard listInCharge else { return true }
         guard case let .book(book) = SmartWakeAlarmBookStorage.peek(defaults: defaults) else { return true }
-        return allowsStrapAlarm(smartWakeEnabled: true, book: book)
+        return allowsStrapAlarm(listInCharge: true, book: book)
     }
 }
 

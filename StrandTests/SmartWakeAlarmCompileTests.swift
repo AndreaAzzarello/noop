@@ -539,36 +539,36 @@ final class SmartWakeAlarmCompileTests: XCTestCase {
         let active = SmartWakeAlarmBook(alarms: [alarm(days: [2], minutes: 420)])
         let none = SmartWakeAlarmBook(alarms: [alarm(days: [2], minutes: 420, enabled: false)])
         let empty = SmartWakeAlarmBook()
-        // Smart Wake off: always allowed, whatever the list says.
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: false, book: active))
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: false, book: none))
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: false, book: nil))
+        // List not in charge (macOS, iOS < 26): always allowed, whatever the list says.
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: false, book: active))
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: false, book: none))
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: false, book: nil))
         // No list yet: allowed.
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, book: nil))
-        // On, with at least one active alarm: allowed.
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, book: active))
-        // On, nothing active (all off, or no alarms at all): not allowed.
-        XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, book: none))
-        XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, book: empty))
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, book: nil))
+        // In charge, with at least one active alarm: allowed.
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, book: active))
+        // In charge, nothing active (all off, or no alarms at all): not allowed.
+        XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, book: none))
+        XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, book: empty))
     }
 
     func testAllowsStrapAlarmReadingTheStoreNeverWrites() {
         let defaults = makeDefaults()
         let junk = Data("not json".utf8)
         defaults.set(junk, forKey: SmartWakeAlarmBookStorage.key)
-        // Smart Wake off: answers before reading, blob untouched.
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: false, defaults: defaults))
-        // Smart Wake on with a list that cannot be read: allowed, and the blob stays where it is (no `corrupt` key).
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, defaults: defaults))
+        // Not in charge: answers before reading, blob untouched.
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: false, defaults: defaults))
+        // In charge with a list that cannot be read: allowed, and the blob stays where it is (no `corrupt` key).
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, defaults: defaults))
         XCTAssertEqual(defaults.data(forKey: SmartWakeAlarmBookStorage.key), junk)
         XCTAssertNil(defaults.data(forKey: SmartWakeAlarmBookStorage.corruptKey))
 
         let fresh = makeDefaults()
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, defaults: fresh), "no list yet")
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, defaults: fresh), "no list yet")
         SmartWakeAlarmBookStorage.save(SmartWakeAlarmBook(alarms: [alarm(days: [2], minutes: 420)]), defaults: fresh)
-        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, defaults: fresh))
+        XCTAssertTrue(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, defaults: fresh))
         SmartWakeAlarmBookStorage.save(SmartWakeAlarmBook(alarms: [alarm(days: [2], minutes: 420, enabled: false)]), defaults: fresh)
-        XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, defaults: fresh))
+        XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, defaults: fresh))
     }
 
     // MARK: Migrator

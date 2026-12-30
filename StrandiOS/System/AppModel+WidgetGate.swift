@@ -22,7 +22,7 @@ extension AppModel {
 
     private func nextSmartWakeAlarmTs() -> Int? {
         #if canImport(AlarmKit)
-        guard behavior.smartWakeEnabled, let schedule = SmartWakeLiveWiring.makeSchedule(from: behavior),
+        guard SmartWakeScheduleOwner.listActive, let schedule = SmartWakeLiveWiring.makeSchedule(from: behavior),
               let next = schedule.nextMaximumWakeTime(after: Date(), calendar: .current) else { return nil }
         return Int(next.timeIntervalSince1970)
         #else

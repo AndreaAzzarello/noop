@@ -470,13 +470,9 @@ struct SmartAlarmView: View {
         #endif
     }
 
-    /// fork: true while the Smart Wake Alarms screen replaces the stacked cards. Never true outside iOS.
+    /// fork: true where the alarm list screen replaces the stacked cards (iOS 26+), with Smart Wake on or off.
     private var smartWakeScreenActive: Bool {
-        #if os(iOS) && canImport(AlarmKit)
-        return behavior.smartWakeEnabled   // not `listOwns`: an empty list still gets the new screen, with its "+"
-        #else
-        return false
-        #endif
+        SmartWakeScheduleOwner.listActive   // not `listOwns`: an empty list still gets the new screen, with its "+"
     }
 
     /// fork: the screen itself; empty outside iOS, where `smartWakeScreenActive` is false.
