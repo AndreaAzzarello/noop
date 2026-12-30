@@ -214,7 +214,7 @@ struct ForkRouteMap: UIViewRepresentable {
         guard let first = segments.first?.points.first, let last = segments.last?.points.last else { return }
         let start = MKPointAnnotation()
         start.coordinate = CLLocationCoordinate2D(latitude: first.lat, longitude: first.lon)
-        start.title = String(localized: "Start")
+        start.title = String(localized: "Route start", table: "Fork")
         let end = MKPointAnnotation()
         end.coordinate = CLLocationCoordinate2D(latitude: last.lat, longitude: last.lon)
         end.title = String(localized: "Finish")
