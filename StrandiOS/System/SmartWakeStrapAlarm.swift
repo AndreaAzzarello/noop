@@ -68,12 +68,11 @@ final class SmartWakeStrapAlarm {
         insistentResolver?(maximumWakeTime) ?? defaults.bool(forKey: Self.insistentKey)
     }
 
+    var earlyWakeOn: Bool { model?.behavior.smartWakeEnabled ?? true }   // fork
+
     /// fork: with Smart Wake off "Vibrate the strap too" decides whether a wake-up may use the strap; with it on the
     /// strap is used as before.
-    var vibrates: Bool {
-        guard let behavior = model?.behavior else { return true }
-        return behavior.smartWakeEnabled || behavior.smartAlarmEnabled
-    }
+    var vibrates: Bool { earlyWakeOn || model?.behavior.smartAlarmEnabled == true }
 
     /// Why the firmware alarm cannot be armed right now, or nil when it can.
     func unusableReason() -> String? {

@@ -12,6 +12,7 @@ struct SmartWakeAlarmRow: View {
     let onDelete: () -> Void
     /// VoiceOver's "Edit" action; defaults to `onEdit`. Separate so a tap guard on `onEdit` never swallows it.
     var onAccessibilityEdit: (() -> Void)? = nil
+    var showsWindow = true
 
     var body: some View {
         HStack(spacing: 12) {
@@ -20,7 +21,7 @@ struct SmartWakeAlarmRow: View {
                     Text(SmartWakeAlarmText.time(minutes: alarm.wakeMinutes))
                         .font(StrandFont.number(34, weight: .light))
                         .foregroundStyle(alarm.isEnabled ? StrandPalette.textPrimary : StrandPalette.textTertiary)
-                    Text(SmartWakeAlarmText.summary(of: alarm))
+                    Text(SmartWakeAlarmText.summary(of: alarm, showsWindow: showsWindow))
                         .font(StrandFont.footnote)
                         .foregroundStyle(StrandPalette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -39,7 +40,7 @@ struct SmartWakeAlarmRow: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(SmartWakeAlarmText.spoken(alarm)))
+        .accessibilityLabel(Text(SmartWakeAlarmText.spoken(alarm, showsWindow: showsWindow)))
         .accessibilityAction(named: Text("Edit", tableName: "Fork"), onAccessibilityEdit ?? onEdit)
         .accessibilityAction(named: Text("Delete", tableName: "Fork"), onDelete)
     }
