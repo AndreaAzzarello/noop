@@ -1171,6 +1171,24 @@
         }
       }
     },
+    "Route start" : {
+      "comment" : "Title of the first pin on the workout route map (a noun; upstream 'Start' is the button verb).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partenza"
+          }
+        }
+      }
+    },
     "Record GPS route" : {
       "comment" : "Toggle label in More > Experimental features: record a GPS route during workouts started in NOOP.",
       "extractionState" : "manual",
