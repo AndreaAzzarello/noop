@@ -2,25 +2,35 @@ import SwiftUI
 import StrandDesign
 #if os(iOS)
 import ActivityKit
+import Combine
 import UIKit
+
+/// The system setting, watched by an object rather than by view modifiers: the notice draws nothing while the
+/// setting is on, and `.task`/`.onChange` on an empty view never run.
+@MainActor private final class LiveActivitiesStatus: ObservableObject {
+    @Published var enabled = ActivityAuthorizationInfo().areActivitiesEnabled
+    private var updates: Task<Void, Never>?
+    private var active: AnyCancellable?
+
+    init() {
+        updates = Task { [weak self] in
+            for await value in ActivityAuthorizationInfo().activityEnablementUpdates { self?.enabled = value }
+        }
+        active = NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in self?.enabled = ActivityAuthorizationInfo().areActivitiesEnabled }
+    }
+
+    deinit { updates?.cancel() }
+}
 
 /// Warning shown in the Smart Wake card when iOS Live Activities are switched off for NOOP. AlarmKit presents
 /// the ringing alarm through a Live Activity, so with them off the iPhone alarm stays silent. Observes the
-/// system setting itself (stream + return to foreground) so the card does not have to re-render for it.
+/// system setting itself (`LiveActivitiesStatus`) so the card does not have to re-render for it.
 struct LiveActivitiesNotice: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var enabled = ActivityAuthorizationInfo().areActivitiesEnabled
+    @StateObject private var status = LiveActivitiesStatus()
 
     var body: some View {
-        Group {
-            if !enabled { notice }
-        }
-        .task {
-            for await value in ActivityAuthorizationInfo().activityEnablementUpdates { enabled = value }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { enabled = ActivityAuthorizationInfo().areActivitiesEnabled }
-        }
+        if !status.enabled { notice }
     }
 
     private var notice: some View {

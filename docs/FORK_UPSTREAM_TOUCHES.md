@@ -537,6 +537,9 @@ writes `altitude: 0` for every point, although the stored points now carry the t
 The card loads from a real container: on a `Group` with no child its `.task` never ran and no map appeared
 (`ForkEmptyGroupTaskTests`). No upstream touch: fork-only files.
 
+`LiveActivitiesNotice` had the same defect. It must take no space while hidden, so it watches the setting from a
+`@StateObject` instead of a container. The start pin has its own key, "Route start". Both: fork-only files.
+
 | File | Total | Reason |
 |---|---|---|
 | `Strand/App/GpsWorkoutRecorder.swift` | +9/-2 | `altitudeM` on `RawFix` and `WorkoutRoutePoint`, filled from the CoreLocation fix |

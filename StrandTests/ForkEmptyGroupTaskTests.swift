@@ -12,6 +12,13 @@ final class ForkEmptyGroupTaskTests: XCTestCase {
                      "\(path): the .task hangs off a Group that is empty on first render", file: file, line: line)
     }
 
+    func testLiveActivitiesNoticeIsNotWatchedFromAnEmptyGroup() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: root.appendingPathComponent("Strand/Screens/LiveActivitiesNotice.swift"),
+                                encoding: .utf8)
+        XCTAssertNil(source.range(of: #"Group \{\s*if !\w+ \{ notice \}\s*\}"#, options: .regularExpression))
+    }
+
     func testRouteCardLoadsFromARealContainer() throws {
         try assertNoEmptyGroupLoader("Strand/Screens/ForkRouteCard.swift")
     }
