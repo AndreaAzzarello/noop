@@ -316,7 +316,7 @@ struct ForkWidgetSnapshot: Codable, Equatable {
         return trend
     }
 
-    /// The next occurrence the widget should announce, or nil when Smart Wake is off.
+    /// The next occurrence the widget should announce, or nil without a published alarm schedule.
     ///
     /// Searches from the later of `now` and the recorded skip, so an occurrence that already passed, or
     /// that an early wake already made pointless, is never shown: the NEXT one is. Evaluated at render

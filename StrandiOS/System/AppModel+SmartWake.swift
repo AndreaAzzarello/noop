@@ -57,6 +57,7 @@ extension AppModel {
     /// fork: without the Alarms permission there is no early wake; the list and the strap alarm stay. The schedule is
     /// rebuilt at once, so the detector stops waking early.
     func switchOffSmartWake() {
+        guard behavior.smartWakeEnabled else { return }   // a denied sync repeats on every foreground
         behavior.smartWakeEnabled = false
         ForkWidgetPublisher.publishSmartWake(from: self, schedule: SmartWakeLiveWiring.refreshSchedule(from: behavior))
     }
