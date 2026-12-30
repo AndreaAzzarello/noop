@@ -248,6 +248,8 @@ final class SmartWakeAlarmScheduler {
     }
 
     private func disableForRevokedAuthorization() async {
+        // fork: the list keeps asking for a sync while the permission is refused; there is nothing left to remove.
+        guard defaults.bool(forKey: enabledKey) else { return }
         log("authorization revoked; Smart Wake switched off and its alarms removed")
         defaults.set(Self.revokedAuthorizationMessage, forKey: lastErrorKey)
         defaults.set(false, forKey: enabledKey)
@@ -726,6 +728,7 @@ final class SmartWakeAlarmScheduler {
 
     private func strapState() -> (usable: Bool, why: String) {
         guard let strap = SmartWakeStrapAlarm.current else { return (false, "no strap alarm") }
+        guard strap.vibrates else { return (false, "strap vibration off") }   // fork
         if let why = strap.unusableReason() { return (false, why) }
         return (true, "")
     }

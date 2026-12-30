@@ -112,7 +112,7 @@ final class SmartWakeAlarmsAlwaysOnTests: XCTestCase {
     func testAnEmptyOrSwitchedOffListArmsNothing() {
         for book in [SmartWakeAlarmBook(), SmartWakeAlarmBook(alarms: [alarm(420, days: [2], enabled: false)])] {
             XCTAssertNil(schedule(book, earlyWake: false))
-            XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(smartWakeEnabled: true, book: book))
+            XCTAssertFalse(SmartWakeScheduleOwner.allowsStrapAlarm(listInCharge: true, book: book))
         }
     }
 }

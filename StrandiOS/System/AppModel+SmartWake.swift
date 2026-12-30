@@ -38,28 +38,27 @@ extension AppModel {
                 }
                 // fork: the first alarm switched on again after none was active goes through the enable path, which
                 // also asks for the Alarms permission if it was never asked.
-                if wasEmpty, behavior.smartWakeEnabled, !SmartWakeAlarmScheduler.shared.isConfigured {
+                if wasEmpty, !SmartWakeAlarmScheduler.shared.isConfigured {
                     if await SmartWakeAlarmScheduler.shared.enable(schedule: schedule) == .notAuthorized {
-                        behavior.smartWakeEnabled = false
-                        ForkWidgetPublisher.publishSmartWake(from: self, schedule: nil)
+                        switchOffSmartWake()
                     }
                     return
                 }
                 // The scheduler serializes this behind any in-flight enable (the AlarmKit permission
-                // prompt re-activates the scene while enable is still waiting), and reads the toggle
-                // only once it runs.
-                let outcome = await SmartWakeAlarmScheduler.shared.sync(
-                    isEnabled: { [weak self] in self?.behavior.smartWakeEnabled ?? false },
-                    schedule: schedule
-                )
-                // Only an explicit refusal switches the toggle off. A failed update keeps the alarms
+                // prompt re-activates the scene while enable is still waiting).
+                let outcome = await SmartWakeAlarmScheduler.shared.sync(isEnabled: { true }, schedule: schedule)
+                // Only an explicit refusal switches Smart Wake off. A failed update keeps the alarms
                 // that are already armed and is retried on the next foreground.
-                if outcome == .denied {
-                    behavior.smartWakeEnabled = false
-                    ForkWidgetPublisher.publishSmartWake(from: self, schedule: schedule)
-                }
+                if outcome == .denied { switchOffSmartWake() }
             }
         }
+    }
+
+    /// fork: without the Alarms permission there is no early wake; the list and the strap alarm stay. The schedule is
+    /// rebuilt at once, so the detector stops waking early.
+    func switchOffSmartWake() {
+        behavior.smartWakeEnabled = false
+        ForkWidgetPublisher.publishSmartWake(from: self, schedule: SmartWakeLiveWiring.refreshSchedule(from: behavior))
     }
 }
 #endif

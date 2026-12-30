@@ -95,7 +95,7 @@ final class SmartWakeAlarmStore: ObservableObject {
 
     /// Brings the upstream alarm settings to what the list resolves to. Writes nothing when they already agree.
     func mirrorUpstream() {
-        guard let behavior, let model, behavior.smartWakeEnabled else { return }
+        guard let behavior, let model, SmartWakeScheduleOwner.listActive else { return }
         let minutes = book.effectiveDays().mapValues(\.minutes)
         let hold = SmartWakeArmHold.shared
         let changes = SmartWakeUpstreamMirror.apply(

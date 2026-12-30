@@ -68,6 +68,13 @@ final class SmartWakeStrapAlarm {
         insistentResolver?(maximumWakeTime) ?? defaults.bool(forKey: Self.insistentKey)
     }
 
+    /// fork: with Smart Wake off "Vibrate the strap too" decides whether a wake-up may use the strap; with it on the
+    /// strap is used as before.
+    var vibrates: Bool {
+        guard let behavior = model?.behavior else { return true }
+        return behavior.smartWakeEnabled || behavior.smartAlarmEnabled
+    }
+
     /// Why the firmware alarm cannot be armed right now, or nil when it can.
     func unusableReason() -> String? {
         guard let model else { return "app model unavailable" }
@@ -84,7 +91,7 @@ final class SmartWakeStrapAlarm {
 
     /// The maximum time was reached with no early wake: only the insistent option repeats the strap alarm here.
     func beginAtMaximumTime(maximumWakeTime: Date, at now: Date) {
-        guard isInsistent(for: maximumWakeTime) else { return }
+        guard vibrates, isInsistent(for: maximumWakeTime) else { return }
         _ = start(reason: "maximum time", maximumWakeTime: maximumWakeTime, at: now, configuration: .insistent, isEarly: false)
     }
 

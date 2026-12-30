@@ -240,30 +240,24 @@ struct SmartWakeAlarmsScreen: View {
 
     // MARK: Actions
 
-    /// The Smart Wake switch. Turning it ON from the classic card swaps this screen in, so the card's own handler may
-    /// not run: `healScheduling` finishes the job on appear. Turning it OFF here removes the system alarms.
+    /// The Smart Wake switch: only the early wake. The alarms stay as they are; a sync updates the windows.
     private var smartWakeBinding: Binding<Bool> {
         Binding(get: { behavior.smartWakeEnabled }, set: { setSmartWake($0) })
     }
 
     private func setSmartWake(_ on: Bool) {
         behavior.smartWakeEnabled = on
-        guard !on else { return }
         smartWakeFailure = nil
-        if #available(iOS 26.0, *) { Task { await SmartWakeAlarmScheduler.shared.disable() } }
+        model.applySmartWakeSchedule()
+        if on { healScheduling() }
     }
 
-    /// Smart Wake is on but nothing is scheduled with the system: run the same enable path the classic card runs.
-    /// Serialized inside the scheduler, so running it next to the card's own handler cannot double-schedule.
+    /// Nothing is scheduled with the system yet: run the enable path, which asks for the Alarms permission the first
+    /// time there is an alarm to ring. Serialized inside the scheduler, so it cannot double-schedule with a sync.
     private func healScheduling() {
-        guard behavior.smartWakeEnabled else { return }
-        guard #available(iOS 26.0, *) else {
-            behavior.smartWakeEnabled = false
-            return
-        }
-        if SmartWakeAlarmScheduler.shared.isDenied {
-            smartWakeFailure = SmartWakeAlarmScheduler.shared.lastErrorDescription ?? ""
-            behavior.smartWakeEnabled = false
+        guard #available(iOS 26.0, *) else { return }
+        if SmartWakeAlarmScheduler.shared.isDenied {   // the notice says so; only the early wake goes off
+            if behavior.smartWakeEnabled { model.switchOffSmartWake() }
             return
         }
         guard !SmartWakeAlarmScheduler.shared.isConfigured else { return }
@@ -275,7 +269,7 @@ struct SmartWakeAlarmsScreen: View {
         Task {
             let outcome = await SmartWakeAlarmScheduler.shared.enable(schedule: schedule)
             smartWakeFailure = outcome == .enabled ? nil : (SmartWakeAlarmScheduler.shared.lastErrorDescription ?? "")
-            if outcome == .notAuthorized { behavior.smartWakeEnabled = false }
+            if outcome == .notAuthorized { model.switchOffSmartWake() }
             if outcome == .enabled { model.applySmartWakeSchedule() }
         }
     }
