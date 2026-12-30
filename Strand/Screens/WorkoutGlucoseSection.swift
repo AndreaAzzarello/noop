@@ -30,7 +30,8 @@ struct WorkoutGlucoseSection: View {
 
     var body: some View {
         if DexcomPrefs.showsCard(enabled: enabled, linked: store.isLinked) {
-            Group {
+            // Not a Group: empty, it has no child to carry the `.task`, so nothing would load.
+            VStack(spacing: 0) {
                 if let analysis { card(analysis) }
             }
             .task(id: LoadKey(start: row.startTs, end: row.endTs, fetch: store.lastFetch)) { await load() }

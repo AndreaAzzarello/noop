@@ -29,7 +29,8 @@ struct GlucoseRecoveryTrendCard: View {
 
     var body: some View {
         if DexcomPrefs.showsCard(enabled: enabled, linked: store.isLinked) {
-            Group {
+            // Not a Group: empty, it has no child to carry the `.task`, so nothing would load.
+            VStack(spacing: 0) {
                 if let trend { card(trend) }
             }
             .task(id: LoadKey(newestDay: repo.days.last?.day, days: repo.days.count, sessions: repo.sleeps.count,
