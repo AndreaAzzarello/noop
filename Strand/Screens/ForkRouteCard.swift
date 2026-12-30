@@ -24,6 +24,7 @@ struct ForkRouteCard: View {
     @AppStorage(UnitPrefs.distanceSystemKey) private var distanceSystemRaw = ""
 
     @State private var data: ForkRouteData?
+    @State private var loaded = false
     @State private var showExport = false
 
     private var unitSystem: UnitSystem {
@@ -31,12 +32,17 @@ struct ForkRouteCard: View {
     }
 
     var body: some View {
-        Group {
-            if let data { card(data) }
-        }
-        .task(id: row.startTs) {
-            let zoneSet = profile.hrZoneSet
-            data = await repo.forkRoute(for: row, zoneSet: zoneSet)
+        // A real container, not a Group: an empty Group has no child to carry the `.task`, so nothing loaded.
+        // It goes away once a load finds no route, so the screen keeps no double gap.
+        if data != nil || !loaded {
+            VStack(spacing: 0) {
+                if let data { card(data) }
+            }
+            .task(id: row.startTs) {
+                let zoneSet = profile.hrZoneSet
+                data = await repo.forkRoute(for: row, zoneSet: zoneSet)
+                loaded = true
+            }
         }
     }
 

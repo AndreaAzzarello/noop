@@ -534,6 +534,9 @@ workouts CSV has no track. That stays. A route leaves the device only through th
 Known leftover, left unchanged on purpose: the Apple Health write-back (`HealthKitBridge.swift`, route builder) still
 writes `altitude: 0` for every point, although the stored points now carry the trusted altitude.
 
+The card loads from a real container: on a `Group` with no child its `.task` never ran and no map appeared
+(`ForkEmptyGroupTaskTests`). No upstream touch: fork-only files.
+
 | File | Total | Reason |
 |---|---|---|
 | `Strand/App/GpsWorkoutRecorder.swift` | +9/-2 | `altitudeM` on `RawFix` and `WorkoutRoutePoint`, filled from the CoreLocation fix |
