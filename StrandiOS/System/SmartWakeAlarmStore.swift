@@ -41,11 +41,17 @@ final class SmartWakeAlarmStore: ObservableObject {
 
     /// The stored list, or the one made from the current single schedule on first use. Writes nothing when it exists.
     static func currentBook(for behavior: BehaviorStore, defaults: UserDefaults = .standard) -> SmartWakeAlarmBook {
-        SmartWakeAlarmBookMigrator.loadOrMigrate(upstream: {
+        let upstream = { () -> SmartWakeAlarmBookMigrator.Upstream in
             .init(minutes: behavior.smartAlarmMinutes, weekdays: behavior.smartAlarmWeekdays,
                   overrides: WindDownNudge.perDayWakeOverrides, windowMinutes: behavior.smartWakeWindowMinutes,
-                  insistent: defaults.bool(forKey: SmartWakeStrapAlarm.insistentKey))
-        }, defaults: defaults).book
+                  insistent: defaults.bool(forKey: SmartWakeStrapAlarm.insistentKey),
+                  isEnabled: behavior.smartWakeEnabled || behavior.smartAlarmEnabled)
+        }
+        if SmartWakeScheduleOwner.listActive {
+            SmartWakeAlarmBookMigrator.importClassic(smartWakeEnabled: behavior.smartWakeEnabled, upstream: upstream,
+                                                     defaults: defaults)
+        }
+        return SmartWakeAlarmBookMigrator.loadOrMigrate(upstream: upstream, defaults: defaults).book
     }
 
     /// Connects the store to the settings and the model; loads (and, the first time, migrates) the list.

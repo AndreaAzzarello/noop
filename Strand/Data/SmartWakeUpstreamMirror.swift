@@ -133,6 +133,15 @@ enum SmartWakeUpstreamMirror {
 
 /// Which alarm owns the strap's firmware alarm.
 enum SmartWakeScheduleOwner {
+    /// True where the alarm list is the source of every alarm, with Smart Wake on or off: iOS 26 or later (AlarmKit).
+    /// Elsewhere the single WHOOP alarm settings stay in charge. Smart Wake itself only adds the early wake.
+    static var listActive: Bool {
+        #if os(iOS) && canImport(AlarmKit)
+        if #available(iOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+
     /// Whether `applySmartAlarm()` may arm the strap. False only in one case: Smart Wake is on, the list exists and has
     /// no active alarm, so there is no wake time to arm for. Everything else (Smart Wake off, no list yet, at least one
     /// active alarm) leaves the existing behavior exactly as it was.

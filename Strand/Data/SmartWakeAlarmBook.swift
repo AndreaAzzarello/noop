@@ -260,10 +260,10 @@ enum SmartWakeAlarmMigration {
     /// An empty weekday set (upstream: every day) becomes 1...7. Overrides of days the alarm does not repeat on are
     /// not part of the alarm (they stay in the upstream store, where the evening reminder reads them).
     static func make(minutes: Int, weekdays: Set<Int>, overrides: [Int: Int], windowMinutes: Int, insistent: Bool,
-                     id: UUID = UUID(), now: Date = Date()) -> SmartWakeAlarmBook {
+                     isEnabled: Bool = true, id: UUID = UUID(), now: Date = Date()) -> SmartWakeAlarmBook {
         let valid = Set(weekdays.filter { (1...7).contains($0) })
         let days = (weekdays.isEmpty || valid.isEmpty) ? Set(1...7) : valid
-        let alarm = SmartWakeAlarm(id: id, label: "", isEnabled: true, wakeMinutes: minutes, dayOverrides: overrides,
+        let alarm = SmartWakeAlarm(id: id, label: "", isEnabled: isEnabled, wakeMinutes: minutes, dayOverrides: overrides,
                                    weekdays: days, windowMinutes: windowMinutes, insistent: insistent, createdAt: now)
         return SmartWakeAlarmBook(alarms: [alarm])
     }
@@ -358,6 +358,40 @@ enum SmartWakeAlarmBookMigrator {
         var overrides: [Int: Int]
         var windowMinutes: Int
         var insistent: Bool
+        /// Whether that single schedule rings today: a first alarm made from a switched-off one stays off.
+        var isEnabled = true
+    }
+
+    static let importedKey = "smartWake.listAlwaysOn.v1"
+
+    /// fork: once, when the list takes over with Smart Wake off too. Until now that user saw the single schedule, so it
+    /// wins: a stored list that disagrees with it is kept switched off, and nothing rings that did not ring before.
+    /// With Smart Wake on the list already was the truth and is left alone. Call before `loadOrMigrate`.
+    static func importClassic(smartWakeEnabled: Bool, upstream: () -> Upstream, defaults: UserDefaults = .standard,
+                              id: UUID = UUID(), now: Date = Date()) {
+        guard !defaults.bool(forKey: importedKey) else { return }
+        defaults.set(true, forKey: importedKey)
+        guard !smartWakeEnabled, case var .book(book) = SmartWakeAlarmBookStorage.load(defaults: defaults) else { return }
+        let source = upstream()
+        let classic = SmartWakeUpstreamSettings(minutes: source.minutes, weekdays: source.weekdays, overrides: source.overrides)
+        let agrees = book.hasActiveAlarm && SmartWakeUpstreamMirror.target(
+            current: classic, effectiveMinutes: book.effectiveDays().mapValues(\.minutes)) == classic
+        if agrees && source.isEnabled { return }
+        for index in book.alarms.indices { book.alarms[index].isEnabled = false }
+        if !agrees {
+            let alarm = SmartWakeAlarmMigration.make(
+                minutes: source.minutes, weekdays: source.weekdays, overrides: source.overrides,
+                windowMinutes: source.windowMinutes, insistent: source.insistent, isEnabled: source.isEnabled,
+                id: id, now: now).alarms[0]
+            if let same = book.alarms.firstIndex(where: {
+                $0.wakeMinutes == alarm.wakeMinutes && $0.weekdays == alarm.weekdays && $0.dayOverrides == alarm.dayOverrides
+            }) {
+                book.alarms[same].isEnabled = source.isEnabled
+            } else {
+                book.alarms.append(alarm)   // past `maxAlarms` if need be: no time is lost
+            }
+        }
+        SmartWakeAlarmBookStorage.save(book, defaults: defaults)
     }
 
     /// The list to use, and whether this call created it. A list that already exists is returned without a single
@@ -372,7 +406,7 @@ enum SmartWakeAlarmBookMigrator {
         let source = upstream()
         let book = SmartWakeAlarmMigration.make(minutes: source.minutes, weekdays: source.weekdays, overrides: source.overrides,
                                                 windowMinutes: source.windowMinutes, insistent: source.insistent,
-                                                id: id, now: now)
+                                                isEnabled: source.isEnabled, id: id, now: now)
         if SmartWakeAlarmBookStorage.loadSnapshot(defaults: defaults) == nil {
             SmartWakeAlarmBookStorage.saveSnapshot(
                 SmartWakeAlarmMigration.UpstreamSnapshot(minutes: source.minutes, weekdays: source.weekdays, overrides: source.overrides),
