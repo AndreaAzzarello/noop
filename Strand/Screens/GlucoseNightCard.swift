@@ -136,9 +136,7 @@ struct GlucoseNightCard: View {
             }
             .buttonStyle(TapOnlyPressStyle.plain)
             .accessibilityLabel(Text(verbatim: a.stats.map { Self.spokenSummary(a, $0, unit: unit) } ?? Self.spokenInsufficient(a)))
-            .accessibilityHint(Text(verbatim: expanded
-                ? String(localized: "Hide the night chart", table: "Fork", comment: "VoiceOver hint: the arrow on the compact glucose line, chart open.")
-                : String(localized: "Show the night chart", table: "Fork", comment: "VoiceOver hint: the arrow on the compact glucose line, chart closed.")))
+            .accessibilityHint(Text(verbatim: chartHint))
             if expanded {
                 chart(a)
                 informationalNote
@@ -147,6 +145,13 @@ struct GlucoseNightCard: View {
             compactText(a)
                 .accessibilityLabel(Text(verbatim: Self.spokenInsufficient(a)))
         }
+    }
+
+    // Out of the modifier, so the i18n audit does not read the comments as screen text.
+    private var chartHint: String {
+        expanded
+            ? String(localized: "Hide the night chart", table: "Fork", comment: "VoiceOver hint: the arrow on the compact glucose line, chart open.")
+            : String(localized: "Show the night chart", table: "Fork", comment: "VoiceOver hint: the arrow on the compact glucose line, chart closed.")
     }
 
     private func compactText(_ a: GlucoseContextModel.NightAnalysis) -> some View {
