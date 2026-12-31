@@ -889,3 +889,12 @@ Upstream hooks are marked `// fork`; strings live in `Fork.xcstrings`; tests in 
 | 1 | `Strand/Data/Units.swift`, `Strand/Screens/SettingsView.swift` | trend chart options and their VoiceOver label read from `Fork` (stored values unchanged) |
 | 2 | `Strand/Screens/SettingsView.swift` | the three backup buttons stack when they don't fit side by side, and wrap instead of truncating |
 | 3 | `Strand/Screens/SettingsView.swift` | the raw sensor export button wraps instead of truncating |
+
+## Glucose chart cursor
+
+Holding a glucose chart and dragging reads one real reading (`GlucoseChart`, fork-only). The hold is a UIKit
+long press: a SwiftUI long-press-then-drag stopped the page scrolling from the chart.
+
+| Upstream file | Reason |
+|---|---|
+| `Strand/Liquid/LiquidTodayView.swift` | +1: the day swipe is ignored while a chart is being read (its gesture is simultaneous). The classic `TodayView` needed no change |

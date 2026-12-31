@@ -75,6 +75,58 @@ final class DexcomGlucoseChartModelTests: XCTestCase {
         XCTAssertFalse(label.contains(GlucoseChartModel.spokenUnit(.mgdl)), "no unit after Low")
     }
 
+    /// Three readings, a 30 minute hole, two readings, a hole, one lone reading.
+    private var scrubPoints: [GlucosePlotPoint] {
+        GlucoseChartModel.points([reading(80, 39), reading(75, 100), reading(70, 110),
+                                  reading(40, 120), reading(35, 401),
+                                  reading(15, 140)], hours: 3, now: now)
+    }
+
+    private func scrubbed(_ minutesAgo: Double, tolerance: TimeInterval = 150) -> Int? {
+        GlucoseChartModel.reading(at: now.addingTimeInterval(-minutesAgo * 60), in: scrubPoints, tolerance: tolerance)?.mgdl
+    }
+
+    func testScrubTakesTheNearestRealReading() {
+        XCTAssertEqual(scrubbed(72.6), 100)
+        XCTAssertEqual(scrubbed(72.4), 110)
+        XCTAssertEqual(scrubbed(75), 100)
+    }
+
+    func testScrubInAGapShowsNothing() {
+        XCTAssertNil(scrubbed(55))
+        XCTAssertEqual(scrubbed(67.5), 110, "2.5 min past the last reading of the run")
+        XCTAssertNil(scrubbed(67.4))
+        XCTAssertEqual(scrubbed(42.5), 120)
+        XCTAssertNil(scrubbed(42.6))
+    }
+
+    func testScrubReachesALoneReadingAndStopsAtAThirdOfTheGap() {
+        XCTAssertEqual(scrubbed(17), 140)
+        XCTAssertEqual(scrubbed(21, tolerance: 3600), 140, "gap of 20 min: up to 6 min 40 s")
+        XCTAssertNil(scrubbed(25, tolerance: 3600), "the middle of a gap stays empty")
+    }
+
+    func testScrubPastTheEndsAndLowHigh() {
+        XCTAssertEqual(scrubbed(87), 39, "Low stays the reading itself")
+        XCTAssertNil(scrubbed(90))
+        XCTAssertEqual(scrubbed(35), 401)
+        XCTAssertEqual(scrubbed(8), 140)
+        XCTAssertNil(scrubbed(7))
+        XCTAssertNil(GlucoseChartModel.reading(at: now, in: [], tolerance: 150))
+    }
+
+    func testDaySwipeStaysOutWhileAndJustAfterScrubbing() {
+        var latch = GlucoseChartModel.ScrubLatch()
+        XCTAssertFalse(latch.blocksSwipe(now: now))
+        latch.set(false, now: now)
+        XCTAssertFalse(latch.blocksSwipe(now: now), "a chart going away without a touch blocks nothing")
+        latch.set(true, now: now)
+        XCTAssertTrue(latch.blocksSwipe(now: now.addingTimeInterval(60)))
+        latch.set(false, now: now.addingTimeInterval(60))
+        XCTAssertTrue(latch.blocksSwipe(now: now.addingTimeInterval(60.1)))
+        XCTAssertFalse(latch.blocksSwipe(now: now.addingTimeInterval(60.4)))
+    }
+
     func testAgeNeverReadsAsFuture() {
         let future = now.addingTimeInterval(40)
         XCTAssertEqual(GlucoseChartModel.age(of: future, now: now, style: .full, locale: en),
