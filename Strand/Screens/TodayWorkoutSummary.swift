@@ -52,13 +52,26 @@ enum TodayWorkoutSummary {
         return derived
     }
 
+    /// fork: whole minutes per zone that add up to the whole minutes of their sum, counted as `durationLabel` counts
+    /// elapsed time, so a total and its parts cannot disagree. The minutes the floors leave over go to the largest
+    /// remainders (a tie to the higher zone). Negative and non-finite entries count as zero.
+    static func wholeMinutes(_ minutes: [Double]) -> [Int] {
+        let clean = minutes.map { $0.isFinite && $0 > 0 ? $0 : 0 }
+        let total = Int((clean.reduce(0, +) * 60).rounded()) / 60
+        var whole = clean.map { Int($0) }
+        let order = clean.indices.sorted {
+            let a = clean[$0] - Double(whole[$0]), b = clean[$1] - Double(whole[$1])
+            return a != b ? a > b : $0 > $1
+        }
+        for i in order.prefix(max(0, total - whole.reduce(0, +))) { whole[i] += 1 }
+        return whole
+    }
+
     /// The zones worth naming: Z1...Z5 with at least one whole minute, the `maxHighlights` busiest
     /// (a tie goes to the higher zone), listed in zone order.
     static func highlights(_ minutes: [Double]) -> [ZoneHighlight] {
-        let all = minutes.prefix(5).enumerated().compactMap { index, value -> ZoneHighlight? in
-            guard value.isFinite else { return nil }
-            let whole = Int(value.rounded())
-            return whole >= 1 ? ZoneHighlight(zone: index + 1, minutes: whole) : nil
+        let all = wholeMinutes(Array(minutes.prefix(5))).enumerated().compactMap { index, whole -> ZoneHighlight? in
+            whole >= 1 ? ZoneHighlight(zone: index + 1, minutes: whole) : nil
         }
         let busiest = all.sorted { $0.minutes != $1.minutes ? $0.minutes > $1.minutes : $0.zone > $1.zone }
         return Array(busiest.prefix(maxHighlights)).sorted { $0.zone < $1.zone }

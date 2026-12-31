@@ -898,3 +898,9 @@ long press: a SwiftUI long-press-then-drag stopped the page scrolling from the c
 | Upstream file | Reason |
 |---|---|
 | `Strand/Liquid/LiquidTodayView.swift` | +1: the day swipe is ignored while a chart is being read (its gesture is simultaneous). The classic `TodayView` needed no change |
+
+## Heart-rate zone totals
+
+| Upstream file | Reason |
+|---|---|
+| `Strand/Screens/WorkoutDetailView.swift` | the "in zone" header and the per-zone minutes come from `TodayWorkoutSummary.wholeMinutes`, so they add up ("4m in zone" over a "3m" Z1) |

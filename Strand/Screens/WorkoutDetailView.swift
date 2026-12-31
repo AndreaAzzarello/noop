@@ -521,11 +521,12 @@ struct WorkoutDetailView: View {
     @ViewBuilder private var zonesCard: some View {
         if let z = zoneMinutes, z.reduce(0, +) > 0 {
             let total = z.reduce(0, +)
+            let whole = TodayWorkoutSummary.wholeMinutes(z) // fork: the header is the sum of the zones
             let busiest = z.indices.max(by: { z[$0] < z[$1] }) ?? 0
             VStack(alignment: .leading, spacing: NoopMetrics.gap) {
                 SectionHeader("HR Zones",
                               overline: zonesFromImport ? "Whoop import" : "From strap HR",
-                              trailing: String(localized: "\(Int(total.rounded()))m in zone"))
+                              trailing: String(localized: "\(whole.reduce(0, +))m in zone")) // fork
                 NoopCard(tint: StrandPalette.effortColor) {
                     VStack(alignment: .leading, spacing: 12) {
                         GeometryReader { geo in
@@ -550,7 +551,7 @@ struct WorkoutDetailView: View {
                         Divider().overlay(StrandPalette.hairline)
                         HStack(spacing: 0) {
                             ForEach(0..<5, id: \.self) { i in
-                                zoneStat(i + 1, minutes: z[i], total: total)
+                                zoneStat(i + 1, minutes: z[i], whole: whole[i], total: total) // fork
                             }
                         }
                         Text(zonesFromImport
@@ -564,7 +565,7 @@ struct WorkoutDetailView: View {
         }
     }
 
-    private func zoneStat(_ zone: Int, minutes: Double, total: Double) -> some View {
+    private func zoneStat(_ zone: Int, minutes: Double, whole: Int, total: Double) -> some View { // fork: whole
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -575,7 +576,8 @@ struct WorkoutDetailView: View {
             Text("\(Int((minutes / max(total, 0.001) * 100).rounded()))%")
                 .font(StrandFont.number(15))
                 .foregroundStyle(StrandPalette.textPrimary)
-            Text(durationLabel(minutes * 60))
+            // fork: the shared whole minutes; "0m" for some time, the dash only for none at all.
+            Text(minutes > 0 && whole == 0 ? String(localized: "\(0)m") : durationLabel(Double(whole) * 60))
                 .font(StrandFont.footnote)
                 .foregroundStyle(StrandPalette.textTertiary)
         }

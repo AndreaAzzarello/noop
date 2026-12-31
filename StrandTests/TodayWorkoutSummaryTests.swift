@@ -163,6 +163,18 @@ final class TodayWorkoutSummaryTests: XCTestCase {
                        [.init(zone: 3, minutes: 8)])
     }
 
+    func testWholeMinutesTotalMatchesTheZones() {
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([3.6, 0, 0, 0, 0]), [3, 0, 0, 0, 0], "3m in the header and in Z1")
+        // 10.5 + 10.5 + 0.9 = 21.9: 21 whole minutes, the one left over to the largest remainder.
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([10.5, 10.5, 0.9, 0, 0]), [10, 10, 1, 0, 0])
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([0.5, 0.5, 0, 0, 0]), [0, 1, 0, 0, 0], "a tie goes to the higher zone")
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([0, 0, 0, 0, 0]), [0, 0, 0, 0, 0])
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([.nan, .infinity, -2, 8, 0]), [0, 0, 0, 8, 0])
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([45.4, 30.4, 0.4, 0, 0]).reduce(0, +), 76)
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([29.9999999, 0, 0, 0, 0]), [30, 0, 0, 0, 0])
+        XCTAssertEqual(TodayWorkoutSummary.wholeMinutes([40.0 / 60, 12, 0, 0, 0]), [0, 12, 0, 0, 0], "40 s stays under a minute")
+    }
+
     // MARK: sentence (names injected so the test does not depend on the simulator language)
 
     private let h = [TodayWorkoutSummary.ZoneHighlight(zone: 3, minutes: 15),
