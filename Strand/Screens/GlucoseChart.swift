@@ -45,6 +45,15 @@ struct GlucoseChart: View {
     /// the plot area, and capped at the full chart height.
     @ScaledMetric(relativeTo: .caption) private var scaledHeight: CGFloat = NoopMetrics.compactChartHeight
 
+    /// Where the held finger is, in the chart's coordinates; nil while nothing is being read.
+    @State private var scrubX: CGFloat?
+
+    private func scrub(to x: CGFloat?) {
+        GlucoseChartModel.scrubLatch.set(x != nil, now: Date())
+        if scrubX == nil && x != nil { StrandHaptic.selection.play() }
+        scrubX = x
+    }
+
     var body: some View {
         let start = window.lowerBound
         let now = window.upperBound
@@ -91,9 +100,49 @@ struct GlucoseChart: View {
                 }
             }
         }
+        .chartOverlay { proxy in scrubOverlay(proxy) }
+        .onDisappear { scrub(to: nil) }
         .frame(height: min(scaledHeight, NoopMetrics.chartHeight))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: customLabel ?? GlucoseChartModel.chartAccessibilityLabel(points, hours: hours ?? 0, targets: targets, unit: unit)))
+    }
+
+    /// The crosshair and readout, drawn over the chart so nothing moves when they appear.
+    private func scrubOverlay(_ proxy: ChartProxy) -> some View {
+        GeometryReader { geo in
+            let plot = proxy.plotRectCompat(in: geo)
+            ZStack(alignment: .topLeading) {
+                // Clamped to the plot: the axis labels sit to its right.
+                if let finger = scrubX.map({ min(max($0, plot.minX), plot.maxX) }),
+                   let date: Date = proxy.value(atX: finger - plot.minX) {
+                    readout(at: date, finger: finger, proxy: proxy, plot: plot, container: geo.size)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .overlay(HoldToScrub(onChange: scrub(to:)))
+        }
+    }
+
+    @ViewBuilder
+    private func readout(at date: Date, finger: CGFloat, proxy: ChartProxy, plot: CGRect, container: CGSize) -> some View {
+        // A few points of the screen, so a lone reading stays selectable on a wide window.
+        let seconds = window.upperBound.timeIntervalSince(window.lowerBound)
+        let tolerance = max(150, seconds * 8 / Double(max(plot.width, 1)))
+        if let p = GlucoseChartModel.reading(at: date, in: points, tolerance: tolerance),
+           let px = proxy.position(forX: p.date), let py = proxy.position(forY: p.mgdl) {
+            let anchor = CGPoint(x: px + plot.minX, y: py + plot.minY)
+            let value = GlucoseChartModel.displayValue(p.mgdl, unit: unit)
+            CrosshairRule(x: anchor.x, height: container.height)
+            HighlightDot(color: color(for: p.mgdl)).position(anchor)
+            PositionedTooltip(anchor: anchor, container: container, tooltip: ChartTooltip(
+                value: GlucoseChartModel.isNumeric(p.mgdl) ? "\(value) \(unit.symbol)" : value,
+                label: p.date.formatted(date: .omitted, time: .shortened), accent: color(for: p.mgdl)))
+        } else {
+            CrosshairRule(x: finger, height: container.height)
+            PositionedTooltip(anchor: CGPoint(x: finger, y: plot.midY), container: container, tooltip: ChartTooltip(
+                value: String(localized: "No data", table: "Fork"),
+                label: date.formatted(date: .omitted, time: .shortened)))
+        }
     }
 
     private func color(for mgdl: Int) -> Color {
@@ -101,5 +150,35 @@ struct GlucoseChart: View {
         if mgdl > targets.upperBound { return StrandPalette.statusWarning }
         return StrandPalette.textPrimary
     }
+}
+
+/// Hold, then drag, read through UIKit: a SwiftUI long-press-then-drag claims the touch and stops the page scrolling.
+/// A finger that moves before the hold lands fails this recognizer and scrolls.
+private struct HoldToScrub: UIViewRepresentable {
+    let onChange: (CGFloat?) -> Void
+
+    final class Coordinator: NSObject {
+        var onChange: (CGFloat?) -> Void = { _ in }
+
+        @objc func held(_ g: UILongPressGestureRecognizer) {
+            switch g.state {
+            case .began, .changed: onChange(g.location(in: g.view).x)
+            default: onChange(nil)
+            }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        let hold = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.held(_:)))
+        hold.minimumPressDuration = 0.25
+        hold.allowableMovement = 8
+        view.addGestureRecognizer(hold)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) { context.coordinator.onChange = onChange }
 }
 #endif

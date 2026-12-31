@@ -37,6 +37,40 @@ enum GlucoseChartModel {
         }
     }
 
+    /// The real reading under a finger at `date`, oldest-first `points` as `points(_:in:)` returns them: never an
+    /// interpolated value. Between two readings of one segment, the nearer. Inside a gap only a reading within
+    /// `tolerance` (at most a third of the gap, so its middle stays empty). Past either end, that end within a gap.
+    static func reading(at date: Date, in points: [GlucosePlotPoint], tolerance: TimeInterval) -> GlucosePlotPoint? {
+        func distance(_ p: GlucosePlotPoint) -> TimeInterval { abs(p.date.timeIntervalSince(date)) }
+        guard let after = points.firstIndex(where: { $0.date >= date }) else {
+            return points.last.flatMap { distance($0) <= TimeInterval(gapSeconds) ? $0 : nil }
+        }
+        let b = points[after]
+        guard after > 0 else { return distance(b) <= TimeInterval(gapSeconds) ? b : nil }
+        let a = points[after - 1]
+        let nearest = distance(a) <= distance(b) ? a : b
+        if a.segment == b.segment { return nearest }
+        return distance(nearest) <= min(tolerance, b.date.timeIntervalSince(a.date) / 3) ? nearest : nil
+    }
+
+    /// Whether a finger is reading a glucose chart, or just stopped: Today's day swipe stays out of the way.
+    /// `endedAt` because the swipe decides on the same finger-up that ends the reading, in no promised order.
+    struct ScrubLatch {
+        private(set) var active = false
+        private(set) var endedAt: Date?
+
+        mutating func set(_ on: Bool, now: Date) {
+            if active && !on { endedAt = now }
+            active = on
+        }
+
+        func blocksSwipe(now: Date) -> Bool {
+            active || endedAt.map { now.timeIntervalSince($0) < 0.3 } ?? false
+        }
+    }
+
+    @MainActor static var scrubLatch = ScrubLatch()
+
     /// The y range in mg/dL: the target band and the data with some air, on a 20 mg/dL grid, inside 40...400.
     static func yDomain(_ points: [GlucosePlotPoint], targets: ClosedRange<Int>) -> ClosedRange<Int> {
         let lo = min(points.map(\.mgdl).min() ?? targets.lowerBound, targets.lowerBound) - 20

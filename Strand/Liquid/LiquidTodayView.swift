@@ -298,6 +298,7 @@ struct LiquidTodayView: View {
         DragGesture(minimumDistance: 24, coordinateSpace: .named(Self.daySwipeSpace))
             .onEnded { value in
                 guard !heartRateCardFrame.rect.contains(value.startLocation) else { return }
+                guard !GlucoseChartModel.scrubLatch.blocksSwipe(now: Date()) else { return } // fork: reading a glucose chart
                 let dx = value.translation.width, dy = value.translation.height
                 guard abs(dx) > abs(dy) * 1.5, abs(dx) > 50 else { return }
                 let delta = TodayView.daySwipeDelta(dx: dx)

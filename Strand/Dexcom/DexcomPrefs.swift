@@ -34,7 +34,7 @@ enum DexcomPrefs {
     /// Set when Share refused the account (wrong credentials or locked). Survives a relaunch, so no automatic
     /// attempt is made again until the user acts in Settings.
     static let authBlockedKey = "dexcom.authBlocked"
-    /// Whether the "Glucose last night" card follows the glucose card on Today. Only matters while the glucose card is
+    /// Whether the Night card on Today carries the "Glucose last night" section. Only matters while the glucose card is
     /// shown. Like every Dexcom key it stays out of the `.noopbak` whitelist.
     static let nightCardKey = "dexcom.nightCard"
 
