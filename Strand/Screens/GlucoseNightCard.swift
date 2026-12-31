@@ -135,7 +135,7 @@ struct GlucoseNightCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(TapOnlyPressStyle.plain)
-            .accessibilityLabel(Text(verbatim: a.stats.map { Self.spokenSummary(a, $0, unit: unit) } ?? Self.spokenInsufficient(a)))
+            .accessibilityLabel(Text(verbatim: compactSpoken(a)))
             .accessibilityHint(Text(verbatim: chartHint))
             if expanded {
                 chart(a)
@@ -143,8 +143,14 @@ struct GlucoseNightCard: View {
             }
         } else {
             compactText(a)
-                .accessibilityLabel(Text(verbatim: Self.spokenInsufficient(a)))
+                .accessibilityLabel(Text(verbatim: compactSpoken(a)))
         }
+    }
+
+    /// The compact line has no header of its own, so it names the glucose before the figures.
+    private func compactSpoken(_ a: GlucoseContextModel.NightAnalysis) -> String {
+        let spoken = a.stats.map { Self.spokenSummary(a, $0, unit: unit) } ?? Self.spokenInsufficient(a)
+        return String(localized: "Glucose last night", table: "Fork") + ". " + spoken
     }
 
     // Out of the modifier, so the i18n audit does not read the comments as screen text.

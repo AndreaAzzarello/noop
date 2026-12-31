@@ -429,7 +429,9 @@ struct NightSummaryCard: View {
         if showsGlucose {
             NoopCard(tint: StrandPalette.restColor) {
                 VStack(alignment: .leading, spacing: 0) {
-                    TodayFeatureStackView.sleepLink { compactRow(s) }
+                    TodayFeatureStackView.sleepLink {
+                        compactRow(s).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                     #if os(iOS)
                     GlucoseNightCard(style: .compact)
                     #endif
