@@ -11,6 +11,9 @@ struct NightSummaryCard: View {
     #if os(iOS) && canImport(AlarmKit)
     @ObservedObject private var alarmStore = SmartWakeAlarmStore.shared   // fork: reload when the alarm list changes
     #endif
+    #if os(iOS)
+    @StateObject private var glucoseKeys = DefaultsKeys([DexcomPrefs.enabledKey, DexcomPrefs.nightCardKey])
+    #endif
 
     typealias Style = TodayFeatureStack.NightStyle
 
@@ -135,26 +138,72 @@ struct NightSummaryCard: View {
 
     // MARK: Full
 
+    /// fork: whether the card carries last night's glucose. The Keychain-backed store is read only with the toggle on.
+    private var showsGlucose: Bool {
+        #if os(iOS)
+        return glucoseKeys.bool(DexcomPrefs.nightCardKey, default: true)
+            && DexcomPrefs.showsCard(enabled: glucoseKeys.bool(DexcomPrefs.enabledKey, default: false),
+                                     linked: DexcomGlucoseStore.shared.isLinked)
+        #else
+        return false
+        #endif
+    }
+
+    @ViewBuilder
     private func fullCard(_ s: NightSummary) -> some View {
-        NoopCard(tint: StrandPalette.restColor) {
-            VStack(alignment: .leading, spacing: NoopMetrics.space3) {
-                Text("Last night", tableName: "Fork")
-                    .font(StrandFont.overline).tracking(1.6)
-                    .foregroundStyle(StrandPalette.textTertiary)
-                if let minutes = s.sleepMinutes {
-                    sleepBlock(s, minutes: minutes)
-                } else {
-                    Text("No sleep recorded last night", tableName: "Fork")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(StrandPalette.textTertiary)
-                }
-                if s.nextAlarm != nil || s.bedtime != nil || !s.hasSleep {
-                    if s.hasSleep { Divider().overlay(StrandPalette.hairline) }
-                    alarmBlock(s)
+        let showsAlarm = s.nextAlarm != nil || s.bedtime != nil || !s.hasSleep
+        if showsGlucose {
+            // fork: the sleep and alarm parts open Sleep, the glucose between them does not. The stack has no spacing
+            // of its own, so a glucose section with nothing to show leaves no gap.
+            NoopCard(tint: StrandPalette.restColor) {
+                VStack(alignment: .leading, spacing: 0) {
+                    TodayFeatureStackView.sleepLink { nightPart(s).frame(maxWidth: .infinity, alignment: .leading) }
+                    #if os(iOS)
+                    GlucoseNightCard(style: .full, trailingDivider: showsAlarm && !s.hasSleep)
+                    #endif
+                    if showsAlarm {
+                        TodayFeatureStackView.sleepLink {
+                            alarmPart(s)
+                                .padding(.top, NoopMetrics.space3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
                 }
             }
+            .accessibilityElement(children: .contain)
+        } else {
+            TodayFeatureStackView.sleepLink {
+                NoopCard(tint: StrandPalette.restColor) {
+                    VStack(alignment: .leading, spacing: NoopMetrics.space3) {
+                        nightPart(s)
+                        if showsAlarm { alarmPart(s) }
+                    }
+                }
+                .accessibilityElement(children: .contain)
+            }
         }
-        .accessibilityElement(children: .contain)
+    }
+
+    private func nightPart(_ s: NightSummary) -> some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space3) {
+            Text("Last night", tableName: "Fork")
+                .font(StrandFont.overline).tracking(1.6)
+                .foregroundStyle(StrandPalette.textTertiary)
+            if let minutes = s.sleepMinutes {
+                sleepBlock(s, minutes: minutes)
+            } else {
+                Text("No sleep recorded last night", tableName: "Fork")
+                    .font(StrandFont.subhead)
+                    .foregroundStyle(StrandPalette.textTertiary)
+            }
+        }
+    }
+
+    private func alarmPart(_ s: NightSummary) -> some View {
+        VStack(alignment: .leading, spacing: NoopMetrics.space3) {
+            if s.hasSleep { Divider().overlay(StrandPalette.hairline) }
+            alarmBlock(s)
+        }
     }
 
     private func sleepBlock(_ s: NightSummary, minutes: Int) -> some View {
@@ -375,19 +424,35 @@ struct NightSummaryCard: View {
 
     // MARK: Compact (afternoon and evening)
 
+    @ViewBuilder
     private func compactCard(_ s: NightSummary) -> some View {
-        NoopCard(tint: StrandPalette.restColor) {
-            HStack(spacing: NoopMetrics.space2) {
-                Image(systemName: "moon.stars")
-                    .foregroundStyle(StrandPalette.restColor)
-                    .accessibilityHidden(true)
-                Text(verbatim: compactLine(s))
-                    .font(StrandFont.footnote)
-                    .foregroundStyle(StrandPalette.textSecondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
+        if showsGlucose {
+            NoopCard(tint: StrandPalette.restColor) {
+                VStack(alignment: .leading, spacing: 0) {
+                    TodayFeatureStackView.sleepLink { compactRow(s) }
+                    #if os(iOS)
+                    GlucoseNightCard(style: .compact)
+                    #endif
+                }
             }
+        } else {
+            TodayFeatureStackView.sleepLink {
+                NoopCard(tint: StrandPalette.restColor) { compactRow(s) }
+            }
+        }
+    }
+
+    private func compactRow(_ s: NightSummary) -> some View {
+        HStack(spacing: NoopMetrics.space2) {
+            Image(systemName: "moon.stars")
+                .foregroundStyle(StrandPalette.restColor)
+                .accessibilityHidden(true)
+            Text(verbatim: compactLine(s))
+                .font(StrandFont.footnote)
+                .foregroundStyle(StrandPalette.textSecondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            Spacer(minLength: 0)
         }
     }
 

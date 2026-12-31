@@ -5290,18 +5290,23 @@
         }
       }
     },
-    "A card under the glucose card with last night's time in range, lowest and highest reading and variability." : {
-      "comment" : "Dexcom settings: what the last-night card shows.",
+    "Last night's time in range, lowest and highest reading and variability, inside the night card." : {
+      "comment" : "Dexcom settings: what the Night card shows about glucose.",
       "extractionState" : "manual",
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una scheda sotto quella della glicemia con tempo nell'intervallo, lettura minima e massima e variabilità di stanotte."
+            "value" : "Tempo nell'intervallo, lettura minima e massima e variabilità di stanotte, dentro la scheda della notte."
           }
         }
       }
     },
+    "Glucose: not enough data" : { "comment" : "Compact Night card: last night's glucose has too few readings.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Glicemia: dati insufficienti" } } } },
+    "Glucose %lld%% · %@" : { "comment" : "Compact Night card: last night's glucose. Share in range, then lowest and highest value with unit.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Glicemia %1$lld%% · %2$@" } } } },
+    "data %lld%%" : { "comment" : "Compact Night card: share of expected glucose readings present, shown when low.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "dati %lld%%" } } } },
+    "Show the night chart" : { "comment" : "VoiceOver hint: the arrow on the compact glucose line, chart closed.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Mostra il grafico della notte" } } } },
+    "Hide the night chart" : { "comment" : "VoiceOver hint: the arrow on the compact glucose line, chart open.", "extractionState" : "manual", "localizations" : { "it" : { "stringUnit" : { "state" : "translated", "value" : "Nascondi il grafico della notte" } } } },
     "Glucose variability and Charge" : {
       "comment" : "Trends: title of the card relating nightly glucose variability to next-day Charge.",
       "extractionState" : "manual",

@@ -187,7 +187,7 @@ struct DexcomSettingsView: View {
                 .toggleStyle(.switch)
                 .tint(StrandPalette.accent)
                 .disabled(!enabled)
-                caption("A card under the glucose card with last night's time in range, lowest and highest reading and variability.")
+                caption("Last night's time in range, lowest and highest reading and variability, inside the night card.")
 
                 Picker(selection: $unitRaw) {
                     ForEach(GlucoseUnit.allCases, id: \.self) { u in
