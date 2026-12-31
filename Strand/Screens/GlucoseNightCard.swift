@@ -82,7 +82,9 @@ struct GlucoseNightCard: View {
 
     /// The margins and lines live here, inside the loaded content: with nothing to show the Night card keeps its size.
     private func section(_ a: GlucoseContextModel.NightAnalysis) -> some View {
-        VStack(alignment: .leading, spacing: NoopMetrics.space3) {
+        // The compact card is one line: it sits closer to its divider.
+        let gap = style == .compact ? NoopMetrics.space1 : NoopMetrics.space3
+        return VStack(alignment: .leading, spacing: gap) {
             Divider().overlay(StrandPalette.hairline)
             switch style {
             case .full: fullContent(a)
@@ -90,7 +92,7 @@ struct GlucoseNightCard: View {
             }
             if trailingDivider { Divider().overlay(StrandPalette.hairline) }
         }
-        .padding(.top, NoopMetrics.space3)
+        .padding(.top, gap)
         .accessibilityElement(children: .contain)
         .alert(String(localized: "What is variability?", table: "Fork"), isPresented: $showVariabilityInfo) {
             Button(String(localized: "Close", table: "Fork"), role: .cancel) {}
