@@ -151,7 +151,7 @@ struct GlucoseTodayCard: View {
 
     /// "at 14:05 · 3 min ago".
     static func timeLine(_ date: Date, now: Date) -> String {
-        let time = date.formatted(date: .omitted, time: .shortened)
+        let time = AppClock.hourMinute(date)
         let age = GlucoseChartModel.age(of: date, now: now, style: .abbreviated)
         return String(localized: "at \(time) · \(age)", table: "Fork", comment: "Glucose card: reading time, then how long ago. Example: at 14:05 · 3 min ago.")
     }

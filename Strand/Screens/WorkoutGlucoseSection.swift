@@ -130,7 +130,7 @@ struct WorkoutGlucoseSection: View {
 
     // MARK: Wording
 
-    private static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+    private static func time(_ date: Date) -> String { AppClock.hourMinute(date) }
 
     static func windowLine(_ a: GlucoseContextModel.WorkoutAnalysis) -> String {
         let base = String(localized: "\(time(a.window.lowerBound)) to \(time(a.window.upperBound)) · 1 h before the start, 2 h after the end",

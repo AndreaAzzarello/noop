@@ -136,12 +136,12 @@ struct GlucoseChart: View {
             HighlightDot(color: color(for: p.mgdl)).position(anchor)
             PositionedTooltip(anchor: anchor, container: container, tooltip: ChartTooltip(
                 value: GlucoseChartModel.isNumeric(p.mgdl) ? "\(value) \(unit.symbol)" : value,
-                label: p.date.formatted(date: .omitted, time: .shortened), accent: color(for: p.mgdl)))
+                label: AppClock.hourMinute(p.date), accent: color(for: p.mgdl)))
         } else {
             CrosshairRule(x: finger, height: container.height)
             PositionedTooltip(anchor: CGPoint(x: finger, y: plot.midY), container: container, tooltip: ChartTooltip(
                 value: String(localized: "No data", table: "Fork"),
-                label: date.formatted(date: .omitted, time: .shortened)))
+                label: AppClock.hourMinute(date)))
         }
     }
 

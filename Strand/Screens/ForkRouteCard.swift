@@ -212,15 +212,19 @@ struct ForkRouteMap: UIViewRepresentable {
             rect = rect.union(line.boundingMapRect)
         }
         guard let first = segments.first?.points.first, let last = segments.last?.points.last else { return }
-        let start = MKPointAnnotation()
+        // The northern point is labelled above, the other below, so the two can never cover each other.
+        // The map is neither rotated nor pitched, so north stays up.
+        let startAbove = first.lat >= last.lat
+        let start = RouteEnd(isStart: true, labelAbove: startAbove)
         start.coordinate = CLLocationCoordinate2D(latitude: first.lat, longitude: first.lon)
         start.title = String(localized: "Route start", table: "Fork")
-        let end = MKPointAnnotation()
+        let end = RouteEnd(isStart: false, labelAbove: !startAbove)
         end.coordinate = CLLocationCoordinate2D(latitude: last.lat, longitude: last.lon)
         end.title = String(localized: "Finish")
         map.addAnnotations([start, end])
         if !rect.isNull {
-            map.setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 24, left: 24, bottom: 24, right: 24),
+            // Room for the end labels, not only the line.
+            map.setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 48, left: 48, bottom: 48, right: 48),
                                   animated: false)
         }
     }
@@ -238,6 +242,63 @@ struct ForkRouteMap: UIViewRepresentable {
             r.lineCap = .round
             return r
         }
+
+        /// Our own view, because MapKit hides the default marker's title when two of them collide.
+        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            guard let end = annotation as? RouteEnd else { return nil }
+            let content = UIHostingConfiguration { RouteEndMarker(end: end) }.margins(.all, 0).makeContentView()
+            let size = content.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+            content.frame = CGRect(origin: .zero, size: size)
+            let view = MKAnnotationView(annotation: end, reuseIdentifier: nil)
+            view.frame = content.frame
+            view.addSubview(content)
+            // The dot, not the middle of the view, sits on the coordinate.
+            let shift = (size.height - RouteEndMarker.dot) / 2
+            view.centerOffset = CGPoint(x: 0, y: end.labelAbove ? -shift : shift)
+            view.displayPriority = .required
+            view.isAccessibilityElement = true
+            view.accessibilityLabel = end.title
+            return view
+        }
+    }
+}
+
+/// The first or last point of the route.
+private final class RouteEnd: MKPointAnnotation {
+    let isStart: Bool
+    let labelAbove: Bool
+
+    init(isStart: Bool, labelAbove: Bool) {
+        self.isStart = isStart
+        self.labelAbove = labelAbove
+        super.init()
+    }
+}
+
+/// A dot on the point and its name in a capsule, above or below it.
+private struct RouteEndMarker: View {
+    static let dot: CGFloat = 14
+    let end: RouteEnd
+
+    var body: some View {
+        VStack(spacing: NoopMetrics.space1) {
+            if end.labelAbove { label }
+            Circle()
+                .fill(end.isStart ? StrandPalette.statusPositive : StrandPalette.statusCritical)
+                .overlay(Circle().strokeBorder(StrandPalette.surfaceRaised, lineWidth: 2))
+                .frame(width: Self.dot, height: Self.dot)
+            if !end.labelAbove { label }
+        }
+        .fixedSize()
+    }
+
+    private var label: some View {
+        Text(verbatim: end.title ?? "")
+            .font(StrandFont.caption)
+            .foregroundStyle(StrandPalette.textPrimary)
+            .padding(.horizontal, NoopMetrics.space2)
+            .padding(.vertical, NoopMetrics.space1)
+            .background(StrandPalette.surfaceRaised, in: Capsule())
     }
 }
 #endif
