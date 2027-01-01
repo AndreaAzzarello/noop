@@ -10,6 +10,15 @@ final class ForkPolish11Tests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    /// The glucose views are iOS only and this suite runs on macOS, so their sources are read.
+    func testGlucoseTimesUseTheAppClock() throws {
+        for name in ["GlucoseNightCard", "GlucoseChart", "GlucoseTodayCard", "WorkoutGlucoseSection"] {
+            let text = try source("Strand/Screens/\(name).swift")
+            XCTAssertTrue(text.contains("AppClock.hourMinute("), name)
+            XCTAssertFalse(text.contains("time: .shortened"), name)
+        }
+    }
+
     func testLastWorkoutsCountIsPlural() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "it", ofType: "lproj"))
         let italian = try XCTUnwrap(Bundle(path: path))

@@ -260,7 +260,7 @@ struct GlucoseNightCard: View {
 
     // MARK: Wording
 
-    private static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+    private static func time(_ date: Date) -> String { AppClock.hourMinute(date) }
 
     static func spanLine(_ a: GlucoseContextModel.NightAnalysis) -> String {
         "\(time(a.span.lowerBound))–\(time(a.span.upperBound))"
