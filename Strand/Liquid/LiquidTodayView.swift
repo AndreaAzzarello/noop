@@ -1590,7 +1590,8 @@ struct LiquidTodayView: View {
 
     private var lastWorkoutsSection: some View {
         VStack(spacing: 8) {
-            sectionHead("LAST WORKOUTS", trailing: String(localized: "\(workouts.count) workouts", table: "Fork")) // fork
+            let count = String(localized: "\(workouts.count) workouts", table: "Fork") // fork: own line, for the i18n audit
+            sectionHead("LAST WORKOUTS", trailing: count)
             if let w = workouts.first {
                 NavigationLink(value: TabRoute.workouts) { workoutCard(w) }
                     .buttonStyle(TapOnlyPressStyle.liquid)
