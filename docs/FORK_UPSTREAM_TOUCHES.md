@@ -904,3 +904,12 @@ long press: a SwiftUI long-press-then-drag stopped the page scrolling from the c
 | Upstream file | Reason |
 |---|---|
 | `Strand/Screens/WorkoutDetailView.swift` | the "in zone" header and the per-zone minutes come from `TodayWorkoutSummary.wholeMinutes`, so they add up ("4m in zone" over a "3m" Z1) |
+
+## Italian residues: Today
+
+Upstream hooks are marked `// fork`; tests in `StrandTests/ForkPolish11Tests.swift`. The Android twins are intentionally unchanged.
+
+| Upstream file | Reason |
+|---|---|
+| `Strand/Liquid/LiquidTodayView.swift`, `Strand/Screens/TodayView.swift` | weight, skin temperature and hydration use the language decimal separator (formatters unchanged) |
+| `Strand/Liquid/LiquidPrimitives.swift` | the one-decimal Effort in the hero ring uses the language decimal separator |

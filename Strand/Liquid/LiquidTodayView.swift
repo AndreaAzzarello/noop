@@ -1113,7 +1113,7 @@ struct LiquidTodayView: View {
             // #1844: lead with the night's measured ABSOLUTE when it has one; deviation nights unchanged.
             let skin = skinTempLeadReading
             cardLink(.metric("skin_temp"), title: card.title, sub: card.subtitle,
-                     value: TodayView.skinTempCardValue(reading: skin, fahrenheit: temperatureUnit == .fahrenheit),
+                     value: ForkText.localizedDecimal(TodayView.skinTempCardValue(reading: skin, fahrenheit: temperatureUnit == .fahrenheit)), // fork
                      tint: StrandPalette.metricAmber, frac: nil)
         case .calories:
             // #616: show the resolved imported-first value and route to the matching detail source, like
@@ -1130,7 +1130,7 @@ struct LiquidTodayView: View {
             // the ring as classic; "—" only when the goal is genuinely underivable.
             cardLink(.hydration, title: card.title, sub: card.subtitle,
                      value: hydrationGoalML.map {
-                         HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: $0)
+                         ForkText.localizedDecimal(HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: $0)) // fork
                      } ?? "—",
                      tint: StrandPalette.metricCyan,
                      frac: hydrationGoalML.map {
@@ -1493,8 +1493,8 @@ struct LiquidTodayView: View {
             // reads "+0.1 Δ°C" here exactly as it does on "Your Cards"/the Deep Timeline, never the plain
             // `%+.1f°` that read a fabricated absolute value for a signed deviation (#622).
             // #1844: same lead-with-the-absolute resolution as "Your Cards" above, so the two agree.
-            let skinText = TodayView.skinTempCardValue(reading: skinTempLeadReading,
-                                                       fahrenheit: temperatureUnit == .fahrenheit)
+            let skinText = ForkText.localizedDecimal(TodayView.skinTempCardValue(reading: skinTempLeadReading,
+                                                       fahrenheit: temperatureUnit == .fahrenheit)) // fork
             // The card's own unit is deliberately empty — the value carries "°C"/"Δ°F" itself, same as
             // the classic TodayView Skin Temp card.
             ktile(String(localized: "Skin Temp"), icon: keyMetricIcon(metric), skinText, "", StrandPalette.metricAmber, nil, key: "skin_temp")
@@ -2181,9 +2181,9 @@ struct LiquidTodayView: View {
     /// tile. Mirrors the classic TodayView's `weightTile`.
     private func weightTile(_ appleWeightKg: Double?) -> (value: String, caption: String) {
         if let kg = appleWeightKg {
-            return (UnitFormatter.massFromKilograms(kg, system: unitSystem), String(localized: "latest"))
+            return (ForkText.localizedDecimal(UnitFormatter.massFromKilograms(kg, system: unitSystem)), String(localized: "latest")) // fork
         }
-        return (UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem), String(localized: "from profile"))
+        return (ForkText.localizedDecimal(UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem)), String(localized: "from profile")) // fork
     }
 
     private func workoutSub(_ w: WorkoutRow) -> String {

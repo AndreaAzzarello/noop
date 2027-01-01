@@ -2752,7 +2752,7 @@ struct TodayView: View {
             // Same per-field carry as Blood Oxygen; both are sparse enough that an old reading is honest.
             // #1844: lead with the night's measured ABSOLUTE when it has one (the #1665 rule, applied
             // here too) — a deviation with no anchor cannot be read. Deviation-only nights are unchanged.
-            return Self.skinTempCardValue(reading: skinTempLeadReading, fahrenheit: temperatureUnit == .fahrenheit)
+            return ForkText.localizedDecimal(Self.skinTempCardValue(reading: skinTempLeadReading, fahrenheit: temperatureUnit == .fahrenheit)) // fork
         case .sleep:
             return sleepValue(d)
         case .steps:
@@ -2782,7 +2782,7 @@ struct TodayView: View {
             // "<total> / <goal> L" in litres to 1 dp (the string bakes in the " L" itself). Always shows a
             // value (a fresh day reads "0.0 / 3.2 L"); the goal is always derivable from the profile.
             guard let goal = hydrationGoalML else { return "—" }
-            return HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal)
+            return ForkText.localizedDecimal(HydrationGoal.cardValueString(totalML: hydrationTotalML ?? 0, goalML: goal)) // fork
         case .coupled:
             // A tap-through row with no metric value of its own, the row shows just the chevron. Returning
             // an empty string (not "—") renders no number and leaves it un-dimmed (it isn't a missing value).
@@ -4156,7 +4156,7 @@ struct TodayView: View {
             let skinTempValue = skinTempLeadReading
             StatTile(
                 label: "Skin Temp",
-                value: Self.skinTempCardValue(reading: skinTempValue, fahrenheit: temperatureUnit == .fahrenheit),
+                value: ForkText.localizedDecimal(Self.skinTempCardValue(reading: skinTempValue, fahrenheit: temperatureUnit == .fahrenheit)), // fork
                 caption: skinTempValue == nil ? Self.needsStrapCaption : "",
                 accent: skinTempValue == nil ? StrandPalette.textPrimary : StrandPalette.metricAmber,
                 sparkline: sparks["skin_temp"],
@@ -5245,9 +5245,9 @@ struct TodayView: View {
     /// `UnitFormatter` so the Imperial/Metric toggle reaches this tile. Mirrors Android's `weightTile`.
     private func weightTile(_ appleWeightKg: Double?) -> (value: String, caption: String) {
         if let kg = appleWeightKg ?? sparks["weight"]?.last {
-            return (UnitFormatter.massFromKilograms(kg, system: unitSystem), String(localized: "latest"))
+            return (ForkText.localizedDecimal(UnitFormatter.massFromKilograms(kg, system: unitSystem)), String(localized: "latest")) // fork
         }
-        return (UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem), String(localized: "from profile"))
+        return (ForkText.localizedDecimal(UnitFormatter.massFromKilograms(profile.weightKg, system: unitSystem)), String(localized: "from profile")) // fork
     }
 
     // MARK: - Derived text
