@@ -913,3 +913,4 @@ Upstream hooks are marked `// fork`; tests in `StrandTests/ForkPolish11Tests.swi
 |---|---|
 | `Strand/Liquid/LiquidTodayView.swift`, `Strand/Screens/TodayView.swift` | weight, skin temperature and hydration use the language decimal separator (formatters unchanged) |
 | `Strand/Liquid/LiquidPrimitives.swift` | the one-decimal Effort in the hero ring uses the language decimal separator |
+| `Strand/Liquid/LiquidTodayView.swift` | the Last workouts count reads the plural `%lld workouts` from `Fork` ("0 total" stayed English) |

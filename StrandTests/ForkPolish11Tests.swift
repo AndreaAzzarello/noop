@@ -10,6 +10,16 @@ final class ForkPolish11Tests: XCTestCase {
         return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
+    func testLastWorkoutsCountIsPlural() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "it", ofType: "lproj"))
+        let italian = try XCTUnwrap(Bundle(path: path))
+        let shown = [0, 1, 2].map { n in
+            String(localized: "\(n) workouts", table: "Fork", bundle: italian, locale: Locale(identifier: "it"))
+        }
+        XCTAssertEqual(shown, ["0 allenamenti", "1 allenamento", "2 allenamenti"])
+        XCTAssertFalse(try source("Strand/Liquid/LiquidTodayView.swift").contains("workouts.count) total"))
+    }
+
     func testTodayDecimalsFollowTheLanguage() throws {
         let italy = Locale(identifier: "it_IT"), us = Locale(identifier: "en_US")
         let weight = UnitFormatter.massFromKilograms(77, system: .metric)

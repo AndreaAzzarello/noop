@@ -1743,7 +1743,7 @@
       }
     },
     "%lld workouts" : {
-      "comment" : "Today day picker detail: how many workouts the day has. Only shown when above zero.",
+      "comment" : "A workout count: the Today day picker detail and the Last workouts header.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
