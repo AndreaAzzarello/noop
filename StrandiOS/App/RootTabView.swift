@@ -64,15 +64,39 @@ struct RootTabView: View {
     @State private var contentWidth: CGFloat = 0
     private var todayColumns: ForkTodayColumns {
         let wide = NoopMetrics.twoColumnInset(containerWidth: contentWidth)
-        return ForkTodayColumns(two: wide != nil, margin: wide ?? readableInset)
+        let margin = wide ?? readableInset
+        let origin = margin + NoopMetrics.screenHPadding // Today's column starts here
+        return ForkTodayColumns(two: wide != nil, margin: margin,
+                                fold: foldSpan.map { ($0.lowerBound - origin)...($0.upperBound - origin) })
     }
-    private var widthProbe: some View {
+    /// fork: the hinge across Today's stack, in its coordinates.
+    @State private var foldSpan: ClosedRange<CGFloat>?
+    private func hingeSpan(_ proxy: GeometryProxy) -> ClosedRange<CGFloat>? {
+        #if compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+            // Inactive while flat, so ask for it too. Only a vertical hinge can divide two columns.
+            let frame = proxy.reservedRegions(kind: .division, options: .includeInactive)
+                .map(\.frame)
+                .first { $0.height > $0.width && $0.midX > 0 && $0.midX < proxy.size.width }
+            return frame.map { $0.minX...$0.maxX }
+        }
+        #endif
+        // No API: the middle of the window, which differs from the middle of the stack only beside a side rail.
+        let insets = proxy.safeAreaInsets
+        guard insets.leading != insets.trailing else { return nil }
+        let centre = (proxy.size.width + insets.trailing - insets.leading) / 2
+        return centre...centre
+    }
+    /// `today` marks the one probe that reports the hinge, so a hidden tab's cannot overwrite it.
+    private func widthProbe(today: Bool) -> some View {
         GeometryReader { proxy in
             let usable = proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing
+            let hinge = today ? hingeSpan(proxy) : nil // fork
             Color.clear
-                .onAppear { shellWidth = usable; contentWidth = proxy.size.width }
+                .onAppear { shellWidth = usable; contentWidth = proxy.size.width; if today { foldSpan = hinge } }
                 .onChange(of: usable) { _, w in shellWidth = w }
                 .onChange(of: proxy.size.width) { _, w in contentWidth = w }
+                .onChange(of: hinge) { _, span in if today { foldSpan = span } }
         }
     }
     /// One `NavigationPath` per tab, indexed by tab tag. Re-tapping the already-active tab pops
@@ -491,7 +515,7 @@ struct RootTabView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .tabRouteDestinations()
         }
-        .background(widthProbe)
+        .background(widthProbe(today: index == 0))
         .contentMargins(.horizontal, readableInset, for: .scrollContent)
         // Drive this tab's root scroll-to-top on an at-root re-tap (#198 follow-up); read by ScreenScaffold
         // / LiquidTodayView inside. Only THIS tab's token changes on its reselect, so the others don't scroll.
@@ -585,7 +609,7 @@ struct RootTabView: View {
                     .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
-        .background(widthProbe)
+        .background(widthProbe(today: false))
         .contentMargins(.horizontal, readableInset, for: .scrollContent)
         // Scroll the More index to the top on an at-root re-tap (#198 follow-up); read by its ScreenScaffold.
         .environment(\.scrollToTopSignal, scrollSignal)
