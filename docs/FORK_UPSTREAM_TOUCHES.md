@@ -590,8 +590,8 @@ with no height balancing. Fork-only file: `Strand/Screens/ForkTwoColumnLayout.sw
 
 Not verified, to check on the device:
 - A real fold/unfold while the app runs.
-- Nested horizontal `ScrollView`s inherit the margin (BreathingView, FullDayChartView, JournalLogCard, CoachView,
-  TrendsView); on iPad a margin of up to ~72 pt inside a horizontal strip may clip it.
+- Nested `ScrollView`s inheriting the margin: not reproduced on the open Duo with the Trends year strip. The Coach
+  transcript (needs an API key), BreathingView, FullDayChartView and JournalLogCard were not looked at.
 - Sheets presented from `RootTabView` itself (quick actions, Devices, pillars) are not covered; sheets presented from
   inside a tab screen may inherit the margin.
 - Fixed elements outside the scroll (for example the Coach composer) stay full-width.
