@@ -579,12 +579,19 @@ Liquid Today in two columns: at 730 pt or more of `proxy.size.width` (`NoopMetri
 960 pt) the sections sit in `ForkTwoColumnLayout`, otherwise in the same `VStackLayout` as before. Both are one
 `AnyLayout` around the single `ForEach(sectionOrder)`, meant to keep every card's identity across a fold (not yet
 observed: no shape change of a running app could be driven from the command line). The left column holds
-the rings, the Night card, the live-session row, Synthesis and glucose; everything else goes right, in the saved order,
-with no height balancing. Fork-only file: `Strand/Screens/ForkTwoColumnLayout.swift`.
+the health and active-workout banners, the rings, the Night card, the live-session row, Synthesis, glucose, Heart Rate,
+Your Cards and the hosted Sleep and heart-rate-zone cards; everything else goes right (Data Sources last), in the saved
+order, with no height balancing. Fork-only file: `Strand/Screens/ForkTwoColumnLayout.swift`.
+
+The gutter sits on the hinge. `RootTabView.hingeSpan` reads the vertical `.division` reserved region (iOS 27.1+,
+inactive ones included, since a flat Duo reports none otherwise) from the Today tab's probe;
+`NoopMetrics.twoColumnGutter` centres a gutter of at least `sectionGap` on it, so the columns differ in width. Below
+iOS 27.1 the middle of the window is used, and only beside a side rail. No hinge region (iPad): equal columns as before.
+The wordmark centres over the left column. A window under 730 pt stays one column even if the hinge crosses it.
 
 | File | Reason |
 |---|---|
-| `Strand/Liquid/LiquidTodayView.swift` | `sectionsLayout`, left-column marks, Today's own `.contentMargins` |
+| `Strand/Liquid/LiquidTodayView.swift` | `sectionsLayout` (banners and Data Sources inside), left-column marks, hosted cards as direct layout children, wordmark width, Today's own `.contentMargins` |
 | `Strand/Screens/TodayFeatureStackView.swift` | left-column marks on the Night cards |
 | `StrandiOS/App/RootTabView.swift` | `todayColumns` into the environment |
 | `Packages/StrandDesign/Sources/StrandDesign/Components.swift` | `twoColumnMinWidth`, `twoColumnMaxWidth`, `twoColumnInset` |
