@@ -372,12 +372,14 @@ struct LiquidTodayView: View {
                     // the reorderable block — the same position classic TodayView uses on both platforms and
                     // the same one Android pins it to (TodayScreen.kt) — so a warning cannot be reordered
                     // below the fold. Renders nothing when model.healthAlert is nil.
-                    HealthAlertBanner()
+                    // fork: the banners and Data Sources are cards, so they sit in a column instead of spanning the fold.
+                    sectionsLayout { // fork: one column, or two on a wide screen
+                    HealthAlertBanner().forkLeadingColumn() // fork
                     // #105: the live "workout in progress" card, dropped in the liquid Home rewrite. Restored
                     // here as the SAME leaf the classic TodayView renders (and Android's WorkoutInProgressCard),
                     // pinned above the reorderable block so an active manual workout is immediately visible
                     // and taps straight through to Live. Renders nothing when no workout is active.
-                    ActiveWorkoutIndicatorSection()
+                    ActiveWorkoutIndicatorSection().forkLeadingColumn() // fork
                     // Opt-in "looks like a workout?" suggestion. Its Settings toggle
                     // (PuffinExperiment.autoDetectWorkoutsKey) must show something on this DEFAULT screen, and
                     // a fresh candidate belongs above the fold, same position as classic TodayView. Self-gates
@@ -385,7 +387,6 @@ struct LiquidTodayView: View {
                     // renders nothing by default.
                     // fork: the detected-workout card, today's workout and the Night card are ONE stack ordered by
                     // `TodayFeatureStack`; it follows the rings (`.hero`) below, and sits here only when they are hidden.
-                    sectionsLayout { // fork: one column, or two on a wide screen
                     if !sectionOrder.contains(.hero) {
                         glucoseSlot(.top)
                         TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true, steps: stepCount) // fork
@@ -412,11 +413,11 @@ struct LiquidTodayView: View {
                         case .workouts:
                             if TodayDedup.showsLastWorkouts(todaysWorkoutShownAbove: !TodayWorkoutSummary.workouts(
                                 workouts, onDayOf: selectedDayOffset == 0 ? Date() : selectedLogicalDay, now: Date()).isEmpty) { lastWorkoutsSection } // fork
-                        case .heartRate: heartRateSection
+                        case .heartRate: heartRateSection.forkLeadingColumn() // fork
                         case .recoveryVitals:
                             if TodayDedup.showsRecoveryVitals(keyMetricsVisible: sectionOrder.contains(.keyMetrics),
                                                               shownKeyMetrics: shownKeyMetrics) { recoveryVitalsSection } // fork
-                        case .yourCards: yourCardsSection
+                        case .yourCards: yourCardsSection.forkLeadingColumn() // fork
                         case .menstrualCycle:
                             if selectedDayOffset == 0 { MenstrualCycleHomeCard() }
                         // #656: the persistent journal widget (last-7-days strip + tap-through). Now a
@@ -430,8 +431,8 @@ struct LiquidTodayView: View {
                         case .addedCards: if selectedDayOffset == 0 { hostedCardsSection }
                         }
                     }
-                    } // fork: sectionsLayout
                     dataSourcesSection
+                    } // fork: sectionsLayout
                     Color.clear.frame(height: 90) // floating tab-bar clearance
                 }
                 .padding(.horizontal, NoopMetrics.screenHPadding)
@@ -858,20 +859,21 @@ struct LiquidTodayView: View {
     /// @AppStorage the Customise editor writes, so add / remove / reorder reflects live. Each hosted card
     /// is the SAME view its home tab renders (a mirror, not a copy) and carries its own header, so this
     /// section adds no header of its own. Renders nothing until the user hosts a card.
-    @ViewBuilder
+    // fork: each card is its own child of `sectionsLayout`, so it can take its own column. The top padding keeps
+    // upstream's `sectionGap` between them on top of the stack's 12.
     private var hostedCardsSection: some View {
         let cards = HostedCardPrefs.decodeEnabled(hostedCardsRaw)
-        if !cards.isEmpty {
-            VStack(spacing: NoopMetrics.sectionGap) {
-                ForEach(cards) { card in
-                    if let route = card.route {
-                        NavigationLink(value: route) { hostedCard(for: card) }
-                            .buttonStyle(TapOnlyPressStyle.plain)
-                    } else {
-                        hostedCard(for: card)
-                    }
+        return ForEach(Array(cards.enumerated()), id: \.element) { index, card in
+            Group {
+                if let route = card.route {
+                    NavigationLink(value: route) { hostedCard(for: card) }
+                        .buttonStyle(TapOnlyPressStyle.plain)
+                } else {
+                    hostedCard(for: card)
                 }
             }
+            .padding(.top, index == 0 ? 0 : NoopMetrics.sectionGap - 12)
+            .forkLeadingColumn(card.rawValue.hasPrefix("sleep.") || card == .trendZoneMinutes)
         }
     }
 
