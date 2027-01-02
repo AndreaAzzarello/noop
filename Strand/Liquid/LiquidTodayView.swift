@@ -37,8 +37,10 @@ struct LiquidTodayView: View {
     @Environment(\.forkTodayColumns) private var columns // fork
     // fork: one container type for both shapes, so the cards keep their identity across a fold.
     private var sectionsLayout: AnyLayout {
-        columns.two ? AnyLayout(ForkTwoColumnLayout()) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        columns.two ? AnyLayout(ForkTwoColumnLayout(fold: columns.fold)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
     }
+    // fork: the wordmark centres over the left column when a hinge splits the screen.
+    private var wordmarkWidth: CGFloat { (columns.two ? columns.fold?.lowerBound : nil) ?? .infinity }
     /// Low Power Mode — and the in-app "Reduce motion in NOOP" toggle — pose the sky still too, the
     /// behaviour the comment on the sky branch below has always described. Neither has a SwiftUI
     /// environment key, hence the shared monitor.
@@ -705,6 +707,8 @@ struct LiquidTodayView: View {
             // section block below. The wordmark's bottom pad (10) + the section VStack's 12 spacing keeps
             // the default hero-under-wordmark gap at the original 22.
             LiquidWordmark()
+                .frame(maxWidth: wordmarkWidth) // fork
+                .frame(maxWidth: .infinity, alignment: .leading) // fork
                 .padding(.top, 30)
                 .padding(.bottom, 10)
         }

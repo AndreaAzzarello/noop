@@ -41,6 +41,21 @@ public enum NoopMetrics {
     public static func twoColumnInset(containerWidth: CGFloat) -> CGFloat? {
         containerWidth < twoColumnMinWidth ? nil : max(0, (containerWidth - twoColumnMaxWidth) / 2)
     }
+    /// The gutter between the two columns of a `width`-wide layout. `fold` is the hinge's span in the same
+    /// coordinates: the gutter centres on it and is at least `sectionGap` wide. Without one (or with one
+    /// outside the layout) the columns are equal.
+    public static func twoColumnGutter(width: CGFloat, fold: ClosedRange<CGFloat>?) -> ClosedRange<CGFloat> {
+        var centre = width / 2
+        var span = gap
+        if let fold {
+            let middle = (fold.lowerBound + fold.upperBound) / 2
+            if middle > 0, middle < width {
+                centre = middle
+                span = max(fold.upperBound - fold.lowerBound, sectionGap)
+            }
+        }
+        return (centre - span / 2)...(centre + span / 2)
+    }
     /// Minimum touch target (points) for any tappable control, whatever its glyph size.
     public static let minTouchTarget: CGFloat = 44
     /// Canonical diameter for compact circular controls in dense header chrome.
