@@ -570,12 +570,26 @@ Single window: `StrandiOS/Resources/Info.plist` declares no `UIApplicationSceneM
 `UISceneSessionActivationRequest` or `handlesExternalEvents` in `Strand/`, `StrandiOS/` or `StrandiOSShared/`, and the
 built `NOOP.app/Info.plist` has no scene keys. `project.yml` is unchanged.
 
-Verified (simulator, iOS 27.3): iPad mini (744 pt) shows the 600 pt column centred with full-bleed background and sky;
-iPhone Duo outer display (466 pt) is unchanged. Expected, not observed, on the Duo inner display (669 pt): the usable
-width is 669 pt minus the tab rail, so the inset is small and the cap does little there. The effect is mainly on iPad.
+Measured (simulator, iOS 27.3): the Duo inner display is a 951×669 pt landscape window with the tab rail trailing
+(84 pt) and a 34 pt bottom inset, so 867 pt are usable; the outer display is 466 pt wide, 382 beside the rail.
+`proxy.size` already excludes those insets, so `readableInset` subtracts them twice and the column of the other tabs
+comes out wider than 600 pt on the Duo (783 pt measured width). Left as is on purpose.
+
+Liquid Today in two columns: at 730 pt or more of `proxy.size.width` (`NoopMetrics.twoColumnInset`, content capped at
+960 pt) the sections sit in `ForkTwoColumnLayout`, otherwise in the same `VStackLayout` as before. Both are one
+`AnyLayout` around the single `ForEach(sectionOrder)`, so a fold keeps every card's identity. The left column holds
+the rings, the Night card, the live-session row, Synthesis and glucose; everything else goes right, in the saved order,
+with no height balancing. Fork-only file: `Strand/Screens/ForkTwoColumnLayout.swift`.
+
+| File | Reason |
+|---|---|
+| `Strand/Liquid/LiquidTodayView.swift` | `sectionsLayout`, left-column marks, Today's own `.contentMargins` |
+| `Strand/Screens/TodayFeatureStackView.swift` | left-column marks on the Night cards |
+| `StrandiOS/App/RootTabView.swift` | `todayColumns` into the environment |
+| `Packages/StrandDesign/Sources/StrandDesign/Components.swift` | `twoColumnMinWidth`, `twoColumnMaxWidth`, `twoColumnInset` |
 
 Not verified, to check on the device:
-- Duo inner display and a real fold/unfold (Simulator.app was not available to unfold it).
+- A real fold/unfold while the app runs.
 - Nested horizontal `ScrollView`s inherit the margin (BreathingView, FullDayChartView, JournalLogCard, CoachView,
   TrendsView); on iPad a margin of up to ~72 pt inside a horizontal strip may clip it.
 - Sheets presented from `RootTabView` itself (quick actions, Devices, pillars) are not covered; sheets presented from

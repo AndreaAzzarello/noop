@@ -44,10 +44,11 @@ struct TodayFeatureStackView: View {
             case .detected: AutoWorkoutCard()
             case .workout: TodayWorkoutSummaryCard(workouts: workouts, isViewingToday: isViewingToday, day: shownDay, sleepDay: sleepDay)
             // The Night card holds its own links: its glucose chart and info button must not navigate.
-            case .night: NightSummaryCard(style: TodayFeatureStack.nightStyle(now: now))
+            case .night: NightSummaryCard(style: TodayFeatureStack.nightStyle(now: now)).forkLeadingColumn()
             case .pastNight:
                 if let sleepDay {
                     Self.sleepLink { PastNightSummaryCard(metric: sleepDay, dayStart: Calendar.current.startOfDay(for: day)) }
+                        .forkLeadingColumn()
                 }
             }
         }

@@ -34,6 +34,11 @@ struct LiquidTodayView: View {
     /// observing it, so this view is not redrawn by it.
     fileprivate var liveUI: LiveUISnapshot { LiveUISnapshot.shared(for: ble.state) }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.forkTodayColumns) private var columns // fork
+    // fork: one container type for both shapes, so the cards keep their identity across a fold.
+    private var sectionsLayout: AnyLayout {
+        columns.two ? AnyLayout(ForkTwoColumnLayout()) : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+    }
     /// Low Power Mode — and the in-app "Reduce motion in NOOP" toggle — pose the sky still too, the
     /// behaviour the comment on the sky branch below has always described. Neither has a SwiftUI
     /// environment key, hence the shared monitor.
@@ -378,6 +383,7 @@ struct LiquidTodayView: View {
                     // renders nothing by default.
                     // fork: the detected-workout card, today's workout and the Night card are ONE stack ordered by
                     // `TodayFeatureStack`; it follows the rings (`.hero`) below, and sits here only when they are hidden.
+                    sectionsLayout { // fork: one column, or two on a wide screen
                     if !sectionOrder.contains(.hero) {
                         glucoseSlot(.top)
                         TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true, steps: stepCount) // fork
@@ -390,13 +396,13 @@ struct LiquidTodayView: View {
                     ForEach(sectionOrder) { section in
                         switch section {
                         case .hero:
-                            heroCard
-                            if chargeLegacyRRGap { ChargeLegacyRRGapNote() }
+                            heroCard.forkLeadingColumn() // fork
+                            if chargeLegacyRRGap { ChargeLegacyRRGapNote().forkLeadingColumn() } // fork
                             glucoseSlot(.afterHero)
                             TodayFeatureStackView(workouts: workouts, isViewingToday: selectedDayOffset == 0, day: selectedLogicalDay, sleepDay: displayDay, includesDetection: true, steps: stepCount) // fork
-                        case .liveSession: if liveSessionsBeta { liveSessionStartRow }
+                        case .liveSession: if liveSessionsBeta { liveSessionStartRow.forkLeadingColumn() } // fork
                         case .synthesis:
-                            synthesisSection
+                            synthesisSection.forkLeadingColumn() // fork
                             glucoseSlot(.afterSynthesis)
                         case .keyMetrics:
                             glucoseSlot(.beforeKeyMetrics)
@@ -422,6 +428,7 @@ struct LiquidTodayView: View {
                         case .addedCards: if selectedDayOffset == 0 { hostedCardsSection }
                         }
                     }
+                    } // fork: sectionsLayout
                     dataSourcesSection
                     Color.clear.frame(height: 90) // floating tab-bar clearance
                 }
@@ -447,6 +454,8 @@ struct LiquidTodayView: View {
         // brings Today's scroll behaviour in line with the rest of the app without touching the
         // vertical pull-to-refresh gesture above.
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        // fork: replaces the tab shell's readable margin on Today; the same value while it is one column.
+        .contentMargins(.horizontal, columns.margin, for: .scrollContent)
         #endif
         .onPreferenceChange(PullOffsetKey.self) { handlePull($0) }
         // The sky is a FIXED full-bleed backdrop drawn behind the scroll content, edge-to-edge under the
@@ -1206,6 +1215,7 @@ struct LiquidTodayView: View {
     private func glucoseSlot(_ anchor: TodayFeatureStack.GlucoseAnchor) -> some View {
         GlucoseTodaySlot(anchor: anchor, resolved: TodayFeatureStack.glucoseAnchor(visible: sectionOrder),
                          isViewingToday: selectedDayOffset == 0)
+            .forkLeadingColumn() // fork
     }
 
     private var synthesisSection: some View {

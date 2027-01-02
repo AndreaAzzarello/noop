@@ -34,6 +34,13 @@ public enum NoopMetrics {
     public static func readableContentInset(containerWidth: CGFloat) -> CGFloat {
         max(0, (containerWidth - readableContentWidth) / 2)
     }
+    /// Narrowest width for two Today columns: each at least as wide as the content of a 375 pt iPhone.
+    public static let twoColumnMinWidth: CGFloat = 2 * (375 - 2 * screenHPadding) + gap + 2 * screenHPadding
+    public static let twoColumnMaxWidth: CGFloat = 960
+    /// Per-side inset of the two-column content in `containerWidth`; nil means a single column.
+    public static func twoColumnInset(containerWidth: CGFloat) -> CGFloat? {
+        containerWidth < twoColumnMinWidth ? nil : max(0, (containerWidth - twoColumnMaxWidth) / 2)
+    }
     /// Minimum touch target (points) for any tappable control, whatever its glyph size.
     public static let minTouchTarget: CGFloat = 44
     /// Canonical diameter for compact circular controls in dense header chrome.
