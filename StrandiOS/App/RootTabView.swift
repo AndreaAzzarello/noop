@@ -59,12 +59,20 @@ struct RootTabView: View {
     /// tab roots (#519/#198).
     @State private var shellWidth: CGFloat = 0
     private var readableInset: CGFloat { NoopMetrics.readableContentInset(containerWidth: shellWidth) }
+    /// fork: the stack's width as laid out (`proxy.size` already excludes the safe area), which decides Today's columns.
+    /// `shellWidth` subtracts the insets a second time; the other tabs' column is left as it is.
+    @State private var contentWidth: CGFloat = 0
+    private var todayColumns: ForkTodayColumns {
+        let wide = NoopMetrics.twoColumnInset(containerWidth: contentWidth)
+        return ForkTodayColumns(two: wide != nil, margin: wide ?? readableInset)
+    }
     private var widthProbe: some View {
         GeometryReader { proxy in
             let usable = proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing
             Color.clear
-                .onAppear { shellWidth = usable }
+                .onAppear { shellWidth = usable; contentWidth = proxy.size.width }
                 .onChange(of: usable) { _, w in shellWidth = w }
+                .onChange(of: proxy.size.width) { _, w in contentWidth = w }
         }
     }
     /// One `NavigationPath` per tab, indexed by tab tag. Re-tapping the already-active tab pops
@@ -488,6 +496,7 @@ struct RootTabView: View {
         // Drive this tab's root scroll-to-top on an at-root re-tap (#198 follow-up); read by ScreenScaffold
         // / LiquidTodayView inside. Only THIS tab's token changes on its reselect, so the others don't scroll.
         .environment(\.scrollToTopSignal, scrollSignal)
+        .environment(\.forkTodayColumns, todayColumns) // fork
         .environment(\.forkTabSelected, selectedTab == index) // fork-perf
         .tabItem { Label(title, systemImage: icon) }
     }
