@@ -577,7 +577,8 @@ comes out wider than 600 pt on the Duo (783 pt measured width). Left as is on pu
 
 Liquid Today in two columns: at 730 pt or more of `proxy.size.width` (`NoopMetrics.twoColumnInset`, content capped at
 960 pt) the sections sit in `ForkTwoColumnLayout`, otherwise in the same `VStackLayout` as before. Both are one
-`AnyLayout` around the single `ForEach(sectionOrder)`, so a fold keeps every card's identity. The left column holds
+`AnyLayout` around the single `ForEach(sectionOrder)`, meant to keep every card's identity across a fold (not yet
+observed: no shape change of a running app could be driven from the command line). The left column holds
 the rings, the Night card, the live-session row, Synthesis and glucose; everything else goes right, in the saved order,
 with no height balancing. Fork-only file: `Strand/Screens/ForkTwoColumnLayout.swift`.
 
